@@ -6,6 +6,7 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
+import 'package:hive/hive.dart';
 import 'dart:io';
 
 import '../../auth/providers/auth_provider.dart';
@@ -15,9 +16,14 @@ import '../models/location_media_models.dart';
 import '../models/reference_ellipsoid.dart';
 import '../models/geodetic_datum.dart';
 import '../services/location_media_service.dart';
+import '../services/media_upload_queue.dart';
 import '../services/coordinate_converter.dart';
 import '../state/settings_provider.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/app_layout.dart';
+import '../../widget/settings_sheet.dart';
 
 class LocationMediaPage extends ConsumerStatefulWidget {
   final String? initialType;
@@ -31,6 +37,7 @@ class LocationMediaPage extends ConsumerStatefulWidget {
 class _LocationMediaPageState extends ConsumerState<LocationMediaPage> {
   final LocationMediaService _service = LocationMediaService();
   final List<LocationMediaItem> _items = <LocationMediaItem>[];
+  List<MediaUploadTask> _uploads = const [];
   bool _isLoading = true;
   String? _errorMessage;
   String? _filterType;
@@ -55,9 +62,13 @@ class _LocationMediaPageState extends ConsumerState<LocationMediaPage> {
     }
 
     if (!mounted) return;
+    final userId = session.user?.id.toString() ?? '';
     setState(() {
       _isLoading = true;
       _errorMessage = null;
+      _uploads = userId.isEmpty
+          ? const []
+          : MediaUploadQueue(Hive.box('landbox')).forUser(userId);
     });
 
     try {
@@ -74,9 +85,7 @@ class _LocationMediaPageState extends ConsumerState<LocationMediaPage> {
         _isLoading = false;
         if (_showDeleteToast) {
           _showDeleteToast = false;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.l10n.t('Media deleted.'))),
-          );
+          AppFeedback.success(context, context.l10n.t('Media deleted.'));
         }
       });
     } catch (error) {
@@ -94,39 +103,67 @@ class _LocationMediaPageState extends ConsumerState<LocationMediaPage> {
     _loadMedia();
   }
 
+  Future<void> _retryUpload(MediaUploadTask task) async {
+    final session = ref.read(authSessionProvider);
+    final userId = session.user?.id.toString() ?? '';
+    if (!session.isLoggedIn || !session.isVerified || userId.isEmpty) return;
+    final queue = MediaUploadQueue(Hive.box('landbox'));
+    await queue.retry(task.id);
+    if (mounted) setState(() => _uploads = queue.forUser(userId));
+    final upload = MediaUploadSyncService(
+      queue,
+    ).syncTask(id: task.id, token: session.token, userId: userId);
+    if (mounted) {
+      setState(() {
+        _uploads = _uploads
+            .map(
+              (item) => item.id == task.id
+                  ? item.copyWith(status: MediaUploadStatus.uploading)
+                  : item,
+            )
+            .toList();
+      });
+    }
+    final uploaded = await upload;
+    if (!mounted) return;
+    setState(() => _uploads = queue.forUser(userId));
+    if (uploaded) {
+      AppFeedback.success(context, context.l10n.t('Media uploaded.'));
+      await _loadMedia();
+    }
+  }
+
+  Future<void> _cancelUpload(MediaUploadTask task) async {
+    if (task.status == MediaUploadStatus.uploading) return;
+    final session = ref.read(authSessionProvider);
+    final userId = session.user?.id.toString() ?? '';
+    final queue = MediaUploadQueue(Hive.box('landbox'));
+    await queue.remove(task.id);
+    if (mounted) setState(() => _uploads = queue.forUser(userId));
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final l10n = context.l10n;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: Text(
-          l10n.t('Location media'),
-          style: TextStyle(
-            color: Colors.black87,
-            fontWeight: FontWeight.w700,
-            fontSize: 18,
-          ),
-        ),
-
-        backgroundColor: Colors.white,
+        title: Text(l10n.t('Location media')),
         actions: [
           IconButton(
             onPressed: _loadMedia,
-            icon: HugeIcon(
+            icon: const HugeIcon(
               icon: HugeIcons.strokeRoundedRefresh,
               size: 20,
-              color: Colors.black87,
             ),
+            tooltip: l10n.t('Refresh'),
           ),
         ],
         leading: IconButton(
           onPressed: () => Navigator.of(context).maybePop(),
-          icon: HugeIcon(
-            icon: HugeIcons.strokeRoundedArrowLeft01,
-            color: Colors.black87,
-          ),
+          icon: const HugeIcon(icon: HugeIcons.strokeRoundedArrowLeft01),
+          tooltip: l10n.t('Back'),
         ),
       ),
       body: SafeArea(
@@ -157,102 +194,63 @@ class _LocationMediaPageState extends ConsumerState<LocationMediaPage> {
                 ],
               ),
               const SizedBox(height: 16),
+              if (_uploads.isNotEmpty) ...[
+                AppSectionHeader(
+                  title: l10n.t('Pending uploads'),
+                  subtitle: l10n.t(
+                    'Uploads retry automatically while you are signed in.',
+                  ),
+                ),
+                for (final task in _uploads)
+                  _UploadTaskCard(
+                    task: task,
+                    onRetry: () => _retryUpload(task),
+                    onCancel: () => _cancelUpload(task),
+                  ),
+                const SizedBox(height: 8),
+              ],
               if (_isLoading)
-                const Padding(
-                  padding: EdgeInsets.only(top: 64),
-                  child: Center(child: CircularProgressIndicator()),
-                )
+                const AppLoadingState(label: 'Loading uploaded media')
               else if (_errorMessage != null)
                 _errorMessage == 'not_logged_in'
-                    ? Padding(
-                        padding: const EdgeInsets.only(top: 48),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              Icons.cloud_off_rounded,
-                              size: 52,
-                              color: Colors.grey.shade400,
-                            ),
-                            const SizedBox(height: 16),
-                            Text(
-                              l10n.t('Sign in to view uploaded media'),
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: Colors.black87,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              l10n.t(
-                                'Your cloud media will appear here once you sign in with a verified account.',
-                              ),
-                              textAlign: TextAlign.center,
-                              style: theme.textTheme.bodySmall?.copyWith(
-                                color: Colors.black54,
-                                height: 1.4,
-                              ),
-                            ),
-                            const SizedBox(height: 20),
-                            ElevatedButton.icon(
-                              onPressed: () async {
-                                final result = await Navigator.of(context)
-                                    .push<bool>(
-                                      MaterialPageRoute<bool>(
-                                        builder: (_) => const LoginPage(
-                                          returnToPreviousPage: true,
-                                        ),
-                                      ),
-                                    );
-                                if (result == true && mounted) {
-                                  _loadMedia();
-                                }
-                              },
-                              icon: const Icon(Icons.login_rounded, size: 18),
-                              label: Text(l10n.t('Sign In')),
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: const Color(0xFF001F3F),
-                                foregroundColor: Colors.white,
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 28,
-                                  vertical: 14,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                              ),
-                            ),
-                          ],
+                    ? AppEmptyState(
+                        icon: HugeIcons.strokeRoundedCloud,
+                        title: l10n.t('Sign in to view uploaded media'),
+                        message: l10n.t(
+                          'Your cloud media will appear here once you sign in with a verified account.',
                         ),
+                        actionLabel: l10n.t('Sign In'),
+                        onAction: () async {
+                          final result = await Navigator.of(context).push<bool>(
+                            MaterialPageRoute<bool>(
+                              builder: (_) =>
+                                  const LoginPage(returnToPreviousPage: true),
+                            ),
+                          );
+                          if (result == true && mounted) _loadMedia();
+                        },
                       )
-                    : Padding(
-                        padding: const EdgeInsets.only(top: 48),
-                        child: Text(
-                          _errorMessage!,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            color: Colors.black54,
-                          ),
-                        ),
+                    : AppEmptyState(
+                        icon: HugeIcons.strokeRoundedAlertCircle,
+                        title: l10n.t('Media could not be loaded'),
+                        message: _errorMessage!,
+                        actionLabel: l10n.t('Retry'),
+                        onAction: _loadMedia,
                       )
               else if (_items.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.only(top: 48),
-                  child: Text(
-                    l10n.t('No uploaded media found yet.'),
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: Colors.black54,
-                    ),
+                AppEmptyState(
+                  icon: HugeIcons.strokeRoundedImage01,
+                  title: l10n.t('No uploaded media found yet.'),
+                  message: l10n.t(
+                    'Photos and videos uploaded from saved locations will appear here.',
                   ),
                 )
               else
                 GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
+                  gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                    maxCrossAxisExtent: 220,
                     mainAxisSpacing: 12,
                     crossAxisSpacing: 12,
                     childAspectRatio: 0.78,
@@ -295,18 +293,12 @@ class _MediaCard extends StatelessWidget {
     final theme = Theme.of(context);
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppRadii.large),
       child: Ink(
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.08),
-              blurRadius: 14,
-              offset: const Offset(0, 4),
-            ),
-          ],
+          color: theme.colorScheme.surface,
+          borderRadius: BorderRadius.circular(AppRadii.large),
+          border: Border.all(color: theme.colorScheme.outline),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -314,7 +306,7 @@ class _MediaCard extends StatelessWidget {
             Expanded(
               child: ClipRRect(
                 borderRadius: const BorderRadius.vertical(
-                  top: Radius.circular(16),
+                  top: Radius.circular(AppRadii.large),
                 ),
                 child: Stack(
                   fit: StackFit.expand,
@@ -323,10 +315,10 @@ class _MediaCard extends StatelessWidget {
                         ? Container(
                             color: Colors.black87,
                             child: const Center(
-                              child: Icon(
-                                Icons.play_circle_fill,
+                              child: HugeIcon(
+                                icon: HugeIcons.strokeRoundedPlayCircle,
                                 color: Colors.white,
-                                size: 52,
+                                size: 44,
                               ),
                             ),
                           )
@@ -337,7 +329,10 @@ class _MediaCard extends StatelessWidget {
                                 Container(
                                   color: Colors.black12,
                                   child: const Center(
-                                    child: Icon(Icons.broken_image_outlined),
+                                    child: HugeIcon(
+                                      icon: HugeIcons
+                                          .strokeRoundedImageNotFound01,
+                                    ),
                                   ),
                                 ),
                           ),
@@ -375,14 +370,14 @@ class _MediaCard extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: Colors.black54,
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 4),
                   Text(
                     _fileSizeLabel(item.fileSize),
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: Colors.black45,
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ],
@@ -390,6 +385,96 @@ class _MediaCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _UploadTaskCard extends StatelessWidget {
+  const _UploadTaskCard({
+    required this.task,
+    required this.onRetry,
+    required this.onCancel,
+  });
+
+  final MediaUploadTask task;
+  final VoidCallback onRetry;
+  final VoidCallback onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final uploading = task.status == MediaUploadStatus.uploading;
+    final failed = task.status == MediaUploadStatus.failed;
+    return AppSurface(
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+      padding: const EdgeInsets.all(AppSpacing.sm),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 36,
+            height: 36,
+            child: uploading
+                ? const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : HugeIcon(
+                    icon: failed
+                        ? HugeIcons.strokeRoundedAlertCircle
+                        : HugeIcons.strokeRoundedCloudUpload,
+                    color: failed
+                        ? theme.colorScheme.error
+                        : theme.colorScheme.primary,
+                  ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  task.fileName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall,
+                ),
+                const SizedBox(height: AppSpacing.xxs),
+                Text(
+                  uploading
+                      ? 'Uploading to cloud'
+                      : failed
+                      ? task.error ?? 'Upload failed'
+                      : 'Waiting to upload',
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: failed
+                        ? theme.colorScheme.error
+                        : theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (failed)
+            IconButton(
+              tooltip: 'Retry upload',
+              onPressed: onRetry,
+              icon: const HugeIcon(
+                icon: HugeIcons.strokeRoundedRefresh,
+                size: 19,
+              ),
+            ),
+          IconButton(
+            tooltip: uploading ? 'Upload in progress' : 'Cancel upload',
+            onPressed: uploading ? null : onCancel,
+            icon: const HugeIcon(
+              icon: HugeIcons.strokeRoundedCancel01,
+              size: 19,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -406,7 +491,7 @@ class _TypeBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: Colors.black.withValues(alpha: 0.56),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(AppRadii.large),
       ),
       child: Text(
         label.toUpperCase(),
@@ -473,34 +558,22 @@ class _LocationMediaViewerPageState
     final session = ref.read(authSessionProvider);
     if (!session.isLoggedIn || !session.isVerified) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.t('Sign in to delete media.'))),
-      );
+      AppFeedback.warning(context, context.l10n.t('Sign in to delete media.'));
       return;
     }
 
-    final confirm = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(context.l10n.t('Delete media?')),
-        content: Text(
-          context.l10n.t(
-            'This will permanently delete the media from the server.',
-          ),
+    final confirm = await showAppSheet<bool>(
+      context,
+      (_) => ConfirmSheet(
+        accent: Theme.of(context).colorScheme.error,
+        icon: HugeIcons.strokeRoundedDelete02,
+        title: context.l10n.t('Delete media?'),
+        body: context.l10n.t(
+          'This will permanently delete the media from the server.',
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: Text(context.l10n.t('Cancel')),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: Text(
-              context.l10n.t('Delete'),
-              style: const TextStyle(color: Colors.red),
-            ),
-          ),
-        ],
+        confirmLabel: context.l10n.t('Delete'),
+        cancelLabel: context.l10n.t('Cancel'),
+        destructive: true,
       ),
     );
 
@@ -514,9 +587,7 @@ class _LocationMediaViewerPageState
     } catch (error) {
       if (!mounted) return;
       setState(() => _deletingMedia = false);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(error.toString())));
+      AppFeedback.error(context, error.toString());
     }
   }
 
@@ -527,12 +598,9 @@ class _LocationMediaViewerPageState
       final response = await http.get(Uri.parse(item.resolvedUrl));
       if (response.statusCode != 200) {
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              context.l10n.t('Failed to download media for sharing.'),
-            ),
-          ),
+        AppFeedback.error(
+          context,
+          context.l10n.t('Failed to download media for sharing.'),
         );
         return;
       }
@@ -548,9 +616,7 @@ class _LocationMediaViewerPageState
       );
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.t('Failed to share media.'))),
-      );
+      AppFeedback.error(context, context.l10n.t('Failed to share media.'));
     }
   }
 
@@ -575,30 +641,19 @@ class _LocationMediaViewerPageState
         ? context.l10n.t('Coordinates unavailable')
         : coordinateText;
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: Text(
-          item.fileName,
-          style: TextStyle(
-            color: Colors.black87,
-            fontWeight: FontWeight.w700,
-            fontSize: 18,
-          ),
-        ),
+        title: Text(item.fileName),
 
         leading: IconButton(
           onPressed: () => Navigator.of(context).maybePop(),
-          icon: HugeIcon(
-            icon: HugeIcons.strokeRoundedArrowLeft01,
-            color: Colors.black87,
-          ),
+          icon: const HugeIcon(icon: HugeIcons.strokeRoundedArrowLeft01),
         ),
         actions: [
           IconButton(
             onPressed: _shareMedia,
-            icon: HugeIcon(
+            icon: const HugeIcon(
               icon: HugeIcons.strokeRoundedShare01,
-              color: Colors.black87,
               size: 20,
             ),
           ),
@@ -612,31 +667,20 @@ class _LocationMediaViewerPageState
                   )
                 : HugeIcon(
                     icon: HugeIcons.strokeRoundedDelete02,
-                    color: Colors.red.shade600,
+                    color: theme.colorScheme.error,
                     size: 20,
                   ),
           ),
         ],
-        backgroundColor: Colors.white,
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Container(
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
-                    blurRadius: 18,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
+            AppSurface(
+              padding: EdgeInsets.zero,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(AppRadii.large),
                 child: SizedBox(
                   height: MediaQuery.sizeOf(context).height * 0.46,
                   child: Stack(
@@ -667,8 +711,9 @@ class _LocationMediaViewerPageState
                                   Container(
                                     color: Colors.black12,
                                     child: const Center(
-                                      child: Icon(
-                                        Icons.broken_image_outlined,
+                                      child: HugeIcon(
+                                        icon: HugeIcons
+                                            .strokeRoundedImageNotFound01,
                                         size: 42,
                                       ),
                                     ),
@@ -705,7 +750,7 @@ class _LocationMediaViewerPageState
             Text(
               subtitleText,
               style: theme.textTheme.bodyMedium?.copyWith(
-                color: Colors.black54,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 12),
@@ -719,15 +764,17 @@ class _LocationMediaViewerPageState
                       : item.isVideo
                       ? context.l10n.t('Video')
                       : context.l10n.t('Photo'),
-                  icon: item.isVideo ? Icons.videocam : Icons.photo,
+                  icon: item.isVideo
+                      ? HugeIcons.strokeRoundedVideo01
+                      : HugeIcons.strokeRoundedImage01,
                 ),
                 _MediaMetaChip(
                   label: _fileSizeLabel(item.fileSize),
-                  icon: Icons.sd_storage,
+                  icon: HugeIcons.strokeRoundedHardDrive,
                 ),
                 _MediaMetaChip(
                   label: item.mimeType.isEmpty ? 'MIME —' : item.mimeType,
-                  icon: Icons.description,
+                  icon: HugeIcons.strokeRoundedDocumentAttachment,
                 ),
               ],
             ),
@@ -793,10 +840,10 @@ class _LocationMediaViewerPageState
                         : controller.play();
                   });
                 },
-                icon: Icon(
-                  _videoController!.value.isPlaying
-                      ? Icons.pause
-                      : Icons.play_arrow,
+                icon: HugeIcon(
+                  icon: _videoController!.value.isPlaying
+                      ? HugeIcons.strokeRoundedPause
+                      : HugeIcons.strokeRoundedPlay,
                 ),
                 label: Text(
                   context.l10n.t(
@@ -824,7 +871,7 @@ class _LocationMediaViewerPageState
               context.l10n.t(label),
               style: theme.textTheme.bodySmall?.copyWith(
                 fontWeight: FontWeight.w700,
-                color: Colors.black54,
+                color: theme.colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -851,22 +898,16 @@ class _MediaSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Container(
+    return AppSurface(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
-      decoration: BoxDecoration(
-        color: Colors.grey.shade50,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
             style: theme.textTheme.bodySmall?.copyWith(
-              color: Colors.black54,
+              color: theme.colorScheme.onSurfaceVariant,
               fontWeight: FontWeight.w700,
-              letterSpacing: 0.2,
             ),
           ),
           const SizedBox(height: 8),
@@ -879,7 +920,7 @@ class _MediaSection extends StatelessWidget {
 
 class _MediaMetaChip extends StatelessWidget {
   final String label;
-  final IconData icon;
+  final dynamic icon;
 
   const _MediaMetaChip({required this.label, required this.icon});
 
@@ -888,20 +929,23 @@ class _MediaMetaChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.grey.shade100,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.grey.shade200),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(AppRadii.large),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 16, color: Colors.black54),
+          HugeIcon(
+            icon: icon,
+            size: 16,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
           const SizedBox(width: 6),
           Text(
             label,
-            style: const TextStyle(
-              color: Colors.black87,
-              fontSize: 12,
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w600,
             ),
           ),

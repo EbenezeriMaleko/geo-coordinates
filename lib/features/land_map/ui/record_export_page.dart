@@ -2,6 +2,9 @@ import '../../widget/plan_access_lock.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../widget/library_record_style.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/app_layout.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -186,16 +189,16 @@ class _RecordExportPageState extends ConsumerState<RecordExportPage> {
                       title: widget.name,
                       subtitle: workspace.label,
                     ),
-                    const Padding(
-                      padding: EdgeInsets.fromLTRB(8, 0, 8, 12),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(8, 0, 8, 12),
                       child: Text(
                         'CHOOSE FILE FORMAT',
-                        style: TextStyle(
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: 0.6,
-                          color: Colors.black45,
-                        ),
+                        style: Theme.of(context).textTheme.labelMedium
+                            ?.copyWith(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
                       ),
                     ),
                     RadioGroup<RecordExportFormat>(
@@ -230,43 +233,29 @@ class _RecordExportPageState extends ConsumerState<RecordExportPage> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFFE8ECF0)),
-                      ),
+                    AppSurface(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Row(
+                          Row(
                             children: [
-                              HugeIcon(
+                              const HugeIcon(
                                 icon: HugeIcons.strokeRoundedInformationCircle,
                                 size: 18,
-                                color: Color(0xFF001F3F),
                               ),
-                              SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  'About this export',
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ),
+                              const SizedBox(width: 10),
+                              const Expanded(child: Text('About this export')),
                             ],
                           ),
                           const SizedBox(height: 10),
-                          const Text(
+                          Text(
                             'Exports use the saved cloud record. Non-CSV downloads may count toward the monthly export allowance.',
-                            style: TextStyle(
-                              fontSize: 12.5,
-                              height: 1.5,
-                              color: Colors.black54,
-                            ),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
                           ),
                           const SizedBox(height: 4),
                           TextButton.icon(
@@ -292,39 +281,36 @@ class _RecordExportPageState extends ConsumerState<RecordExportPage> {
                     if (file != null)
                       Padding(
                         padding: const EdgeInsets.only(top: 16),
-                        child: Container(
-                          padding: const EdgeInsets.all(14),
-                          decoration: BoxDecoration(
-                            color: Colors.white,
-                            borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: const Color(0xFFE8ECF0)),
-                          ),
+                        child: AppSurface(
                           child: Row(
                             children: [
-                              const HugeIcon(
+                              HugeIcon(
                                 icon: HugeIcons.strokeRoundedFileExport,
                                 size: 20,
-                                color: Color(0xFF001F3F),
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    const Text(
+                                    Text(
                                       'File ready',
-                                      style: TextStyle(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                      ),
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.titleSmall,
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
                                       file!.name,
-                                      style: const TextStyle(
-                                        fontSize: 12.5,
-                                        color: Colors.black54,
-                                      ),
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall
+                                          ?.copyWith(
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.onSurfaceVariant,
+                                          ),
                                     ),
                                   ],
                                 ),
@@ -391,12 +377,15 @@ class _ExportFormatOption extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
         color: selected
-            ? Color.alphaBlend(accent.withValues(alpha: .06), Colors.white)
-            : Colors.white,
+            ? Color.alphaBlend(
+                accent.withValues(alpha: .06),
+                Theme.of(context).colorScheme.surface,
+              )
+            : Theme.of(context).colorScheme.surface,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppRadii.large),
           side: BorderSide(
-            color: selected ? accent : const Color(0xFFE8ECF0),
+            color: selected ? accent : Theme.of(context).colorScheme.outline,
             width: selected ? 1.5 : 1,
           ),
         ),
@@ -427,18 +416,16 @@ class _ExportFormatOption extends StatelessWidget {
                     RecordExportFormat.geojson =>
                       'Geometry for GIS and mapping applications.',
                   },
-              style: const TextStyle(
-                fontSize: 12.5,
-                color: Colors.black54,
-                height: 1.4,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
           secondary: block != null
-              ? const HugeIcon(
+              ? HugeIcon(
                   icon: HugeIcons.strokeRoundedLockKey,
                   size: 20,
-                  color: Colors.black38,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 )
               : Container(
                   width: 38,
@@ -446,7 +433,7 @@ class _ExportFormatOption extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: accent.withValues(alpha: .1),
-                    borderRadius: BorderRadius.circular(11),
+                    borderRadius: BorderRadius.circular(AppRadii.large),
                   ),
                   child: HugeIcon(
                     icon: switch (option) {
@@ -472,33 +459,11 @@ class _ExportNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isError ? const Color(0xFFB42318) : const Color(0xFF001F3F);
-    return Container(
-      margin: const EdgeInsets.only(top: 16),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: .06),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: .15)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          HugeIcon(
-            icon: isError
-                ? HugeIcons.strokeRoundedAlertCircle
-                : HugeIcons.strokeRoundedInformationCircle,
-            size: 18,
-            color: color,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(fontSize: 12.5, height: 1.4, color: color),
-            ),
-          ),
-        ],
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.md),
+      child: AppFeedbackBanner(
+        message: text,
+        type: isError ? AppFeedbackType.error : AppFeedbackType.success,
       ),
     );
   }

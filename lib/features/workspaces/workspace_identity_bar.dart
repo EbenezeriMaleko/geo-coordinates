@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../auth/providers/auth_provider.dart';
+import '../subscriptions/entitlement_provider.dart';
 import 'workspace_provider.dart';
 import 'organization_page.dart';
 import 'field_jobs_page.dart';
 import 'company_members_page.dart';
+import 'shared_data_page.dart';
 
 class WorkspaceIdentityBar extends ConsumerWidget {
   const WorkspaceIdentityBar({super.key});
@@ -15,6 +17,8 @@ class WorkspaceIdentityBar extends ConsumerWidget {
       return const SizedBox.shrink();
     }
     final workspace = ref.watch(workspaceProvider);
+    final platformAdmin = session.user?.role == 'admin';
+    final capabilities = ref.watch(workspaceCapabilitiesProvider).asData?.value;
     final company = workspace.activeCompanyId != null;
     final accent = company ? const Color(0xFF001F3F) : const Color(0xFF001F3F);
     return Material(
@@ -51,11 +55,12 @@ class WorkspaceIdentityBar extends ConsumerWidget {
                   }
                 },
                 itemBuilder: (_) => [
-                  CheckedPopupMenuItem(
-                    value: 0,
-                    checked: !company,
-                    child: const Text('Personal workspace'),
-                  ),
+                  if (!platformAdmin)
+                    CheckedPopupMenuItem(
+                      value: 0,
+                      checked: !company,
+                      child: const Text('Personal workspace'),
+                    ),
                   for (final item in workspace.companies)
                     CheckedPopupMenuItem(
                       value: item.id,
@@ -84,6 +89,8 @@ class WorkspaceIdentityBar extends ConsumerWidget {
                               company
                                   ? workspace.activeCompany?.name ??
                                         'Company workspace'
+                                  : platformAdmin
+                                  ? 'Platform administration'
                                   : 'My workspace',
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
@@ -96,6 +103,8 @@ class WorkspaceIdentityBar extends ConsumerWidget {
                             Text(
                               company
                                   ? 'Company · ${companyRoleLabel(workspace.activeCompany?.role)}'
+                                  : platformAdmin
+                                  ? 'Select a company workspace'
                                   : 'Personal workspace',
                               style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(color: const Color(0xFF667085)),
@@ -125,13 +134,19 @@ class WorkspaceIdentityBar extends ConsumerWidget {
                   MaterialPageRoute<void>(
                     builder: (_) => value == 'members'
                         ? const CompanyMembersPage()
+                        : value == 'shared'
+                        ? const SharedDataPage()
                         : value == 'teams'
                         ? const OrganizationPage()
                         : const FieldJobsPage(),
                   ),
                 ),
                 itemBuilder: (_) => [
-                  if (canViewCompanyDirectory(workspace, session.user?.role))
+                  if (canViewCompanyDirectory(
+                    workspace,
+                    session.user?.role,
+                    capabilities,
+                  ))
                     const PopupMenuItem(
                       value: 'members',
                       child: ListTile(
@@ -154,6 +169,14 @@ class WorkspaceIdentityBar extends ConsumerWidget {
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(Icons.assignment_outlined, size: 20),
                       title: Text('Field jobs'),
+                    ),
+                  ),
+                  const PopupMenuItem(
+                    value: 'shared',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.link_outlined, size: 20),
+                      title: Text('Shared Data'),
                     ),
                   ),
                 ],

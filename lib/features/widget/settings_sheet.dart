@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
-const Color _cardBorder = Color(0xFFE8ECF0);
+import '../../core/theme/app_tokens.dart';
 
 /// Standard modal bottom sheet used across the app.
 Future<T?> showAppSheet<T>(BuildContext context, WidgetBuilder builder) {
@@ -9,9 +9,10 @@ Future<T?> showAppSheet<T>(BuildContext context, WidgetBuilder builder) {
     context: context,
     isScrollControlled: true,
     useSafeArea: true,
-    backgroundColor: Colors.white,
+    backgroundColor: Theme.of(context).colorScheme.surface,
+    showDragHandle: true,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(AppRadii.large)),
     ),
     builder: builder,
   );
@@ -42,18 +43,9 @@ class SheetFrame extends StatelessWidget {
     final header = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const SizedBox(height: 10),
-        Container(
-          width: 38,
-          height: 4,
-          decoration: BoxDecoration(
-            color: const Color(0xFFD5DCE5),
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
-        const SizedBox(height: 18),
+        const SizedBox(height: AppSpacing.xs),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -62,32 +54,23 @@ class SheetFrame extends StatelessWidget {
                 height: 44,
                 decoration: BoxDecoration(
                   color: accent.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(13),
+                  borderRadius: BorderRadius.circular(AppRadii.large),
                 ),
                 alignment: Alignment.center,
                 child: HugeIcon(icon: icon, color: accent, size: 22),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.w800,
-                        color: Colors.black87,
-                      ),
-                    ),
+                    Text(title, style: Theme.of(context).textTheme.titleLarge),
                     if (subtitle != null) ...[
                       const SizedBox(height: 3),
                       Text(
                         subtitle!,
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          height: 1.35,
-                          color: Colors.black54,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -97,7 +80,7 @@ class SheetFrame extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.md),
       ],
     );
 
@@ -106,7 +89,12 @@ class SheetFrame extends StatelessWidget {
         top: false,
         child: SizedBox(
           height: height,
-          child: Column(children: [header, Expanded(child: child)]),
+          child: Column(
+            children: [
+              header,
+              Expanded(child: child),
+            ],
+          ),
         ),
       );
     }
@@ -115,7 +103,11 @@ class SheetFrame extends StatelessWidget {
       child: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          children: [header, child, const SizedBox(height: 16)],
+          children: [
+            header,
+            child,
+            const SizedBox(height: AppSpacing.md),
+          ],
         ),
       ),
     );
@@ -161,7 +153,7 @@ class SheetLeadingIcon extends StatelessWidget {
     height: 40,
     decoration: BoxDecoration(
       color: accent.withValues(alpha: selected ? 0.16 : 0.09),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadii.large),
     ),
     alignment: Alignment.center,
     child: HugeIcon(icon: icon, color: accent, size: 20),
@@ -186,7 +178,7 @@ class SheetLeadingText extends StatelessWidget {
     height: 40,
     decoration: BoxDecoration(
       color: accent.withValues(alpha: selected ? 0.16 : 0.09),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadii.large),
     ),
     alignment: Alignment.center,
     child: Text(
@@ -228,18 +220,20 @@ class SheetOptionTile extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadii.large),
           onTap: onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(AppSpacing.sm),
             decoration: BoxDecoration(
               color: selected
                   ? accent.withValues(alpha: 0.06)
                   : Colors.transparent,
-              borderRadius: BorderRadius.circular(14),
+              borderRadius: BorderRadius.circular(AppRadii.large),
               border: Border.all(
-                color: selected ? accent : _cardBorder,
+                color: selected
+                    ? accent
+                    : Theme.of(context).colorScheme.outline,
                 width: selected ? 1.6 : 1,
               ),
             ),
@@ -254,23 +248,22 @@ class SheetOptionTile extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        style: TextStyle(
-                          fontSize: 14.5,
+                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           fontWeight: selected
                               ? FontWeight.w700
                               : FontWeight.w600,
-                          color: Colors.black87,
                         ),
                       ),
                       if (subtitle != null) ...[
                         const SizedBox(height: 3),
                         Text(
                           subtitle!,
-                          style: const TextStyle(
-                            fontSize: 12.5,
-                            height: 1.4,
-                            color: Colors.black54,
-                          ),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
                         ),
                       ],
                       if (badges.isNotEmpty) ...[
@@ -288,7 +281,9 @@ class SheetOptionTile extends StatelessWidget {
                     shape: BoxShape.circle,
                     color: selected ? accent : Colors.transparent,
                     border: Border.all(
-                      color: selected ? accent : Colors.black26,
+                      color: selected
+                          ? accent
+                          : Theme.of(context).colorScheme.outline,
                       width: 2,
                     ),
                   ),
@@ -310,7 +305,7 @@ class SheetOptionTile extends StatelessWidget {
   }
 }
 
-/// Small uppercase label used inside long sheets.
+/// Small section label used inside long sheets.
 class SheetSectionLabel extends StatelessWidget {
   const SheetSectionLabel(this.text, {super.key});
   final String text;
@@ -318,15 +313,7 @@ class SheetSectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(24, 14, 24, 8),
-    child: Text(
-      text.toUpperCase(),
-      style: const TextStyle(
-        fontSize: 11.5,
-        fontWeight: FontWeight.w700,
-        letterSpacing: 0.6,
-        color: Colors.black45,
-      ),
-    ),
+    child: Text(text, style: Theme.of(context).textTheme.labelLarge),
   );
 }
 

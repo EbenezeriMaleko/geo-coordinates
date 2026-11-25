@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +16,11 @@ String companyRoleLabel(String? role) => switch (role) {
   'viewer' => 'Viewer',
   _ => 'Member',
 };
+
+bool canUsePersonalWorkspace(String? platformRole) => platformRole != 'admin';
+
+bool canUseRecordWorkspace(String? platformRole, int? companyId) =>
+    canUsePersonalWorkspace(platformRole) || companyId != null;
 
 class WorkspaceService {
   Future<List<CompanyWorkspace>> companies(String token) async {
@@ -46,19 +52,45 @@ final workspaceServiceProvider = Provider<WorkspaceService>(
   (ref) => WorkspaceService(),
 );
 
-bool canViewCompanyDirectory(WorkspaceState workspace, String? platformRole) =>
+class WorkspaceCapabilities {
+  const WorkspaceCapabilities({
+    required this.permissions,
+    required this.authoritative,
+  });
+
+  final Map<String, bool> permissions;
+  final bool authoritative;
+
+  bool allows(String capability) => permissions[capability] == true;
+}
+
+bool _legacyCompanyManager(WorkspaceState workspace, String? platformRole) =>
+    platformRole == 'admin' ||
+    const ['owner', 'admin'].contains(workspace.activeCompany?.role);
+
+bool canViewCompanyDirectory(
+  WorkspaceState workspace,
+  String? platformRole, [
+  WorkspaceCapabilities? capabilities,
+]) =>
     workspace.activeCompanyId != null &&
     !workspace.isLoading &&
-    (platformRole == 'admin' ||
-        const ['owner', 'admin'].contains(workspace.activeCompany?.role));
+    capabilities != null &&
+    (capabilities.authoritative
+        ? capabilities.allows('members.manage')
+        : _legacyCompanyManager(workspace, platformRole));
 
 bool canTransferCompanyOwnership(
   WorkspaceState workspace,
-  String? platformRole,
-) =>
+  String? platformRole, [
+  WorkspaceCapabilities? capabilities,
+]) =>
     workspace.activeCompanyId != null &&
     !workspace.isLoading &&
-    (platformRole == 'admin' || workspace.activeCompany?.role == 'owner');
+    capabilities != null &&
+    (capabilities.authoritative
+        ? capabilities.allows('company.transfer')
+        : platformRole == 'admin' || workspace.activeCompany?.role == 'owner');
 
 class CompanyWorkspace {
   final int id;
@@ -192,17 +224,26 @@ class WorkspaceNotifier extends Notifier<WorkspaceState> {
   Future<void> selectCompany(int? companyId) async {
     final session = ref.read(authSessionProvider);
     if (!session.isLoggedIn || !session.isVerified) return;
+    if (companyId == null && !canUsePersonalWorkspace(session.user?.role)) {
+      return;
+    }
     if (companyId != null &&
         !state.companies.any((company) => company.id == companyId)) {
       return;
     }
     final generation = ++_generation;
+    state = WorkspaceState(
+      companies: state.companies,
+      activeCompanyId: companyId,
+      isLoading: true,
+    );
     await WorkspaceContext.selectCompany(companyId);
     if (!_current(generation, session.token)) return;
     state = WorkspaceState(
       companies: state.companies,
       activeCompanyId: companyId,
     );
+    unawaited(refresh());
   }
 }
 

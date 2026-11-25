@@ -92,7 +92,14 @@ void main() {
       100,
       scrollable: find.byType(Scrollable).first,
     );
-    await tester.tap(find.text('Assign a team'));
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -120));
+    await tester.pumpAndSettle();
+    await tester.tap(
+      find.ancestor(
+        of: find.text('Assign a team'),
+        matching: find.byType(InkWell),
+      ),
+    );
     await tester.pumpAndSettle();
     await tester.tap(find.text('Survey team'));
     await tester.pumpAndSettle();

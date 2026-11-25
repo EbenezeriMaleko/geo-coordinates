@@ -27,6 +27,7 @@ import '../state/settings_provider.dart';
 import 'package:flutter_map_cache/flutter_map_cache.dart';
 import '../services/map_tile_cache.dart';
 import '../services/measurement_formatter.dart';
+import 'latest_value_throttle.dart';
 import 'map_camera_controller.dart';
 import 'google_map_geometry.dart';
 import 'polygon_label_layout.dart';
@@ -246,6 +247,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   static const double _maxZoom = 20;
   static const double _defaultMapZoom = 16;
   static const String _mapTypePrefKey = 'prefs_land_map_type';
+  static const String _mapProviderPrefKey = 'prefs_land_map_provider';
   static const String _layerFieldPrefKey = 'prefs_layer_field';
   static const String _layerDistancePrefKey = 'prefs_layer_distance';
   static const String _layerMarkerPrefKey = 'prefs_layer_marker';
@@ -255,9 +257,14 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
     _mapController,
   );
   bool _useGoogleMap = false;
+  bool _preferredGoogleMap = false;
+  bool _isProviderSwitching = false;
+  Timer? _providerSwitchTimer;
+  int _providerSwitchGeneration = 0;
   final GoogleMarkerIcons _googleMarkerIcons = GoogleMarkerIcons();
   LatLng? _providerCenter;
   double? _providerZoom;
+  double _providerRotation = 0;
   final TextEditingController _placeController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
@@ -321,7 +328,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   Timer? _interactionCooldownTimer;
   double _navigationHeading = 0.0;
   bool _navigationCameraActive = false;
-  Timer? _navigationCameraTimer;
+  late final LatestValueThrottle<LatLng> _navigationCameraThrottle;
   bool _orientationLocked = false;
   double _orientationHeading = 0.0;
   bool _locationDialogVisible = false;
@@ -412,6 +419,10 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   @override
   void initState() {
     super.initState();
+    _navigationCameraThrottle = LatestValueThrottle<LatLng>(
+      interval: const Duration(milliseconds: 150),
+      onEmit: _applyNavigationCameraUpdate,
+    );
     _positionAnimationController = AnimationController(vsync: this)
       ..addListener(_onPositionAnimationTick);
     _headingAnimationController = AnimationController(
@@ -422,13 +433,16 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
     _restorePreferences();
     _landMapSubscription = ref.listenManual(landMapProvider, (previous, next) {
       final targetChanged = previous?.navigationTarget != next.navigationTarget;
+      final activeFieldChanged = previous?.activeFieldId != next.activeFieldId;
       final currentChanged = previous?.current != next.current;
       final prevLen = previous?.points.length ?? 0;
       final nextLen = next.points.length;
 
+      if (activeFieldChanged) _googleMarkerIcons.clear();
+
       if (next.navigationTarget != null) {
         if (targetChanged) {
-          _navigationCameraTimer?.cancel();
+          _navigationCameraThrottle.cancel();
           unawaited(_startNavigationTracking());
           final targetPoint = next.navigationTarget!.point;
           unawaited(_fetchRoute(targetPoint));
@@ -501,7 +515,8 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     _interactionCooldownTimer?.cancel();
-    _navigationCameraTimer?.cancel();
+    _providerSwitchTimer?.cancel();
+    _navigationCameraThrottle.cancel();
     _landMapSubscription?.close();
     _fieldTrackingSubscription?.cancel();
     _serviceStatusSubscription?.cancel();
@@ -510,6 +525,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
     _orientationCompassSubscription?.cancel();
     _positionAnimationController.dispose();
     _headingAnimationController.dispose();
+    _googleMarkerIcons.dispose();
     if (_isFullscreen) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }
@@ -1344,6 +1360,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
     final box = Hive.box('landbox');
     final rawType = box.get(_mapTypePrefKey)?.toString();
     final savedType = rawType != null ? _mapTypeFromRaw(rawType) : null;
+    final savedProvider = box.get(_scopedPreferenceKey(_mapProviderPrefKey));
 
     final fieldLayer = box.get(_layerFieldPrefKey);
     final distanceLayer = box.get(_layerDistancePrefKey);
@@ -1352,6 +1369,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
     if (!mounted) return;
     setState(() {
       if (savedType != null) _preferredMapType = savedType;
+      if (savedProvider is bool) _preferredGoogleMap = savedProvider;
       if (fieldLayer is bool) _showFieldLayer = fieldLayer;
       if (distanceLayer is bool) _showDistanceLayer = distanceLayer;
       if (markerLayer is bool) _showMarkerLayer = markerLayer;
@@ -1362,8 +1380,22 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
 
   void _applyMapAccess(Map<String, FeatureDecision> access) {
     if (_useGoogleMap && access['map.google_maps']?.allowed != true) {
+      _providerSwitchTimer?.cancel();
+      _providerSwitchGeneration++;
       _cameraController.useFlutterMap();
-      if (mounted) setState(() => _useGoogleMap = false);
+      if (mounted) {
+        setState(() {
+          _useGoogleMap = false;
+          _preferredGoogleMap = false;
+          _isProviderSwitching = false;
+        });
+      }
+      unawaited(_saveMapProviderPreference(false));
+    } else if (!_useGoogleMap &&
+        _preferredGoogleMap &&
+        !_isProviderSwitching &&
+        access['map.google_maps']?.allowed == true) {
+      unawaited(_startProviderSwitch(true, persist: false));
     }
     final key = _preferredMapType == MapType.normal
         ? 'map.standard_basemap'
@@ -1384,6 +1416,17 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   Future<void> _saveLayerPreference(String key, bool value) async {
     final box = Hive.box('landbox');
     await box.put(key, value);
+  }
+
+  String _scopedPreferenceKey(String key) {
+    final userId = Hive.box('landbox').get('auth_user_id')?.toString().trim();
+    return userId == null || userId.isEmpty ? key : '${key}_$userId';
+  }
+
+  Future<void> _saveMapProviderPreference(bool useGoogle) async {
+    await Hive.box(
+      'landbox',
+    ).put(_scopedPreferenceKey(_mapProviderPrefKey), useGoogle);
   }
 
   MapType? _mapTypeFromRaw(String raw) {
@@ -1425,8 +1468,10 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
     bool useGoogle,
     BuildContext sheetContext,
   ) async {
-    Navigator.pop(sheetContext);
-    if (useGoogle == _useGoogleMap) return;
+    if (_isProviderSwitching || useGoogle == _useGoogleMap) {
+      Navigator.pop(sheetContext);
+      return;
+    }
     if (useGoogle) {
       final allowed = await checkFeatureAccess(
         context,
@@ -1435,25 +1480,67 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
         openPlansOnDenied: true,
       );
       if (!mounted || !allowed) return;
-      try {
-        _providerCenter = _mapController.camera.center;
-        _providerZoom = _mapController.camera.zoom;
-      } catch (_) {
-        _providerCenter = ref.read(landMapProvider).current;
-        _providerZoom = _currentZoom;
-      }
-      _cameraController.beginGoogle(
-        google.CameraPosition(
-          target: toGoogleLatLng(
-            _providerCenter ?? const LatLng(-6.7924, 39.2083),
-          ),
-          zoom: _providerZoom ?? _defaultMapZoom,
-        ),
-      );
-    } else {
-      _cameraController.useFlutterMap();
     }
-    setState(() => _useGoogleMap = useGoogle);
+    if (sheetContext.mounted) Navigator.pop(sheetContext);
+    await _startProviderSwitch(useGoogle);
+  }
+
+  Future<void> _startProviderSwitch(
+    bool useGoogle, {
+    bool persist = true,
+  }) async {
+    if (!mounted || _isProviderSwitching || useGoogle == _useGoogleMap) return;
+
+    final generation = ++_providerSwitchGeneration;
+    _providerSwitchTimer?.cancel();
+    if (useGoogle) {
+      try {
+        final camera = _mapController.camera;
+        _providerCenter = camera.center;
+        _providerZoom = camera.zoom;
+        _providerRotation = camera.rotation;
+      } catch (_) {
+        _providerCenter ??= ref.read(landMapProvider).current;
+        _providerZoom ??= _currentZoom;
+      }
+      final position = google.CameraPosition(
+        target: toGoogleLatLng(
+          _providerCenter ?? const LatLng(-6.7924, 39.2083),
+        ),
+        zoom: _providerZoom ?? _defaultMapZoom,
+        bearing: googleBearingForRotation(_providerRotation),
+      );
+      _cameraController.beginGoogle(position);
+      setState(() {
+        _useGoogleMap = true;
+        _isProviderSwitching = true;
+      });
+      _providerSwitchTimer = Timer(const Duration(seconds: 10), () {
+        if (!mounted || generation != _providerSwitchGeneration) return;
+        _cameraController.useFlutterMap();
+        setState(() {
+          _useGoogleMap = false;
+          _preferredGoogleMap = false;
+          _isProviderSwitching = false;
+        });
+        unawaited(_saveMapProviderPreference(false));
+        _snack(
+          context.l10n.t('Google Maps could not start. Using Standard map.'),
+        );
+      });
+      return;
+    }
+
+    _cameraController.useFlutterMap();
+    setState(() {
+      _useGoogleMap = false;
+      _preferredGoogleMap = false;
+      _isProviderSwitching = true;
+    });
+    await WidgetsBinding.instance.endOfFrame;
+    if (!mounted || generation != _providerSwitchGeneration) return;
+    setState(() => _isProviderSwitching = false);
+    if (persist) await _saveMapProviderPreference(false);
   }
 
   Future<void> _handleMapLongPress(LatLng latLng) async {
@@ -1480,6 +1567,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
 
   void _startGoogleMapInteraction() {
     _interactionCooldownTimer?.cancel();
+    _navigationCameraThrottle.cancel();
     if (!_userIsInteracting || _followCurrentLocation) {
       setState(() {
         _userIsInteracting = true;
@@ -2048,6 +2136,11 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
 
   void _moveNavigationCameraTo(LatLng point) {
     if (!_navigationCameraActive || _userIsInteracting) return;
+    _navigationCameraThrottle.submit(point);
+  }
+
+  void _applyNavigationCameraUpdate(LatLng point) {
+    if (!mounted || !_navigationCameraActive || _userIsInteracting) return;
     _cameraController.moveAndRotate(
       point,
       _clampZoom(max(_currentZoom, 17)),
@@ -2176,8 +2269,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
     _navigationTrackingSubscription = null;
     await _navigationCompassSubscription?.cancel();
     _navigationCompassSubscription = null;
-    _navigationCameraTimer?.cancel();
-    _navigationCameraTimer = null;
+    _navigationCameraThrottle.cancel();
     _positionAnimationController.stop();
     _headingAnimationController.stop();
     if (mounted) {
@@ -2205,25 +2297,8 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
 
   void _updateNavigationCamera() {
     if (!_navigationCameraActive || _userIsInteracting) return;
-
-    // Coalesce all rapid GPS + compass updates into a single camera move
-    // fired at the END of each burst. This prevents stale-value jumps caused
-    // by GPS and compass events arriving separately and each calling
-    // moveAndRotate with a mix of old position + new heading (or vice versa).
-    //
-    // By always reading both position AND heading inside the timer callback
-    // (not at schedule time) the values are guaranteed to be in sync.
-    _navigationCameraTimer?.cancel();
-    _navigationCameraTimer = Timer(const Duration(milliseconds: 150), () {
-      if (!mounted || !_navigationCameraActive || _userIsInteracting) return;
-      final pos = _navigationDisplayPosition;
-      if (pos == null) return;
-      _cameraController.moveAndRotate(
-        pos,
-        _clampZoom(max(_currentZoom, 17)),
-        -_navigationHeading, // always latest heading at fire time
-      );
-    });
+    final position = _navigationDisplayPosition;
+    if (position != null) _navigationCameraThrottle.submit(position);
   }
 
   Future<void> _fetchRoute(LatLng destination) async {
@@ -2881,6 +2956,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
               child: GoogleMapSurface(
                 initialCenter: _providerCenter ?? center,
                 initialZoom: _providerZoom ?? _defaultMapZoom,
+                initialBearing: googleBearingForRotation(_providerRotation),
                 mapType: switch (_currentMapType) {
                   MapType.normal => google.MapType.normal,
                   MapType.satellite => google.MapType.satellite,
@@ -2892,13 +2968,18 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                 polylines: googlePolylines(polylines),
                 onMapCreated: (controller) {
                   if (!mounted || !_useGoogleMap) return;
-                  _cameraController.useGoogle(
-                    controller,
-                    google.CameraPosition(
-                      target: toGoogleLatLng(_providerCenter ?? center),
-                      zoom: _providerZoom ?? _defaultMapZoom,
-                    ),
+                  final position = google.CameraPosition(
+                    target: toGoogleLatLng(_providerCenter ?? center),
+                    zoom: _providerZoom ?? _defaultMapZoom,
+                    bearing: googleBearingForRotation(_providerRotation),
                   );
+                  _cameraController.useGoogle(controller, position);
+                  _providerSwitchTimer?.cancel();
+                  _preferredGoogleMap = true;
+                  if (_isProviderSwitching) {
+                    setState(() => _isProviderSwitching = false);
+                  }
+                  unawaited(_saveMapProviderPreference(true));
                 },
                 onCameraMove: (position) {
                   if (!_useGoogleMap) return;
@@ -2909,6 +2990,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                   // here regenerates all survey overlays on every zoom frame.
                   _currentZoom = position.zoom;
                   _measurementRotation = -position.bearing;
+                  _providerRotation = _measurementRotation;
                 },
                 onCameraIdle: () {
                   if (mounted && _showFieldLayer) setState(() {});
@@ -2922,6 +3004,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
               options: MapOptions(
                 initialCenter: _providerCenter ?? center,
                 initialZoom: _providerZoom ?? _defaultMapZoom,
+                initialRotation: _providerRotation,
                 onMapEvent: (event) {
                   final isUserEvent = _isUserMapEventSource(event.source);
                   if (event is MapEventMoveStart ||
@@ -2961,8 +3044,10 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                   }
                 },
                 onPositionChanged: (position, _) {
-                  final zoom = position.zoom;
-                  _currentZoom = zoom;
+                  _providerCenter = position.center;
+                  _providerZoom = position.zoom;
+                  _providerRotation = position.rotation;
+                  _currentZoom = position.zoom;
                   _measurementRotation = position.rotation;
                 },
                 onLongPress: (_, latLng) => _handleMapLongPress(latLng),
@@ -3035,7 +3120,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
               ),
             ),
 
-          if (_isMapTypeSwitching)
+          if (_isMapTypeSwitching || _isProviderSwitching)
             Positioned.fill(
               child: Container(
                 color: Colors.black.withValues(alpha: 0.18),
@@ -3059,7 +3144,11 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                       ),
                       const SizedBox(width: 10),
                       Text(
-                        context.l10n.t('Switching map type...'),
+                        context.l10n.t(
+                          _isProviderSwitching
+                              ? 'Switching map provider...'
+                              : 'Switching map type...',
+                        ),
                         style: const TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ],
@@ -3683,16 +3772,18 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                             ),
                           ],
                           selected: {_useGoogleMap},
-                          onSelectionChanged: (selection) {
-                            final key = selection.first
-                                ? 'map.google_maps'
-                                : 'map.standard_basemap';
-                            if (locked(key)) {
-                              openPlans();
-                              return;
-                            }
-                            _changeMapProvider(selection.first, context);
-                          },
+                          onSelectionChanged: _isProviderSwitching
+                              ? null
+                              : (selection) {
+                                  final key = selection.first
+                                      ? 'map.google_maps'
+                                      : 'map.standard_basemap';
+                                  if (locked(key)) {
+                                    openPlans();
+                                    return;
+                                  }
+                                  _changeMapProvider(selection.first, context);
+                                },
                         ),
                       const SizedBox(height: 20),
                       SingleChildScrollView(

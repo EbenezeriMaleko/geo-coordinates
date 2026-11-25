@@ -61,12 +61,13 @@ class _CompanyMemberEditorState extends ConsumerState<CompanyMemberEditor> {
   bool get available {
     final session = ref.read(authSessionProvider);
     final workspace = ref.read(workspaceProvider);
+    final capabilities = ref.read(workspaceCapabilitiesProvider).asData?.value;
     return !owner &&
         session.isLoggedIn &&
         session.isVerified &&
         session.token == token &&
         workspace.activeCompanyId == widget.company &&
-        canViewCompanyDirectory(workspace, session.user?.role);
+        canViewCompanyDirectory(workspace, session.user?.role, capabilities);
   }
 
   Future<void> submit({bool remove = false}) async {

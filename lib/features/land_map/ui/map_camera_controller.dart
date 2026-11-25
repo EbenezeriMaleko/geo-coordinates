@@ -1,22 +1,29 @@
-import 'dart:async';
-
 import 'package:flutter_map/flutter_map.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as google;
 import 'package:latlong2/latlong.dart';
 
 import 'google_map_surface.dart';
+import 'latest_async_command.dart';
 
 /// Dispatches the map page's camera commands to the active map surface.
 class MapCameraController {
-  MapCameraController(this.flutterMap);
+  MapCameraController(this.flutterMap) {
+    _googleMoves = LatestAsyncCommand<_GoogleCameraMove>(
+      (move) => move.controller.moveCamera(
+        google.CameraUpdate.newCameraPosition(move.position),
+      ),
+    );
+  }
 
   final MapController flutterMap;
   google.GoogleMapController? _googleMap;
   google.CameraPosition? _googlePosition;
   bool _usingGoogle = false;
   bool _pendingMove = false;
+  late final LatestAsyncCommand<_GoogleCameraMove> _googleMoves;
 
   void beginGoogle(google.CameraPosition position) {
+    _googleMoves.clearPending();
     _usingGoogle = true;
     _googleMap = null;
     _googlePosition = position;
@@ -32,7 +39,7 @@ class MapCameraController {
     final target = _googlePosition ?? position;
     if (_pendingMove) {
       _pendingMove = false;
-      _moveGoogle(target);
+      _moveGoogle(target, force: true);
     }
   }
 
@@ -41,6 +48,7 @@ class MapCameraController {
   }
 
   void useFlutterMap() {
+    _googleMoves.clearPending();
     _googleMap = null;
     _googlePosition = null;
     _usingGoogle = false;
@@ -91,18 +99,23 @@ class MapCameraController {
     );
   }
 
-  void _moveGoogle(google.CameraPosition position) {
-    if (!_pendingMove && _googlePosition == position) return;
+  void _moveGoogle(google.CameraPosition position, {bool force = false}) {
+    if (!force && !_pendingMove && _googlePosition == position) return;
     _googlePosition = position;
     final controller = _googleMap;
     if (controller == null) {
       _pendingMove = true;
       return;
     }
-    unawaited(
-      controller.moveCamera(google.CameraUpdate.newCameraPosition(position)),
-    );
+    _googleMoves.submit(_GoogleCameraMove(controller, position));
   }
+}
+
+class _GoogleCameraMove {
+  const _GoogleCameraMove(this.controller, this.position);
+
+  final google.GoogleMapController controller;
+  final google.CameraPosition position;
 }
 
 /// flutter_map rotates the map, while Google uses a clockwise camera bearing.

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taref_gps/features/auth/models/auth_models.dart';
 import 'package:taref_gps/features/auth/providers/auth_provider.dart';
+import 'package:taref_gps/features/subscriptions/entitlement_provider.dart';
 import 'package:taref_gps/features/workspaces/company_ownership_page.dart';
 import 'package:taref_gps/features/workspaces/workspace_provider.dart';
 
@@ -79,6 +80,12 @@ Widget ownership(
   overrides: [
     authSessionProvider.overrideWith(_Session.new),
     workspaceProvider.overrideWith(admin ? _Admin.new : _Owner.new),
+    workspaceCapabilitiesProvider.overrideWith(
+      (ref) async => WorkspaceCapabilities(
+        permissions: {'company.transfer': !admin},
+        authoritative: true,
+      ),
+    ),
     companyOwnershipServiceProvider.overrideWithValue(service),
   ],
   child: MaterialApp(
@@ -163,9 +170,14 @@ void main() {
         find.text('The new owner must have an active account.'),
         findsOneWidget,
       );
+      expect(find.text('Surveyor Jane'), findsOneWidget);
       expect(
-        tester.widget<RadioGroup<int>>(find.byType(RadioGroup<int>)).groupValue,
-        2,
+        tester
+            .widget<FilledButton>(
+              find.widgetWithText(FilledButton, 'Transfer ownership'),
+            )
+            .onPressed,
+        isNotNull,
       );
       expect(tester.takeException(), isNull);
     },
@@ -180,13 +192,18 @@ void main() {
   });
   test('platform admin override still requires an active company context', () {
     expect(
-      canTransferCompanyOwnership(const WorkspaceState.personal(), 'admin'),
+      canTransferCompanyOwnership(
+        const WorkspaceState.personal(),
+        'admin',
+        const WorkspaceCapabilities(permissions: {}, authoritative: false),
+      ),
       isFalse,
     );
     expect(
       canTransferCompanyOwnership(
         const WorkspaceState(companies: [], activeCompanyId: 1),
         'admin',
+        const WorkspaceCapabilities(permissions: {}, authoritative: false),
       ),
       isTrue,
     );

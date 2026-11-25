@@ -643,10 +643,10 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
   Widget build(BuildContext context) {
     final workspace = ref.watch(workspaceProvider);
     final baseTheme = Theme.of(context);
-    final permissions =
-        ref.watch(workspacePermissionsProvider).asData?.value ??
-        const <String, bool>{};
-    final mayManage = permissions['jobs.manage'] == true;
+    final permissionState = ref.watch(workspacePermissionsProvider);
+    final permissions = permissionState.asData?.value ?? const <String, bool>{};
+    final managePermission = permissionState.asData?.value['jobs.manage'];
+    final mayManage = managePermission == true;
     final mayProgress = permissions['jobs.progress'] == true;
     ref.listen(workspaceProvider.select((s) => s.activeCompanyId), (_, _) {
       debounce?.cancel();
@@ -910,59 +910,51 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                                           ),
                                         ),
                                       ),
-                                      if (canCreate ||
-                                          ref
-                                                  .watch(
-                                                    workspacePermissionsProvider,
-                                                  )
-                                                  .asData
-                                                  ?.value['jobs.manage'] ==
-                                              false)
-                                        PlanAccessLock(
-                                          locked: !canCreate,
-                                          child: FilledButton.icon(
-                                            onPressed: () =>
-                                                Navigator.of(context).push(
-                                                  MaterialPageRoute<void>(
-                                                    builder: (_) => FieldJobForm(
-                                                      workspaceId: workspace
-                                                          .activeCompanyId!,
-                                                      onSaved: () =>
-                                                          ref.invalidate(
-                                                            fieldJobsProvider(
-                                                              query,
-                                                            ),
+                                      WorkspaceActionLock(
+                                        roleAllowed: managePermission,
+                                        actionAllowed: canCreate,
+                                        child: FilledButton.icon(
+                                          onPressed: () =>
+                                              Navigator.of(context).push(
+                                                MaterialPageRoute<void>(
+                                                  builder: (_) => FieldJobForm(
+                                                    workspaceId: workspace
+                                                        .activeCompanyId!,
+                                                    onSaved: () =>
+                                                        ref.invalidate(
+                                                          fieldJobsProvider(
+                                                            query,
                                                           ),
-                                                    ),
+                                                        ),
                                                   ),
                                                 ),
-                                            style: FilledButton.styleFrom(
-                                              backgroundColor: _accent,
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 14,
-                                                    vertical: 10,
-                                                  ),
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(12),
                                               ),
+                                          style: FilledButton.styleFrom(
+                                            backgroundColor: _accent,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 14,
+                                              vertical: 10,
                                             ),
-                                            icon: const HugeIcon(
-                                              icon: HugeIcons
-                                                  .strokeRoundedAddCircle,
-                                              color: Colors.white,
-                                              size: 18,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
                                             ),
-                                            label: const Text(
-                                              'New job',
-                                              style: TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.w700,
-                                              ),
+                                          ),
+                                          icon: const HugeIcon(
+                                            icon: HugeIcons
+                                                .strokeRoundedAddCircle,
+                                            color: Colors.white,
+                                            size: 18,
+                                          ),
+                                          label: const Text(
+                                            'New job',
+                                            style: TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w700,
                                             ),
                                           ),
                                         ),
+                                      ),
                                     ],
                                   ),
                                 ),

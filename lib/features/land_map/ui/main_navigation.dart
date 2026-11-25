@@ -15,6 +15,7 @@ import 'profile_page.dart';
 import '../services/land_sync_service.dart';
 import '../services/app_review_service.dart';
 import '../services/survey_sync_service.dart';
+import '../services/media_upload_queue.dart';
 import '../services/coordinate_converter.dart';
 import '../models/geodetic_datum.dart';
 import '../models/reference_ellipsoid.dart';
@@ -23,6 +24,7 @@ import '../state/land_map_notifier.dart';
 import '../state/settings_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/widgets/app_feedback.dart';
 import '../../workspaces/workspace_context.dart';
 import '../../workspaces/workspace_provider.dart';
 import '../../auth/providers/auth_provider.dart';
@@ -54,6 +56,14 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
   static const Color _unselectedColor = Color(0xFF7C7C7C);
   static const Duration _syncInterval = Duration(seconds: 60);
 
+  bool get _recordWorkspaceAllowed {
+    final session = ref.read(authSessionProvider);
+    return canUseRecordWorkspace(
+      session.user?.role,
+      ref.read(workspaceProvider).activeCompanyId,
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -74,6 +84,7 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
   }
 
   Future<void> _requestStartupLocationPermission() async {
+    if (!_recordWorkspaceAllowed) return;
     if (_startupPermissionRequestInProgress) return;
     _startupPermissionRequestInProgress = true;
     try {
@@ -297,7 +308,7 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
   }
 
   Future<void> _runBackgroundSync() async {
-    if (_syncInProgress || !mounted) return;
+    if (_syncInProgress || !mounted || !_recordWorkspaceAllowed) return;
 
     _syncInProgress = true;
     try {
@@ -309,12 +320,24 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
       try {
         await SurveySyncService(Hive.box('landbox')).syncPending();
       } finally {
-        _syncInProgress = false;
+        try {
+          final session = ref.read(authSessionProvider);
+          final userId = session.user?.id.toString() ?? '';
+          if (session.isLoggedIn && session.isVerified && userId.isNotEmpty) {
+            final queue = MediaUploadQueue(Hive.box('landbox'));
+            await MediaUploadSyncService(
+              queue,
+            ).syncPending(token: session.token, userId: userId);
+          }
+        } finally {
+          _syncInProgress = false;
+        }
       }
     }
   }
 
   void _navigateToPage(int index) {
+    if (index <= 2 && !_recordWorkspaceAllowed) return;
     setState(() {
       _currentIndex = index;
     });
@@ -327,20 +350,16 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
         .refreshLocation();
     if (!mounted) return;
     if (err != null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(err)));
+      AppFeedback.error(context, err);
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(context.l10n.t('Location refreshed'))),
-    );
+    AppFeedback.success(context, context.l10n.t('Location refreshed'));
   }
 
   Future<void> _copyText(String text, String label) async {
     await Clipboard.setData(ClipboardData(text: text));
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(context.l10n.copied(label))));
+    AppFeedback.success(context, context.l10n.copied(label));
   }
 
   Future<void> _handleMyLocationMenu(MyLocationAction action) async {
@@ -348,12 +367,12 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
     final current = container.read(landMapProvider).current;
     switch (action) {
       case MyLocationAction.savePoint:
+        if (!_recordWorkspaceAllowed) return;
         if (current == null) {
           if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(context.l10n.t('Location not available yet')),
-            ),
+          AppFeedback.warning(
+            context,
+            context.l10n.t('Location not available yet'),
           );
           return;
         }
@@ -390,9 +409,7 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
           }),
         );
         if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(context.l10n.t('Location saved'))),
-        );
+        AppFeedback.success(context, context.l10n.t('Location saved'));
         unawaited(AppReviewService(box).recordSuccessfulSave());
         await _runBackgroundSync();
         return;
@@ -577,8 +594,16 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
       unawaited(PushNotificationService.instance.syncSession(next));
     });
     final l10n = context.l10n;
-    final companyWorkspace =
-        ref.watch(workspaceProvider).activeCompanyId != null;
+    final session = ref.watch(authSessionProvider);
+    final workspace = ref.watch(workspaceProvider);
+    final companyWorkspace = workspace.activeCompanyId != null;
+    final recordWorkspaceAllowed = canUseRecordWorkspace(
+      session.user?.role,
+      workspace.activeCompanyId,
+    );
+    final visibleIndex = !recordWorkspaceAllowed && _currentIndex <= 2
+        ? 3
+        : _currentIndex;
     final selectedColor = companyWorkspace
         ? const Color(0xFF001F3F)
         : _selectedColor;
@@ -587,18 +612,18 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
     final pages = [
       LandMapPage(bottomInset: bottomInset),
       MyLocationPage(
-        isTabActive: _currentIndex == 1,
+        isTabActive: visibleIndex == 1,
         onRefresh: _refreshMyLocation,
         onMenuAction: _handleMyLocationMenu,
       ),
       SafeArea(
         bottom: false,
         child: SavedLocationsPage(
-          isActive: _currentIndex == 2,
+          isActive: visibleIndex == 2,
           toolbarController: _savedLocationsToolbarController,
           onOpenMapRequested: () => _navigateToPage(0),
           onToolbarStateChanged: () {
-            if (mounted && _currentIndex == 2) {
+            if (mounted && visibleIndex == 2) {
               setState(() {});
             }
           },
@@ -611,11 +636,11 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      appBar: _currentIndex == 4
+      appBar: visibleIndex == 4
           ? AppBar(
               automaticallyImplyLeading: false,
               title: Text(
-                _currentIndex == 2
+                visibleIndex == 2
                     ? companyWorkspace
                           ? 'Company library'
                           : 'My library'
@@ -633,7 +658,7 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
               elevation: 0,
             )
           : null,
-      body: IndexedStack(index: _currentIndex, children: pages),
+      body: IndexedStack(index: visibleIndex, children: pages),
       bottomNavigationBar: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -649,38 +674,40 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _BottomNavItem(
-                  label: l10n.t('Map'),
-                  semanticLabel: l10n.t('Map'),
-                  icon: HugeIcons.strokeRoundedGlobe02,
-                  isSelected: _currentIndex == 0,
-                  selectedColor: selectedColor,
-                  unselectedColor: _unselectedColor,
-                  onTap: () => _navigateToPage(0),
-                ),
-                _BottomNavItem(
-                  label: l10n.t('Location'),
-                  semanticLabel: l10n.t('My location'),
-                  icon: HugeIcons.strokeRoundedLocation01,
-                  isSelected: _currentIndex == 1,
-                  selectedColor: selectedColor,
-                  unselectedColor: _unselectedColor,
-                  onTap: () => _navigateToPage(1),
-                ),
-                _BottomNavItem(
-                  label: l10n.t('Library'),
-                  semanticLabel: l10n.t('My library'),
-                  icon: HugeIcons.strokeRoundedLibrary,
-                  isSelected: _currentIndex == 2,
-                  selectedColor: selectedColor,
-                  unselectedColor: _unselectedColor,
-                  onTap: () => _navigateToPage(2),
-                ),
+                if (recordWorkspaceAllowed) ...[
+                  _BottomNavItem(
+                    label: l10n.t('Map'),
+                    semanticLabel: l10n.t('Map'),
+                    icon: HugeIcons.strokeRoundedGlobe02,
+                    isSelected: visibleIndex == 0,
+                    selectedColor: selectedColor,
+                    unselectedColor: _unselectedColor,
+                    onTap: () => _navigateToPage(0),
+                  ),
+                  _BottomNavItem(
+                    label: l10n.t('Location'),
+                    semanticLabel: l10n.t('My location'),
+                    icon: HugeIcons.strokeRoundedLocation01,
+                    isSelected: visibleIndex == 1,
+                    selectedColor: selectedColor,
+                    unselectedColor: _unselectedColor,
+                    onTap: () => _navigateToPage(1),
+                  ),
+                  _BottomNavItem(
+                    label: l10n.t('Library'),
+                    semanticLabel: l10n.t('My library'),
+                    icon: HugeIcons.strokeRoundedLibrary,
+                    isSelected: visibleIndex == 2,
+                    selectedColor: selectedColor,
+                    unselectedColor: _unselectedColor,
+                    onTap: () => _navigateToPage(2),
+                  ),
+                ],
                 _BottomNavItem(
                   label: l10n.t('Profile'),
                   semanticLabel: l10n.t('Profile'),
                   icon: HugeIcons.strokeRoundedUser,
-                  isSelected: _currentIndex == 3,
+                  isSelected: visibleIndex == 3,
                   selectedColor: selectedColor,
                   unselectedColor: _unselectedColor,
                   onTap: () => _navigateToPage(3),
@@ -689,7 +716,7 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
                   label: l10n.t('Settings'),
                   semanticLabel: l10n.t('Settings'),
                   icon: HugeIcons.strokeRoundedSettings02,
-                  isSelected: _currentIndex == 4,
+                  isSelected: visibleIndex == 4,
                   selectedColor: selectedColor,
                   unselectedColor: _unselectedColor,
                   onTap: () => _navigateToPage(4),

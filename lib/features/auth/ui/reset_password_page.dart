@@ -4,6 +4,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../providers/auth_provider.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/widgets/app_feedback.dart';
 
 class ResetPasswordPage extends ConsumerStatefulWidget {
   final String initialEmail;
@@ -54,9 +55,7 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
 
     if (!mounted || result == null || !result.success) return;
 
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(context.l10n.t(result.message))));
+    AppFeedback.success(context, context.l10n.t(result.message));
     Navigator.of(context).pop();
   }
 
@@ -89,7 +88,10 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
                 ),
                 const SizedBox(height: 24),
                 if (error != null) ...[
-                  _ResetErrorBanner(message: error),
+                  AppFeedbackBanner(
+                    message: error,
+                    type: AppFeedbackType.error,
+                  ),
                   const SizedBox(height: 20),
                 ],
                 TextFormField(
@@ -194,32 +196,6 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
               ],
             ),
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ResetErrorBanner extends StatelessWidget {
-  final String message;
-
-  const _ResetErrorBanner({required this.message});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFFCA5A5)),
-      ),
-      child: Text(
-        message,
-        style: GoogleFonts.inter(
-          fontSize: 13,
-          color: const Color(0xFFDC2626),
-          fontWeight: FontWeight.w500,
         ),
       ),
     );

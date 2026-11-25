@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/auth_provider.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/widgets/app_feedback.dart';
 
 class ChangePasswordPage extends ConsumerStatefulWidget {
   const ChangePasswordPage({super.key});
@@ -42,9 +43,7 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
 
     if (!mounted || result == null || !result.success) return;
 
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(context.l10n.t(result.message))));
+    AppFeedback.success(context, context.l10n.t(result.message));
     Navigator.of(context).pop();
   }
 
@@ -66,7 +65,10 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (error != null) ...[
-                  _PasswordError(message: error),
+                  AppFeedbackBanner(
+                    message: error,
+                    type: AppFeedbackType.error,
+                  ),
                   const SizedBox(height: 20),
                 ],
                 TextFormField(
@@ -161,25 +163,6 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
           obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
         ),
       ),
-    );
-  }
-}
-
-class _PasswordError extends StatelessWidget {
-  final String message;
-
-  const _PasswordError({required this.message});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFFCA5A5)),
-      ),
-      child: Text(message),
     );
   }
 }

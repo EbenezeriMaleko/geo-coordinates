@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:taref_gps/features/auth/models/auth_models.dart';
 import 'package:taref_gps/features/auth/providers/auth_provider.dart';
+import 'package:taref_gps/features/subscriptions/entitlement_provider.dart';
 import 'package:taref_gps/features/workspaces/workspace_provider.dart';
 import 'package:taref_gps/features/workspaces/workspace_identity_bar.dart';
 
@@ -21,6 +22,27 @@ class _Session extends AuthSessionNotifier {
 class _SignedOut extends AuthSessionNotifier {
   @override
   AuthSession build() => AuthSession.empty;
+}
+
+class _PlatformAdminSession extends AuthSessionNotifier {
+  @override
+  AuthSession build() => AuthSession(
+    user: AuthUser.fromJson({
+      'id': 2,
+      'name': 'Platform Admin',
+      'role': 'admin',
+      'is_verified': true,
+    }),
+    token: 'admin-token',
+  );
+}
+
+class _AdminWorkspace extends WorkspaceNotifier {
+  @override
+  WorkspaceState build() => const WorkspaceState(
+    companies: [CompanyWorkspace(id: 2, name: 'Survey company', role: 'owner')],
+    activeCompanyId: null,
+  );
 }
 
 class _Workspace extends WorkspaceNotifier {
@@ -49,6 +71,13 @@ class _LoadingWorkspace extends WorkspaceNotifier {
   );
 }
 
+final _capabilitiesOverride = workspaceCapabilitiesProvider.overrideWith(
+  (ref) async => const WorkspaceCapabilities(
+    permissions: {'members.manage': true},
+    authoritative: true,
+  ),
+);
+
 void main() {
   testWidgets('workspace refresh disables switching and company shortcuts', (
     tester,
@@ -58,6 +87,7 @@ void main() {
         overrides: [
           authSessionProvider.overrideWith(_Session.new),
           workspaceProvider.overrideWith(_LoadingWorkspace.new),
+          _capabilitiesOverride,
         ],
         child: const MaterialApp(
           home: Scaffold(bottomNavigationBar: WorkspaceIdentityBar()),
@@ -94,12 +124,37 @@ void main() {
     expect(find.byTooltip('Company tools'), findsNothing);
   });
 
+  testWidgets('platform administrator cannot select a personal workspace', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authSessionProvider.overrideWith(_PlatformAdminSession.new),
+          workspaceProvider.overrideWith(_AdminWorkspace.new),
+          _capabilitiesOverride,
+        ],
+        child: const MaterialApp(
+          home: Scaffold(bottomNavigationBar: WorkspaceIdentityBar()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Platform administration'), findsOneWidget);
+    expect(find.text('Select a company workspace'), findsOneWidget);
+    await tester.tap(find.byTooltip('Switch workspace'));
+    await tester.pumpAndSettle();
+    expect(find.text('Personal workspace'), findsNothing);
+    expect(find.text('Survey company'), findsOneWidget);
+  });
+
   testWidgets('company tool menu names destinations clearly', (tester) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           authSessionProvider.overrideWith(_Session.new),
           workspaceProvider.overrideWith(_Workspace.new),
+          _capabilitiesOverride,
         ],
         child: const MaterialApp(
           home: Scaffold(bottomNavigationBar: WorkspaceIdentityBar()),
@@ -125,6 +180,7 @@ void main() {
         overrides: [
           authSessionProvider.overrideWith(_Session.new),
           workspaceProvider.overrideWith(_Workspace.new),
+          _capabilitiesOverride,
         ],
         child: MaterialApp(
           builder: (context, child) => MediaQuery(

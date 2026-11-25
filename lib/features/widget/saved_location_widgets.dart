@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
-const Color _cardBorder = Color(0xFFE8ECF0);
-const Color _greySoft = Color(0xFFF1F3F5);
+import '../../core/theme/app_tokens.dart';
+import '../../core/widgets/app_layout.dart';
+
 const Color _amber = Color(0xFFB26A00);
 const Color _amberSoft = Color(0xFFFFF4E0);
 
@@ -31,9 +32,13 @@ class SavedHeaderIconButton extends StatelessWidget {
       width: 44,
       height: 44,
       decoration: BoxDecoration(
-        color: active ? accent.withValues(alpha: 0.10) : Colors.white,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: active ? accent : _cardBorder),
+        color: active
+            ? accent.withValues(alpha: 0.10)
+            : Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(AppRadii.large),
+        border: Border.all(
+          color: active ? accent : Theme.of(context).colorScheme.outline,
+        ),
       ),
       child: IconButton(
         onPressed: onPressed,
@@ -72,15 +77,18 @@ class SavedPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.only(right: 8),
-      child: GestureDetector(
+      child: InkWell(
         onTap: onTap,
+        borderRadius: BorderRadius.circular(AppRadii.large),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            color: selected ? accent : Colors.white,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: selected ? accent : _cardBorder),
+            color: selected ? accent : Theme.of(context).colorScheme.surface,
+            borderRadius: BorderRadius.circular(AppRadii.large),
+            border: Border.all(
+              color: selected ? accent : Theme.of(context).colorScheme.outline,
+            ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -90,7 +98,9 @@ class SavedPill extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
-                  color: selected ? Colors.white : Colors.black54,
+                  color: selected
+                      ? Colors.white
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               if (count != null) ...[
@@ -103,15 +113,17 @@ class SavedPill extends StatelessWidget {
                   decoration: BoxDecoration(
                     color: selected
                         ? Colors.white.withValues(alpha: 0.22)
-                        : _greySoft,
-                    borderRadius: BorderRadius.circular(10),
+                        : Theme.of(context).colorScheme.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(AppRadii.small),
                   ),
                   child: Text(
                     '$count',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: selected ? Colors.white : Colors.black54,
+                      color: selected
+                          ? Colors.white
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),
@@ -143,7 +155,8 @@ class SavedActiveTag extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(10, 5, 6, 5),
       decoration: BoxDecoration(
         color: accent.withValues(alpha: 0.10),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(AppRadii.large),
+        border: Border.all(color: accent.withValues(alpha: 0.24)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -157,14 +170,15 @@ class SavedActiveTag extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 4),
-          GestureDetector(
+          InkWell(
             onTap: onClear,
+            borderRadius: BorderRadius.circular(AppRadii.small),
             child: Padding(
-              padding: const EdgeInsets.all(2),
+              padding: const EdgeInsets.all(4),
               child: HugeIcon(
                 icon: HugeIcons.strokeRoundedCancel01,
                 color: accent,
-                size: 13,
+                size: 14,
               ),
             ),
           ),
@@ -194,7 +208,8 @@ class SavedInfoBanner extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
       decoration: BoxDecoration(
         color: accent.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadii.large),
+        border: Border.all(color: accent.withValues(alpha: 0.18)),
       ),
       child: Row(
         children: [
@@ -208,10 +223,9 @@ class SavedInfoBanner extends StatelessWidget {
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(
-                fontSize: 12.5,
+              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurface,
                 fontWeight: FontWeight.w600,
-                color: Colors.black87,
               ),
             ),
           ),
@@ -250,10 +264,9 @@ class SavedLoadMoreFooter extends StatelessWidget {
           ],
           Text(
             text,
-            style: const TextStyle(
-              fontSize: 13,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
               fontWeight: FontWeight.w600,
-              color: Colors.black54,
             ),
           ),
         ],
@@ -278,46 +291,7 @@ class SavedEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 76,
-              height: 76,
-              decoration: BoxDecoration(
-                color: accent.withValues(alpha: 0.08),
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: HugeIcon(icon: icon, color: accent, size: 34),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 15.5,
-                fontWeight: FontWeight.w700,
-                color: Colors.black87,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                fontSize: 13,
-                height: 1.4,
-                color: Colors.black54,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+    return AppEmptyState(icon: icon, title: title, message: subtitle);
   }
 }
 
@@ -549,10 +523,10 @@ class SavedLocationTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
+      color: Theme.of(context).colorScheme.surface,
+      borderRadius: BorderRadius.circular(AppRadii.large),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadii.large),
         onTap: onTap,
         onLongPress: onLongPress,
         child: AnimatedContainer(
@@ -560,9 +534,11 @@ class SavedLocationTile extends StatelessWidget {
           padding: EdgeInsets.all(compact ? 12 : 14),
           decoration: BoxDecoration(
             color: isSelected ? accent.withValues(alpha: 0.06) : null,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppRadii.large),
             border: Border.all(
-              color: isSelected ? accent : _cardBorder,
+              color: isSelected
+                  ? accent
+                  : Theme.of(context).colorScheme.outline,
               width: isSelected ? 1.6 : 1,
             ),
           ),
@@ -886,18 +862,22 @@ class _SavedTextInputSheetState extends State<SavedTextInputSheet> {
                         decoration: InputDecoration(
                           labelText: widget.label,
                           filled: true,
-                          fillColor: const Color(0xFFF7F7F8),
-                          labelStyle: const TextStyle(
-                            fontSize: 14,
-                            color: Colors.black54,
-                          ),
+                          fillColor: Theme.of(context).colorScheme.surface,
+                          labelStyle: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: Theme.of(
+                                  context,
+                                ).colorScheme.onSurfaceVariant,
+                              ),
                           floatingLabelStyle: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
                             color: accent,
                           ),
-                          border: border(_cardBorder),
-                          enabledBorder: border(_cardBorder),
+                          border: border(Theme.of(context).colorScheme.outline),
+                          enabledBorder: border(
+                            Theme.of(context).colorScheme.outline,
+                          ),
                           focusedBorder: border(accent, 1.6),
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 14,
@@ -987,21 +967,21 @@ class SavedSearchHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: _cardBorder),
+        borderRadius: BorderRadius.circular(AppRadii.large),
+        side: BorderSide(color: Theme.of(context).colorScheme.outline),
       ),
       clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),
         child: Row(
           children: [
-            const Padding(
-              padding: EdgeInsets.all(12),
+            Padding(
+              padding: const EdgeInsets.all(12),
               child: HugeIcon(
                 icon: HugeIcons.strokeRoundedSearch01,
-                color: Color(0xFF475569),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             Expanded(
@@ -1012,9 +992,8 @@ class SavedSearchHeader extends StatelessWidget {
                 onSubmitted: (_) => FocusScope.of(context).unfocus(),
                 decoration: InputDecoration(
                   hintText: hintText,
-                  hintStyle: const TextStyle(
-                    fontSize: 15,
-                    color: Color(0xFF64748B),
+                  hintStyle: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                   border: InputBorder.none,
                   enabledBorder: InputBorder.none,

@@ -109,4 +109,29 @@ void main() {
       ),
     );
   });
+
+  test('billing request identity rejects stale workspace and session data', () {
+    bool current({
+      int? startedCompany,
+      int? currentCompany,
+      String currentToken = 'token',
+      bool loading = false,
+      bool disposed = false,
+    }) => billingRequestIsCurrent(
+      tokenAtStart: 'token',
+      companyAtStart: startedCompany,
+      currentToken: currentToken,
+      currentCompany: currentCompany,
+      workspaceLoading: loading,
+      disposed: disposed,
+    );
+
+    expect(current(), isTrue);
+    expect(current(startedCompany: 12, currentCompany: 12), isTrue);
+    expect(current(currentCompany: 12), isFalse);
+    expect(current(startedCompany: 12), isFalse);
+    expect(current(currentToken: 'another-token'), isFalse);
+    expect(current(loading: true), isFalse);
+    expect(current(disposed: true), isFalse);
+  });
 }

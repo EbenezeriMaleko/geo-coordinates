@@ -140,18 +140,17 @@ class PlanSummaryCard extends ConsumerWidget {
       );
     }
 
+    if (workspace.isLoading) {
+      return shell(name: 'Loading plan…', subtitle: workspace.label);
+    }
+
     return overview.when(
       skipLoadingOnRefresh: false,
       skipLoadingOnReload: false,
-      loading: () => shell(
-        name: 'Loading plan…',
-        subtitle: workspace.label,
-      ),
+      loading: () => shell(name: 'Loading plan…', subtitle: workspace.label),
       // Even on error the card stays tappable so Plans & Access is reachable.
-      error: (_, _) => shell(
-        name: 'Plans & Access',
-        subtitle: 'Tap to view plan details',
-      ),
+      error: (_, _) =>
+          shell(name: 'Plans & Access', subtitle: 'Tap to view plan details'),
       data: (data) {
         final usage = data['usage'] is Map
             ? Map<String, dynamic>.from(data['usage'] as Map)

@@ -5,7 +5,11 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 import '../../../core/network/api_client.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/app_layout.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../widget/settings_sheet.dart';
 import '../../workspaces/workspace_provider.dart';
 import '../../workspaces/workspace_page_style.dart';
 import '../services/record_recovery_service.dart';
@@ -49,21 +53,16 @@ class _RecordCustomFieldsPageState
 
   Future<bool> confirmDiscard() async {
     if (!changed) return true;
-    return await showDialog<bool>(
-          context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Discard unsaved changes?'),
-            content: const Text('Your custom-field edits have not been saved.'),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: const Text('Keep editing'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(context, true),
-                child: const Text('Discard'),
-              ),
-            ],
+    return await showAppSheet<bool>(
+          context,
+          (_) => ConfirmSheet(
+            accent: Theme.of(context).colorScheme.error,
+            icon: HugeIcons.strokeRoundedAlert02,
+            title: 'Discard unsaved changes?',
+            body: 'Your custom-field edits have not been saved.',
+            confirmLabel: 'Discard',
+            cancelLabel: 'Keep editing',
+            destructive: true,
           ),
         ) ==
         true;
@@ -187,9 +186,7 @@ class _RecordCustomFieldsPageState
         changed = false;
       });
       if (save && mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text('Custom fields saved.')));
+        AppFeedback.success(context, 'Custom fields saved.');
       }
     } catch (failure) {
       if (current) {
@@ -216,16 +213,17 @@ class _RecordCustomFieldsPageState
     };
     OutlineInputBorder border(Color color, [double width = 1]) =>
         OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadii.large),
           borderSide: BorderSide(color: color, width: width),
         );
+    final colors = Theme.of(context).colorScheme;
     return InputDecoration(
       labelText: fields[index]['name'].toString(),
       filled: true,
-      fillColor: const Color(0xFFF7F7F8),
-      border: border(const Color(0xFFE8ECF0)),
-      enabledBorder: border(const Color(0xFFE8ECF0)),
-      disabledBorder: border(const Color(0xFFE8ECF0)),
+      fillColor: colors.surface,
+      border: border(colors.outline),
+      enabledBorder: border(colors.outline),
+      disabledBorder: border(colors.outline.withValues(alpha: 0.7)),
       focusedBorder: border(accent, 1.5),
       floatingLabelStyle: TextStyle(color: accent, fontWeight: FontWeight.w600),
       prefixIcon: SizedBox(
@@ -241,51 +239,16 @@ class _RecordCustomFieldsPageState
   }
 
   Widget notice({
-    required dynamic icon,
     required String title,
     String? subtitle,
-    bool isError = false,
+    AppFeedbackType type = AppFeedbackType.info,
   }) {
-    final color = isError ? const Color(0xFFB42318) : accent;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: color.withValues(alpha: 0.15)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          HugeIcon(icon: icon, size: 20, color: color),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle,
-                    style: const TextStyle(
-                      fontSize: 12.5,
-                      color: Colors.black54,
-                      height: 1.4,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: AppFeedbackBanner(
+        title: title,
+        message: subtitle ?? title,
+        type: type,
       ),
     );
   }
@@ -341,14 +304,8 @@ class _RecordCustomFieldsPageState
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
                   children: [
-                    Container(
+                    AppSurface(
                       margin: const EdgeInsets.only(bottom: 20),
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: const Color(0xFFE8ECF0)),
-                      ),
                       child: Row(
                         children: [
                           Container(
@@ -357,7 +314,9 @@ class _RecordCustomFieldsPageState
                             alignment: Alignment.center,
                             decoration: BoxDecoration(
                               color: accent.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(13),
+                              borderRadius: BorderRadius.circular(
+                                AppRadii.large,
+                              ),
                             ),
                             child: HugeIcon(
                               icon: HugeIcons.strokeRoundedNote01,
@@ -366,25 +325,20 @@ class _RecordCustomFieldsPageState
                             ),
                           ),
                           const SizedBox(width: 12),
-                          const Expanded(
+                          Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                Text(
-                                  'Record details',
-                                  style: TextStyle(
-                                    fontSize: 15,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                SizedBox(height: 4),
+                                const Text('Record details'),
+                                const SizedBox(height: 4),
                                 Text(
                                   'Additional information for this location.',
-                                  style: TextStyle(
-                                    fontSize: 12.5,
-                                    color: Colors.black54,
-                                    height: 1.4,
-                                  ),
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant,
+                                      ),
                                 ),
                               ],
                             ),
@@ -393,31 +347,32 @@ class _RecordCustomFieldsPageState
                       ),
                     ),
                     if (busy)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: LinearProgressIndicator(color: accent),
+                      notice(
+                        title: 'Updating custom fields',
+                        subtitle: 'Please wait while the record is updated.',
                       ),
                     if (error != null)
                       notice(
-                        icon: HugeIcons.strokeRoundedAlertCircle,
-                        title: error!,
-                        isError: true,
+                        title: 'Custom fields could not be loaded',
+                        subtitle: error!,
+                        type: AppFeedbackType.error,
                       ),
                     if (pending)
                       notice(
-                        icon: HugeIcons.strokeRoundedCloud,
-                        title:
+                        title: 'Sync required',
+                        subtitle:
                             'Sync pending edits before saving custom fields.',
+                        type: AppFeedbackType.warning,
                       ),
                     if (revision != null && !editable)
                       notice(
-                        icon: HugeIcons.strokeRoundedLockKey,
-                        title:
-                            'These fields are read-only under the current record access or plan.',
+                        title: 'Custom fields are read-only',
+                        subtitle:
+                            'Your current record access or plan does not allow editing.',
+                        type: AppFeedbackType.warning,
                       ),
                     if (revision != null && fields.isEmpty)
                       notice(
-                        icon: HugeIcons.strokeRoundedNote01,
                         title: 'No custom fields',
                         subtitle: 'Custom fields can be configured on the web.',
                       ),
@@ -557,7 +512,9 @@ class _RecordCustomFieldsPageState
                             backgroundColor: accent,
                             padding: const EdgeInsets.symmetric(vertical: 16),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
+                              borderRadius: BorderRadius.circular(
+                                AppRadii.large,
+                              ),
                             ),
                           ),
                           icon: const HugeIcon(

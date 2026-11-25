@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../core/network/api_client.dart';
 import '../auth/providers/auth_provider.dart';
+import '../subscriptions/entitlement_provider.dart';
 import '../widget/app_backarrow.dart'; // adjust to your file name/pat
 import 'company_invite_form.dart';
 import 'workspace_provider.dart';
@@ -69,10 +70,17 @@ final companyOwnershipCandidatesProvider = FutureProvider.autoDispose
     .family<List<Map<String, dynamic>>, int>((ref, company) async {
       final session = ref.watch(authSessionProvider);
       final workspace = ref.watch(workspaceProvider);
+      final capabilities = await ref.watch(
+        workspaceCapabilitiesProvider.future,
+      );
       if (!session.isLoggedIn ||
           !session.isVerified ||
           workspace.activeCompanyId != company ||
-          !canTransferCompanyOwnership(workspace, session.user?.role)) {
+          !canTransferCompanyOwnership(
+            workspace,
+            session.user?.role,
+            capabilities,
+          )) {
         throw Exception('Ownership transfer is unavailable.');
       }
       return ref
@@ -98,11 +106,16 @@ class _CompanyOwnershipPageState extends ConsumerState<CompanyOwnershipPage> {
   bool get available {
     final session = ref.read(authSessionProvider);
     final workspace = ref.read(workspaceProvider);
+    final capabilities = ref.read(workspaceCapabilitiesProvider).asData?.value;
     return session.isLoggedIn &&
         session.isVerified &&
         session.token == token &&
         workspace.activeCompanyId == widget.company &&
-        canTransferCompanyOwnership(workspace, session.user?.role);
+        canTransferCompanyOwnership(
+          workspace,
+          session.user?.role,
+          capabilities,
+        );
   }
 
   // ── Logic (unchanged apart from the confirmation UI) ──────────
@@ -228,9 +241,7 @@ class _CompanyOwnershipPageState extends ConsumerState<CompanyOwnershipPage> {
           duration: const Duration(milliseconds: 150),
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: isSelected
-                ? _accent.withValues(alpha: 0.05)
-                : Colors.white,
+            color: isSelected ? _accent.withValues(alpha: 0.05) : Colors.white,
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: isSelected ? _accent : _cardBorder,
@@ -368,7 +379,11 @@ class _CompanyOwnershipPageState extends ConsumerState<CompanyOwnershipPage> {
             const Text(
               'No other active members are eligible. Invite and activate a member first.',
               textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 13, height: 1.4, color: Colors.black54),
+              style: TextStyle(
+                fontSize: 13,
+                height: 1.4,
+                color: Colors.black54,
+              ),
             ),
           ],
         ],
@@ -480,10 +495,20 @@ class _CompanyOwnershipPageState extends ConsumerState<CompanyOwnershipPage> {
 
   @override
   Widget build(BuildContext context) {
-    ref.watch(authSessionProvider);
+    final session = ref.watch(authSessionProvider);
     final workspace = ref.watch(workspaceProvider);
+    final capabilities = ref.watch(workspaceCapabilitiesProvider).asData?.value;
     final baseTheme = Theme.of(context);
-    final allowed = available;
+    final allowed =
+        session.isLoggedIn &&
+        session.isVerified &&
+        session.token == token &&
+        workspace.activeCompanyId == widget.company &&
+        canTransferCompanyOwnership(
+          workspace,
+          session.user?.role,
+          capabilities,
+        );
     final options = allowed
         ? ref.watch(companyOwnershipCandidatesProvider(widget.company))
         : null;
@@ -677,7 +702,12 @@ class _CompanyOwnershipPageState extends ConsumerState<CompanyOwnershipPage> {
                           const Divider(height: 1, color: _cardBorder),
                           Expanded(
                             child: ListView(
-                              padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                              padding: const EdgeInsets.fromLTRB(
+                                16,
+                                16,
+                                16,
+                                24,
+                              ),
                               children: [
                                 _warningBanner(),
                                 if (visible.isEmpty)

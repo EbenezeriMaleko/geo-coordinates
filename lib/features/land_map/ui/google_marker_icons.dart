@@ -1,14 +1,27 @@
+import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as google;
 
+import 'bounded_async_work_queue.dart';
+import 'lru_cache.dart';
+
 enum GoogleMarkerIconKind { point, label, arrow }
 
 /// Renders marker artwork in logical pixels and caches it for the map session.
 class GoogleMarkerIcons {
-  final Map<String, google.BitmapDescriptor> _cache = {};
+  GoogleMarkerIcons({int maxEntries = 384, int maxConcurrentRenders = 4})
+    : _cache = LruCache(maxEntries),
+      _renders = BoundedAsyncWorkQueue(maxConcurrent: maxConcurrentRenders);
+
+  final LruCache<String, google.BitmapDescriptor> _cache;
+  final BoundedAsyncWorkQueue _renders;
   final Set<String> _pending = {};
+  Timer? _readyTimer;
+  VoidCallback? _onReady;
+  int _generation = 0;
+  bool _disposed = false;
 
   google.BitmapDescriptor get({
     required GoogleMarkerIconKind kind,
@@ -17,21 +30,48 @@ class GoogleMarkerIcons {
     required VoidCallback onReady,
   }) {
     final key = '${kind.name}:${color.toARGB32()}:$text';
-    final cached = _cache[key];
+    final cached = _cache.get(key);
     if (cached != null) return cached;
     if (_pending.add(key)) {
-      _render(kind, text, color).then(
-        (icon) {
+      final generation = _generation;
+      _renders.add(() async {
+        try {
+          final icon = await _render(kind, text, color);
+          if (_disposed || generation != _generation) return;
           _pending.remove(key);
-          _cache[key] = icon;
-          onReady();
-        },
-        onError: (Object error, StackTrace stack) {
-          _pending.remove(key);
-        },
-      );
+          _cache.put(key, icon);
+          _scheduleReady(onReady);
+        } catch (_) {
+          if (generation == _generation) _pending.remove(key);
+        }
+      });
     }
     return google.BitmapDescriptor.defaultMarker;
+  }
+
+  void clear() {
+    _generation++;
+    _cache.clear();
+    _pending.clear();
+    _renders.clearPending();
+    _readyTimer?.cancel();
+    _readyTimer = null;
+    _onReady = null;
+  }
+
+  void dispose() {
+    _disposed = true;
+    clear();
+  }
+
+  void _scheduleReady(VoidCallback callback) {
+    _onReady = callback;
+    _readyTimer ??= Timer(const Duration(milliseconds: 50), () {
+      _readyTimer = null;
+      final ready = _onReady;
+      _onReady = null;
+      if (!_disposed) ready?.call();
+    });
   }
 
   Future<google.BitmapDescriptor> _render(

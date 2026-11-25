@@ -79,6 +79,40 @@ void main() {
     expect(ApiClient.jsonHeaders()['X-Company-Id'], '1');
   });
 
+  test('selection clears scoped access while memberships refresh', () async {
+    final notifier = container.read(workspaceProvider.notifier);
+    await Future<void>.delayed(Duration.zero);
+    service.requests[0].complete(companies);
+    await Future<void>.delayed(Duration.zero);
+
+    final states = <WorkspaceState>[];
+    final subscription = container.listen<WorkspaceState>(
+      workspaceProvider,
+      (_, next) => states.add(next),
+      fireImmediately: false,
+    );
+    addTearDown(subscription.close);
+
+    await notifier.selectCompany(1);
+    expect(container.read(workspaceProvider).activeCompanyId, 1);
+    expect(container.read(workspaceProvider).isLoading, isTrue);
+    expect(service.requests, hasLength(2));
+
+    service.requests[1].complete(const [
+      CompanyWorkspace(id: 1, name: 'Survey updated', role: 'owner'),
+    ]);
+    await Future<void>.delayed(Duration.zero);
+
+    final refreshed = container.read(workspaceProvider);
+    expect(refreshed.isLoading, isFalse);
+    expect(refreshed.activeCompany?.name, 'Survey updated');
+    expect(refreshed.activeCompany?.role, 'owner');
+    expect(
+      states.any((state) => state.activeCompanyId == 1 && state.isLoading),
+      isTrue,
+    );
+  });
+
   test('late refresh cannot restore company access after logout', () async {
     container.read(workspaceProvider);
     await Future<void>.delayed(Duration.zero);

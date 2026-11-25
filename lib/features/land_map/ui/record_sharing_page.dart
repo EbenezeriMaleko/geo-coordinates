@@ -2,6 +2,10 @@ import '../../widget/plan_access_lock.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../widget/library_record_style.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/app_layout.dart';
+import '../../widget/settings_sheet.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
@@ -113,21 +117,16 @@ class _RecordSharingPageState extends ConsumerState<RecordSharingPage> {
   }
 
   Future<void> revoke(int id) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Revoke link?'),
-        content: const Text('Anyone with this link will lose access.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep link'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Revoke'),
-          ),
-        ],
+    final confirmed = await showAppSheet<bool>(
+      context,
+      (_) => ConfirmSheet(
+        accent: Theme.of(context).colorScheme.error,
+        icon: HugeIcons.strokeRoundedUnlink01,
+        title: 'Revoke link?',
+        body: 'Anyone with this link will lose access.',
+        confirmLabel: 'Revoke',
+        cancelLabel: 'Keep link',
+        destructive: true,
       ),
     );
     if (confirmed == true && current) await refresh(method: 'DELETE', link: id);
@@ -141,25 +140,18 @@ class _RecordSharingPageState extends ConsumerState<RecordSharingPage> {
       setState(() => error = 'Password must contain at least 8 characters.');
       return;
     }
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Create public record link?'),
-        content: Text(
-          'Anyone with this link${password.text.isNotEmpty ? ' and its password' : ''} can view the saved record and its geometry until it expires or is revoked. '
-          '${includeClaimant ? 'Customer name, phone, plot number and land use will also be included. ' : 'Customer details will not be included. '}'
-          'The link expires in $days day${days == 1 ? '' : 's'}.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Create link'),
-          ),
-        ],
+    final confirmed = await showAppSheet<bool>(
+      context,
+      (_) => ConfirmSheet(
+        accent: Theme.of(context).colorScheme.primary,
+        icon: HugeIcons.strokeRoundedLink01,
+        title: 'Create public record link?',
+        body:
+            'Anyone with this link${password.text.isNotEmpty ? ' and its password' : ''} can view the saved record and its geometry until it expires or is revoked. '
+            '${includeClaimant ? 'Customer name, phone, plot number and land use will also be included. ' : 'Customer details will not be included. '}'
+            'The link expires in $days day${days == 1 ? '' : 's'}.',
+        confirmLabel: 'Create link',
+        cancelLabel: 'Cancel',
       ),
     );
     if (confirmed != true ||
@@ -227,7 +219,7 @@ class _RecordSharingPageState extends ConsumerState<RecordSharingPage> {
                     subtitle: 'Manage link expiry, passwords, and access.',
                   ),
                   if (busy && data == null)
-                    const Center(child: CircularProgressIndicator()),
+                    const AppLoadingState(label: 'Loading shared links'),
                   if (error != null)
                     _SharingNotice(text: error!, isError: true),
                   if (pending)
@@ -383,11 +375,8 @@ class _RecordSharingPageState extends ConsumerState<RecordSharingPage> {
                     const SizedBox(height: 8),
                     Text(
                       'ACTIVE LINKS',
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.6,
-                        color: Colors.black45,
+                      style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -432,11 +421,12 @@ class _RecordSharingPageState extends ConsumerState<RecordSharingPage> {
                                 const SizedBox(height: 12),
                                 Text(
                                   'Expires ${link['expires_at'] ?? 'unknown'}',
-                                  style: const TextStyle(
-                                    fontSize: 12.5,
-                                    color: Colors.black54,
-                                    height: 1.4,
-                                  ),
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant,
+                                      ),
                                 ),
                                 const SizedBox(height: 8),
                                 Wrap(
@@ -457,14 +447,9 @@ class _RecordSharingPageState extends ConsumerState<RecordSharingPage> {
                                                 ClipboardData(text: url),
                                               );
                                               if (context.mounted) {
-                                                ScaffoldMessenger.of(
+                                                AppFeedback.success(
                                                   context,
-                                                ).showSnackBar(
-                                                  const SnackBar(
-                                                    content: Text(
-                                                      'Link copied.',
-                                                    ),
-                                                  ),
+                                                  'Link copied.',
                                                 );
                                               }
                                             },
@@ -580,14 +565,8 @@ class _SharingCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
-    return Container(
+    return AppSurface(
       margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE8ECF0)),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -599,7 +578,7 @@ class _SharingCard extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: accent.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.circular(AppRadii.large),
                 ),
                 child: HugeIcon(icon: icon, size: 20, color: accent),
               ),
@@ -607,10 +586,7 @@ class _SharingCard extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: Theme.of(context).textTheme.titleSmall,
                 ),
               ),
             ],
@@ -630,35 +606,11 @@ class _SharingNotice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = isError
-        ? const Color(0xFFB42318)
-        : Theme.of(context).colorScheme.primary;
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.15)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          HugeIcon(
-            icon: isError
-                ? HugeIcons.strokeRoundedAlertCircle
-                : HugeIcons.strokeRoundedInformationCircle,
-            size: 18,
-            color: color,
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(fontSize: 12.5, height: 1.45, color: color),
-            ),
-          ),
-        ],
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: AppFeedbackBanner(
+        message: text,
+        type: isError ? AppFeedbackType.error : AppFeedbackType.info,
       ),
     );
   }
@@ -671,14 +623,14 @@ class _LinkBadge extends StatelessWidget {
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
     decoration: BoxDecoration(
-      color: const Color(0xFFF1F4F7),
-      borderRadius: BorderRadius.circular(8),
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      borderRadius: BorderRadius.circular(AppRadii.large),
+      border: Border.all(color: Theme.of(context).colorScheme.outline),
     ),
     child: Text(
       text,
-      style: const TextStyle(
-        fontSize: 11.5,
-        color: Color(0xFF526579),
+      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
         fontWeight: FontWeight.w600,
       ),
     ),

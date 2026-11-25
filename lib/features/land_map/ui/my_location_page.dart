@@ -23,12 +23,10 @@ import 'package:saver_gallery/saver_gallery.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../subscriptions/entitlement_provider.dart';
 import '../../workspaces/workspace_provider.dart';
-import '../../auth/services/auth_service.dart';
 import '../models/coordinate_format.dart';
-import '../models/location_media_models.dart';
 import '../models/reference_ellipsoid.dart';
 import '../services/coordinate_converter.dart';
-import '../services/location_media_service.dart';
+import '../services/media_upload_queue.dart';
 import '../services/placemark_display.dart';
 import '../state/land_map_notifier.dart';
 import '../state/settings_provider.dart';
@@ -37,6 +35,7 @@ import 'package:video_player/video_player.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:permission_handler/permission_handler.dart' hide ServiceStatus;
 import '../../../core/localization/app_localizations.dart';
+import '../../../core/widgets/app_feedback.dart';
 
 enum MyLocationAction { savePoint, copyBoth, share }
 
@@ -703,63 +702,35 @@ class _MyLocationPageState extends ConsumerState<MyLocationPage>
     final session = ref.read(authSessionProvider);
     if (!session.isLoggedIn || !session.isVerified) return;
     final l10n = context.l10n;
-
-    final locationService = LocationMediaService();
-    try {
-      _debugLog(
-        'Uploading media: type=${capture.mediaType}, path=${capture.imagePath}',
-      );
-      final file = File(capture.imagePath);
-      if (await file.exists()) {
-        _debugLog('Upload file size: ${await file.length()} bytes');
-      } else {
-        _debugLog('Upload file missing on disk.');
-      }
-
-      final location = await locationService.createLocation(
-        session.token,
-        CreateLocationRequest(
-          name: capture.name.trim().isEmpty
-              ? l10n.t('GPS Capture')
-              : capture.name.trim(),
-          description: _formatPlacemark(capture.placemark),
-          latitude: capture.position?.latitude,
-          longitude: capture.position?.longitude,
-        ),
-      );
-
-      final mediaTypeName = l10n.t(
-        capture.mediaType == 'video' ? 'Video' : 'Photo',
-      );
-      await locationService.uploadLocationMedia(
-        session.token,
-        location.id,
-        capture.imagePath,
-        capture.mediaType,
-      );
-      _debugLog('Upload finished. Location id=${location.id}');
-      if (!mounted) return;
-      ScaffoldMessenger.of(
+    final userId = session.user?.id.toString() ?? '';
+    if (userId.isEmpty) return;
+    final queue = MediaUploadQueue(Hive.box('landbox'));
+    final task = await queue.enqueue(
+      userId: userId,
+      filePath: capture.imagePath,
+      mediaType: capture.mediaType,
+      name: capture.name.trim().isEmpty
+          ? l10n.t('GPS Capture')
+          : capture.name.trim(),
+      description: _formatPlacemark(capture.placemark),
+      latitude: capture.position?.latitude,
+      longitude: capture.position?.longitude,
+    );
+    final uploaded = await MediaUploadSyncService(
+      queue,
+    ).syncTask(id: task.id, token: session.token, userId: userId);
+    if (!mounted) return;
+    final mediaTypeName = l10n.t(
+      capture.mediaType == 'video' ? 'Video' : 'Photo',
+    );
+    if (uploaded) {
+      AppFeedback.success(context, l10n.uploaded(mediaTypeName));
+    } else {
+      AppFeedback.warning(
         context,
-      ).showSnackBar(SnackBar(content: Text(l10n.uploaded(mediaTypeName))));
-    } on AuthException catch (error) {
-      _debugLog('Upload auth error: ${error.message}');
-      if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.savedLocally(error.message))));
-    } catch (e) {
-      _debugLog('Upload failed: $e');
-      if (!mounted) return;
-      final mediaTypeName = capture.mediaType == 'video' ? 'Video' : 'Photo';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            l10n.t(
-              '{media} saved locally. Cloud upload failed.',
-              params: {'media': l10n.t(mediaTypeName)},
-            ),
-          ),
+        l10n.t(
+          '{media} saved locally. Cloud upload queued for retry.',
+          params: {'media': mediaTypeName},
         ),
       );
     }

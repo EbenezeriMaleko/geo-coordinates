@@ -2,6 +2,10 @@ import '../../widget/plan_access_lock.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../widget/library_record_style.dart';
+import '../../../core/theme/app_tokens.dart';
+import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/app_layout.dart';
+import '../../widget/settings_sheet.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:share_plus/share_plus.dart';
@@ -159,23 +163,16 @@ class _ParcelPdfPageState extends ConsumerState<ParcelPdfPage> {
       );
       return;
     }
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Generate report?'),
-        content: const Text(
-          'This generates a new PDF and uses the workspace report allowance.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Generate'),
-          ),
-        ],
+    final confirmed = await showAppSheet<bool>(
+      context,
+      (_) => ConfirmSheet(
+        accent: Theme.of(context).colorScheme.primary,
+        icon: HugeIcons.strokeRoundedPdf01,
+        title: 'Generate report?',
+        body:
+            'This generates a new PDF and uses the workspace report allowance.',
+        confirmLabel: 'Generate',
+        cancelLabel: 'Cancel',
       ),
     );
     if (confirmed != true || !current || busy) return;
@@ -363,7 +360,7 @@ class _ParcelPdfPageState extends ConsumerState<ParcelPdfPage> {
                 ),
               )
             : loading
-            ? const Center(child: CircularProgressIndicator())
+            ? const AppLoadingState(label: 'Loading parcel report')
             : SingleChildScrollView(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 48),
                 child: Column(
@@ -375,14 +372,9 @@ class _ParcelPdfPageState extends ConsumerState<ParcelPdfPage> {
                       subtitle: workspace.label,
                     ),
                     if (error != null)
-                      _PdfNotice(
-                        icon: HugeIcons.strokeRoundedAlertCircle,
-                        text: error!,
-                        color: const Color(0xFFB42318),
-                      ),
+                      _PdfNotice(text: error!, color: const Color(0xFFB42318)),
                     if (message != null)
                       _PdfNotice(
-                        icon: HugeIcons.strokeRoundedCheckmarkCircle02,
                         text: message!,
                         color: const Color(0xFF1B7F4B),
                       ),
@@ -397,19 +389,23 @@ class _ParcelPdfPageState extends ConsumerState<ParcelPdfPage> {
                           if (date != null) ...[
                             Row(
                               children: [
-                                const HugeIcon(
+                                HugeIcon(
                                   icon: HugeIcons.strokeRoundedCalendar03,
                                   size: 16,
-                                  color: Colors.black45,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
                                 ),
                                 const SizedBox(width: 8),
                                 Expanded(
                                   child: Text(
                                     'Generated ${MaterialLocalizations.of(context).formatMediumDate(date)}',
-                                    style: const TextStyle(
-                                      fontSize: 12.5,
-                                      color: Colors.black54,
-                                    ),
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
+                                        ),
                                   ),
                                 ),
                               ],
@@ -418,7 +414,6 @@ class _ParcelPdfPageState extends ConsumerState<ParcelPdfPage> {
                           ],
                           if (stale)
                             const _PdfNotice(
-                              icon: HugeIcons.strokeRoundedAlertCircle,
                               text:
                                   'This PDF contains older record details. Generate an updated report for the latest version.',
                               color: Color(0xFFB26A00),
@@ -429,11 +424,12 @@ class _ParcelPdfPageState extends ConsumerState<ParcelPdfPage> {
                                 : error == null
                                 ? 'No report has been generated for this record yet.'
                                 : 'Saved report details could not be loaded.',
-                            style: const TextStyle(
-                              fontSize: 13,
-                              height: 1.5,
-                              color: Colors.black54,
-                            ),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
                           ),
                           if (report?.available == true) ...[
                             const SizedBox(height: 20),
@@ -484,7 +480,6 @@ class _ParcelPdfPageState extends ConsumerState<ParcelPdfPage> {
                     ),
                     if (policyError != null)
                       _PdfNotice(
-                        icon: HugeIcons.strokeRoundedAlertCircle,
                         text: 'Report settings unavailable: $policyError',
                         color: const Color(0xFFB26A00),
                       ),
@@ -495,12 +490,8 @@ class _ParcelPdfPageState extends ConsumerState<ParcelPdfPage> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Container(
+                            AppSurface(
                               padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                color: const Color(0xFFF7F7F8),
-                                borderRadius: BorderRadius.circular(12),
-                              ),
                               child: Text(
                                 'Reports used: ${policy!.used} / ${policy!.limit == null
                                     ? 'Not configured'
@@ -515,36 +506,38 @@ class _ParcelPdfPageState extends ConsumerState<ParcelPdfPage> {
                             ),
                             if (!policy!.available) ...[
                               const SizedBox(height: 12),
-                              const Text(
+                              Text(
                                 'Report generation is unavailable.',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: Colors.black54,
-                                  height: 1.4,
-                                ),
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
+                                    ),
                               ),
                             ],
                             if (policy!.available && !policy!.allowed) ...[
                               const SizedBox(height: 12),
-                              const Text(
+                              Text(
                                 'Report allowance reached or unavailable for this workspace.',
-                                style: TextStyle(
-                                  fontSize: 13,
-                                  color: Colors.black54,
-                                  height: 1.4,
-                                ),
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
+                                    ),
                               ),
                             ],
                             ...[
                               const SizedBox(height: 20),
-                              const Text(
+                              Text(
                                 'REPORT LOGO',
-                                style: TextStyle(
-                                  fontSize: 11.5,
-                                  letterSpacing: 0.6,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.black45,
-                                ),
+                                style: Theme.of(context).textTheme.labelMedium
+                                    ?.copyWith(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
+                                    ),
                               ),
                               const SizedBox(height: 8),
                               PlanAccessLock(
@@ -567,10 +560,12 @@ class _ParcelPdfPageState extends ConsumerState<ParcelPdfPage> {
                                   padding: const EdgeInsets.only(top: 8),
                                   child: Row(
                                     children: [
-                                      const HugeIcon(
+                                      HugeIcon(
                                         icon: HugeIcons.strokeRoundedImage01,
                                         size: 16,
-                                        color: Colors.black45,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant,
                                       ),
                                       const SizedBox(width: 8),
                                       Expanded(
@@ -578,10 +573,14 @@ class _ParcelPdfPageState extends ConsumerState<ParcelPdfPage> {
                                           logoName!,
                                           maxLines: 2,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
-                                            fontSize: 12.5,
-                                            color: Colors.black54,
-                                          ),
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .bodySmall
+                                              ?.copyWith(
+                                                color: Theme.of(
+                                                  context,
+                                                ).colorScheme.onSurfaceVariant,
+                                              ),
                                         ),
                                       ),
                                       IconButton(
@@ -649,14 +648,8 @@ class _PdfSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
-    return Container(
+    return AppSurface(
       margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE8ECF0)),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -668,7 +661,7 @@ class _PdfSection extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: accent.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(11),
+                  borderRadius: BorderRadius.circular(AppRadii.large),
                 ),
                 child: HugeIcon(icon: icon, size: 20, color: accent),
               ),
@@ -676,10 +669,7 @@ class _PdfSection extends StatelessWidget {
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: Theme.of(context).textTheme.titleSmall,
                 ),
               ),
             ],
@@ -693,36 +683,20 @@ class _PdfSection extends StatelessWidget {
 }
 
 class _PdfNotice extends StatelessWidget {
-  const _PdfNotice({
-    required this.icon,
-    required this.text,
-    required this.color,
-  });
-  final dynamic icon;
+  const _PdfNotice({required this.text, required this.color});
   final String text;
   final Color color;
 
   @override
-  Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.only(bottom: 16),
-    padding: const EdgeInsets.all(12),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.07),
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: color.withValues(alpha: 0.18)),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        HugeIcon(icon: icon, size: 18, color: color),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Text(
-            text,
-            style: TextStyle(fontSize: 12.5, color: color, height: 1.45),
-          ),
-        ),
-      ],
-    ),
-  );
+  Widget build(BuildContext context) {
+    final type = color == const Color(0xFFB42318)
+        ? AppFeedbackType.error
+        : color == const Color(0xFF1B7F4B)
+        ? AppFeedbackType.success
+        : AppFeedbackType.warning;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: AppFeedbackBanner(message: text, type: type),
+    );
+  }
 }

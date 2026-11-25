@@ -57,10 +57,17 @@ final companyDirectoryProvider = FutureProvider.autoDispose
     ) async {
       final session = ref.watch(authSessionProvider);
       final workspace = ref.watch(workspaceProvider);
+      final capabilities = await ref.watch(
+        workspaceCapabilitiesProvider.future,
+      );
       if (!session.isLoggedIn ||
           !session.isVerified ||
           workspace.activeCompanyId != query.company ||
-          !canViewCompanyDirectory(workspace, session.user?.role)) {
+          !canViewCompanyDirectory(
+            workspace,
+            session.user?.role,
+            capabilities,
+          )) {
         throw Exception('Company directory access is unavailable.');
       }
       return ref
@@ -524,13 +531,14 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
   Widget build(BuildContext context) {
     final workspace = ref.watch(workspaceProvider);
     final session = ref.watch(authSessionProvider);
+    final capabilities = ref.watch(workspaceCapabilitiesProvider).asData?.value;
     final baseTheme = Theme.of(context);
     final available =
         session.isLoggedIn &&
         session.isVerified &&
         company != null &&
         workspace.activeCompanyId == company &&
-        canViewCompanyDirectory(workspace, session.user?.role);
+        canViewCompanyDirectory(workspace, session.user?.role, capabilities);
     final query = (company: company ?? 0, pending: pending);
     final result = available
         ? ref.watch(companyDirectoryProvider(query))
@@ -581,7 +589,11 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
               ),
             ),
             if (available &&
-                canTransferCompanyOwnership(workspace, session.user?.role))
+                canTransferCompanyOwnership(
+                  workspace,
+                  session.user?.role,
+                  capabilities,
+                ))
               PopupMenuButton<String>(
                 tooltip: 'Company actions',
                 icon: const HugeIcon(

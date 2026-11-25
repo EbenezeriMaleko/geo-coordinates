@@ -94,6 +94,72 @@ void main() {
     expect(calls, 1);
   });
 
+  testWidgets('role restriction explains access without opening plans', (
+    tester,
+  ) async {
+    var calls = 0;
+    final observer = _Observer();
+    await tester.pumpWidget(
+      MaterialApp(
+        navigatorObservers: [observer],
+        home: Scaffold(
+          body: RoleAccessLock(
+            locked: true,
+            child: FilledButton(
+              onPressed: () => calls++,
+              child: const Text('New job'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.byType(RoleAccessLock));
+    await tester.pumpAndSettle();
+    expect(calls, 0);
+    expect(find.text('Company role restriction'), findsOneWidget);
+    expect(
+      find.textContaining('company owner or administrator'),
+      findsOneWidget,
+    );
+    expect(find.byType(PlansAccessPage), findsNothing);
+  });
+
+  testWidgets('workspace action distinguishes role, plan, and loading states', (
+    tester,
+  ) async {
+    Future<void> pump(bool? roleAllowed, bool actionAllowed) =>
+        tester.pumpWidget(
+          ProviderScope(
+            overrides: [authSessionProvider.overrideWith(_SignedIn.new)],
+            child: MaterialApp(
+              home: Scaffold(
+                body: WorkspaceActionLock(
+                  roleAllowed: roleAllowed,
+                  actionAllowed: actionAllowed,
+                  child: const Text('New project'),
+                ),
+              ),
+            ),
+          ),
+        );
+
+    await pump(null, false);
+    expect(find.text('New project'), findsNothing);
+    await pump(false, false);
+    expect(find.text('New project'), findsNothing);
+    await pump(true, false);
+    expect(find.byType(PlanAccessLock), findsOneWidget);
+    expect(
+      tester.widget<PlanAccessLock>(find.byType(PlanAccessLock)).locked,
+      isTrue,
+    );
+    await pump(true, true);
+    expect(
+      tester.widget<PlanAccessLock>(find.byType(PlanAccessLock)).locked,
+      isFalse,
+    );
+  });
+
   testWidgets('unknown access is not displayed as a plan restriction', (
     tester,
   ) async {

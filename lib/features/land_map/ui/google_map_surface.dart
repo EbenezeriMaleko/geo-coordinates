@@ -11,6 +11,7 @@ class GoogleMapSurface extends StatelessWidget {
     super.key,
     required this.initialCenter,
     required this.initialZoom,
+    this.initialBearing = 0,
     required this.mapType,
     required this.onMapCreated,
     this.markers = const {},
@@ -24,6 +25,7 @@ class GoogleMapSurface extends StatelessWidget {
 
   final geo.LatLng initialCenter;
   final double initialZoom;
+  final double initialBearing;
   final google.MapType mapType;
   final ValueChanged<google.GoogleMapController> onMapCreated;
   final Set<google.Marker> markers;
@@ -39,6 +41,7 @@ class GoogleMapSurface extends StatelessWidget {
     initialCameraPosition: google.CameraPosition(
       target: toGoogleLatLng(initialCenter),
       zoom: initialZoom,
+      bearing: initialBearing,
     ),
     mapType: mapType,
     onMapCreated: onMapCreated,

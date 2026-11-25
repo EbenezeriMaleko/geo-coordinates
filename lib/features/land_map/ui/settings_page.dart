@@ -42,7 +42,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   static const Color _personalAccent = Color(0xFF001F3F);
   static const Color _companyAccent = Color(0xFF001F3F);
-  static const Color _pageBackground = Color(0xFFF7F7F8);
   static const Color _green = Color(0xFF1B7F4B);
   static const Color _greenSoft = Color(0xFFE6F5EC);
   static const Color _amber = Color(0xFFB26A00);
@@ -72,7 +71,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         colorScheme: baseTheme.colorScheme.copyWith(primary: accent),
       ),
       child: ColoredBox(
-        color: _pageBackground,
+        color: baseTheme.scaffoldBackgroundColor,
         child: ListView(
           padding: const EdgeInsets.only(top: 8, bottom: 32),
           children: [
@@ -132,9 +131,8 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     'Save with no data on it. Useful for editing before sharing.',
                   ),
                   value: saveOriginalPhoto,
-                  onChanged: (v) => ref
-                      .read(saveOriginalPhotoProvider.notifier)
-                      .setValue(v),
+                  onChanged: (v) =>
+                      ref.read(saveOriginalPhotoProvider.notifier).setValue(v),
                 ),
                 ProfileSwitchTile(
                   icon: HugeIcons.strokeRoundedAlbum02,
@@ -191,7 +189,9 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 ProfileTile(
                   icon: HugeIcons.strokeRoundedStar,
                   title: l10n.t('Rate our app'),
-                  subtitle: l10n.t('Leave a rating or review in the app store.'),
+                  subtitle: l10n.t(
+                    'Leave a rating or review in the app store.',
+                  ),
                   onTap: _openStoreReview,
                 ),
               ],
@@ -327,9 +327,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                 width: double.infinity,
                 padding: const EdgeInsets.all(18),
                 decoration: BoxDecoration(
-                  color: _pageBackground,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: const Color(0xFFE8ECF0)),
+                  color: Theme.of(context).colorScheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(
+                    color: Theme.of(context).colorScheme.outline,
+                  ),
                 ),
                 child: Column(
                   children: [
@@ -650,126 +652,119 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         )
         .toList();
 
-    showAppSheet<void>(
-      context,
-      (sheetContext) {
-        final l10n = sheetContext.l10n;
-        final wgsSelected =
-            currentDatum == null &&
-            currentEllipsoid == ReferenceEllipsoid.wgs84;
-        return SheetFrame(
-          accent: accent,
-          icon: HugeIcons.strokeRoundedGlobe02,
-          title: l10n.t('Select datum'),
-          subtitle: l10n.t(
-            'Choose the datum used by your survey. Its reference ellipsoid is shown below the datum name.',
-          ),
-          height: MediaQuery.of(sheetContext).size.height * 0.8,
-          child: ListView(
-            padding: const EdgeInsets.only(bottom: 16),
-            children: [
-              SheetOptionTile(
+    showAppSheet<void>(context, (sheetContext) {
+      final l10n = sheetContext.l10n;
+      final wgsSelected =
+          currentDatum == null && currentEllipsoid == ReferenceEllipsoid.wgs84;
+      return SheetFrame(
+        accent: accent,
+        icon: HugeIcons.strokeRoundedGlobe02,
+        title: l10n.t('Select datum'),
+        subtitle: l10n.t(
+          'Choose the datum used by your survey. Its reference ellipsoid is shown below the datum name.',
+        ),
+        height: MediaQuery.of(sheetContext).size.height * 0.8,
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 16),
+          children: [
+            SheetOptionTile(
+              accent: accent,
+              leading: SheetLeadingText(
+                'WGS',
                 accent: accent,
-                leading: SheetLeadingText(
-                  'WGS',
-                  accent: accent,
-                  selected: wgsSelected,
-                ),
-                title: ReferenceEllipsoid.wgs84.displayName,
-                subtitle: l10n.t(
-                  'WGS 84 ellipsoid • Global reference system (default; valid everywhere)',
-                ),
                 selected: wgsSelected,
-                onTap: () async {
-                  Navigator.of(sheetContext).pop();
-                  await _handleEllipsoidOrDatumChange(
-                    ReferenceEllipsoid.wgs84,
-                    null,
-                  );
-                },
               ),
-              for (final datum in datums)
+              title: ReferenceEllipsoid.wgs84.displayName,
+              subtitle: l10n.t(
+                'WGS 84 ellipsoid • Global reference system (default; valid everywhere)',
+              ),
+              selected: wgsSelected,
+              onTap: () async {
+                Navigator.of(sheetContext).pop();
+                await _handleEllipsoidOrDatumChange(
+                  ReferenceEllipsoid.wgs84,
+                  null,
+                );
+              },
+            ),
+            for (final datum in datums)
+              () {
+                final isSelected = currentDatum?.id == datum.id;
+                final validHere =
+                    currentLocation != null && datum.isValidAt(currentLocation);
+                return SheetOptionTile(
+                  accent: accent,
+                  leading: SheetLeadingIcon(
+                    icon: validHere
+                        ? HugeIcons.strokeRoundedLocation01
+                        : HugeIcons.strokeRoundedGlobe02,
+                    accent: accent,
+                    selected: isSelected,
+                  ),
+                  title: l10n.t(datum.displayName),
+                  subtitle: l10n.t(
+                    '{ellipsoid} ellipsoid • {area}\nEPSG:{code} • {accuracy} m accuracy',
+                    params: {
+                      'ellipsoid': datum.parentEllipsoid.displayName,
+                      'area': l10n.t(datum.areaOfUse),
+                      'code': '${datum.epsgOperationCode}',
+                      'accuracy': datum.accuracyMeters.toStringAsFixed(0),
+                    },
+                  ),
+                  badges: [
+                    if (validHere)
+                      SheetBadge(
+                        _badgeText(l10n.t(' • Valid here')),
+                        fg: _green,
+                        bg: _greenSoft,
+                      ),
+                    if (datum.isApproximate)
+                      SheetBadge(
+                        _badgeText(l10n.t(' • Approximate')),
+                        fg: _amber,
+                        bg: _amberSoft,
+                      ),
+                  ],
+                  selected: isSelected,
+                  onTap: () async {
+                    Navigator.of(sheetContext).pop();
+                    await _handleEllipsoidOrDatumChange(
+                      datum.parentEllipsoid,
+                      datum,
+                    );
+                  },
+                );
+              }(),
+            if (datumlessEllipsoids.isNotEmpty) ...[
+              SheetSectionLabel(l10n.t('REFERENCE / ELLIPSOID-ONLY OPTIONS')),
+              for (final ellipsoid in datumlessEllipsoids)
                 () {
-                  final isSelected = currentDatum?.id == datum.id;
-                  final validHere =
-                      currentLocation != null &&
-                      datum.isValidAt(currentLocation);
+                  final isSelected =
+                      currentDatum == null && currentEllipsoid == ellipsoid;
                   return SheetOptionTile(
                     accent: accent,
                     leading: SheetLeadingIcon(
-                      icon: validHere
-                          ? HugeIcons.strokeRoundedLocation01
-                          : HugeIcons.strokeRoundedGlobe02,
+                      icon: HugeIcons.strokeRoundedGlobe02,
                       accent: accent,
                       selected: isSelected,
                     ),
-                    title: l10n.t(datum.displayName),
+                    title: ellipsoid.displayName,
                     subtitle: l10n.t(
-                      '{ellipsoid} ellipsoid • {area}\nEPSG:{code} • {accuracy} m accuracy',
-                      params: {
-                        'ellipsoid': datum.parentEllipsoid.displayName,
-                        'area': l10n.t(datum.areaOfUse),
-                        'code': '${datum.epsgOperationCode}',
-                        'accuracy': datum.accuracyMeters.toStringAsFixed(0),
-                      },
+                      '{ellipsoid} ellipsoid • No verified datum transformation; ellipsoid-shape-only conversion',
+                      params: {'ellipsoid': ellipsoid.displayName},
                     ),
-                    badges: [
-                      if (validHere)
-                        SheetBadge(
-                          _badgeText(l10n.t(' • Valid here')),
-                          fg: _green,
-                          bg: _greenSoft,
-                        ),
-                      if (datum.isApproximate)
-                        SheetBadge(
-                          _badgeText(l10n.t(' • Approximate')),
-                          fg: _amber,
-                          bg: _amberSoft,
-                        ),
-                    ],
                     selected: isSelected,
                     onTap: () async {
                       Navigator.of(sheetContext).pop();
-                      await _handleEllipsoidOrDatumChange(
-                        datum.parentEllipsoid,
-                        datum,
-                      );
+                      await _handleEllipsoidOrDatumChange(ellipsoid, null);
                     },
                   );
                 }(),
-              if (datumlessEllipsoids.isNotEmpty) ...[
-                SheetSectionLabel(
-                  l10n.t('REFERENCE / ELLIPSOID-ONLY OPTIONS'),
-                ),
-                for (final ellipsoid in datumlessEllipsoids)
-                  () {
-                    final isSelected =
-                        currentDatum == null && currentEllipsoid == ellipsoid;
-                    return SheetOptionTile(
-                      accent: accent,
-                      leading: SheetLeadingIcon(
-                        icon: HugeIcons.strokeRoundedGlobe02,
-                        accent: accent,
-                        selected: isSelected,
-                      ),
-                      title: ellipsoid.displayName,
-                      subtitle: l10n.t(
-                        '{ellipsoid} ellipsoid • No verified datum transformation; ellipsoid-shape-only conversion',
-                        params: {'ellipsoid': ellipsoid.displayName},
-                      ),
-                      selected: isSelected,
-                      onTap: () async {
-                        Navigator.of(sheetContext).pop();
-                        await _handleEllipsoidOrDatumChange(ellipsoid, null);
-                      },
-                    );
-                  }(),
-              ],
             ],
-          ),
-        );
-      },
-    );
+          ],
+        ),
+      );
+    });
   }
 
   /// Re-derives secondary coordinates from canonical WGS84 values.

@@ -983,10 +983,11 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
   Widget build(BuildContext context) {
     final workspace = ref.watch(workspaceProvider);
     final baseTheme = Theme.of(context);
-    final permissions =
-        ref.watch(workspacePermissionsProvider).asData?.value ??
-        const <String, bool>{};
-    final mayWrite = permissions['organization.manage'] == true;
+    final permissionState = ref.watch(workspacePermissionsProvider);
+    final permissions = permissionState.asData?.value ?? const <String, bool>{};
+    final managePermission =
+        permissionState.asData?.value['organization.manage'];
+    final mayWrite = managePermission == true;
     final mayReduce = permissions['organization.reduce'] == true;
     ref.listen(workspaceProvider.select((s) => s.activeCompanyId), (_, _) {
       debounce?.cancel();
@@ -1291,68 +1292,59 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                                           ),
                                         ),
                                       ),
-                                      if (canWrite ||
-                                          ref
-                                                  .watch(
-                                                    workspacePermissionsProvider,
-                                                  )
-                                                  .asData
-                                                  ?.value['organization.manage'] ==
-                                              false)
-                                        PlanAccessLock(
-                                          locked: !canWrite,
-                                          child: FilledButton.icon(
-                                            onPressed: widget.teamId != null
-                                                ? () => Navigator.of(context).push(
-                                                    MaterialPageRoute<void>(
-                                                      builder: (_) =>
-                                                          TeamMemberPicker(
-                                                            team:
-                                                                widget.teamId!,
-                                                            onAdded: () =>
-                                                                ref.invalidate(
-                                                                  organizationPageProvider(
-                                                                    query,
-                                                                  ),
+                                      WorkspaceActionLock(
+                                        roleAllowed: managePermission,
+                                        actionAllowed: canWrite,
+                                        child: FilledButton.icon(
+                                          onPressed: widget.teamId != null
+                                              ? () => Navigator.of(context).push(
+                                                  MaterialPageRoute<void>(
+                                                    builder: (_) =>
+                                                        TeamMemberPicker(
+                                                          team: widget.teamId!,
+                                                          onAdded: () =>
+                                                              ref.invalidate(
+                                                                organizationPageProvider(
+                                                                  query,
                                                                 ),
-                                                          ),
-                                                    ),
-                                                  )
-                                                : () => editItem(query),
-                                            style: FilledButton.styleFrom(
-                                              backgroundColor: _accent,
-                                              padding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 14,
-                                                    vertical: 10,
+                                                              ),
+                                                        ),
                                                   ),
-                                              shape: RoundedRectangleBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(12),
-                                              ),
+                                                )
+                                              : () => editItem(query),
+                                          style: FilledButton.styleFrom(
+                                            backgroundColor: _accent,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 14,
+                                              vertical: 10,
                                             ),
-                                            icon: HugeIcon(
-                                              icon: widget.teamId != null
-                                                  ? HugeIcons
-                                                        .strokeRoundedUserAdd01
-                                                  : HugeIcons
-                                                        .strokeRoundedAddCircle,
-                                              color: Colors.white,
-                                              size: 18,
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
                                             ),
-                                            label: Text(
-                                              widget.teamId != null
-                                                  ? 'Add member'
-                                                  : kind == 'projects'
-                                                  ? 'New project'
-                                                  : 'New team',
-                                              style: const TextStyle(
-                                                fontSize: 13,
-                                                fontWeight: FontWeight.w700,
-                                              ),
+                                          ),
+                                          icon: HugeIcon(
+                                            icon: widget.teamId != null
+                                                ? HugeIcons
+                                                      .strokeRoundedUserAdd01
+                                                : HugeIcons
+                                                      .strokeRoundedAddCircle,
+                                            color: Colors.white,
+                                            size: 18,
+                                          ),
+                                          label: Text(
+                                            widget.teamId != null
+                                                ? 'Add member'
+                                                : kind == 'projects'
+                                                ? 'New project'
+                                                : 'New team',
+                                            style: const TextStyle(
+                                              fontSize: 13,
+                                              fontWeight: FontWeight.w700,
                                             ),
                                           ),
                                         ),
+                                      ),
                                     ],
                                   ),
                                 ),

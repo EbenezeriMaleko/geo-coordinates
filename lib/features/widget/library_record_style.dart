@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
+import '../../core/theme/app_tokens.dart';
+import '../../core/widgets/app_layout.dart';
+
 /// Visual treatment shared by the pages opened from a library record.
 class LibraryRecordScaffold extends StatelessWidget {
   const LibraryRecordScaffold({
@@ -17,51 +20,47 @@ class LibraryRecordScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = Theme.of(context);
-    final accent = company ? const Color(0xFF001F3F) : const Color(0xFF001F3F);
-    const border = Color(0xFFE8ECF0);
+    final accent = base.colorScheme.primary;
+    final colors = base.colorScheme;
     final shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadii.large),
     );
     OutlineInputBorder inputBorder(Color color, [double width = 1]) =>
         OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadii.large),
           borderSide: BorderSide(color: color, width: width),
         );
     return Theme(
       data: base.copyWith(
-        scaffoldBackgroundColor: const Color(0xFFF7F7F8),
-        colorScheme: base.colorScheme.copyWith(
-          primary: accent,
-          onPrimary: Colors.white,
-          surface: Colors.white,
-        ),
+        scaffoldBackgroundColor: base.scaffoldBackgroundColor,
+        colorScheme: base.colorScheme.copyWith(primary: accent),
         appBarTheme: base.appBarTheme.copyWith(
-          backgroundColor: Colors.white,
-          foregroundColor: Colors.black87,
+          backgroundColor: colors.surface,
+          foregroundColor: colors.onSurface,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           scrolledUnderElevation: 0,
           centerTitle: false,
           iconTheme: IconThemeData(color: accent, size: 20),
-          titleTextStyle: const TextStyle(
-            color: Colors.black87,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
+          titleTextStyle: base.textTheme.titleLarge?.copyWith(
+            color: colors.onSurface,
           ),
         ),
         iconTheme: IconThemeData(color: accent, size: 20),
         inputDecorationTheme: InputDecorationTheme(
           filled: true,
-          fillColor: Colors.white,
+          fillColor: colors.surface,
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 14,
             vertical: 16,
           ),
-          border: inputBorder(border),
-          enabledBorder: inputBorder(border),
-          disabledBorder: inputBorder(border),
+          border: inputBorder(colors.outline),
+          enabledBorder: inputBorder(colors.outline),
+          disabledBorder: inputBorder(colors.outline.withValues(alpha: 0.7)),
           focusedBorder: inputBorder(accent, 1.5),
-          labelStyle: const TextStyle(fontSize: 14, color: Colors.black54),
+          labelStyle: base.textTheme.bodyMedium?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
           floatingLabelStyle: TextStyle(
             color: accent,
             fontWeight: FontWeight.w600,
@@ -83,7 +82,7 @@ class LibraryRecordScaffold extends StatelessWidget {
         outlinedButtonTheme: OutlinedButtonThemeData(
           style: OutlinedButton.styleFrom(
             foregroundColor: accent,
-            side: const BorderSide(color: border),
+            side: BorderSide(color: colors.outline),
             minimumSize: const Size(0, 46),
             shape: shape,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -91,27 +90,24 @@ class LibraryRecordScaffold extends StatelessWidget {
         ),
         listTileTheme: ListTileThemeData(
           iconColor: accent,
-          tileColor: Colors.white,
+          tileColor: colors.surface,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: const BorderSide(color: border),
+            borderRadius: BorderRadius.circular(AppRadii.large),
+            side: BorderSide(color: colors.outline),
           ),
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 14,
             vertical: 6,
           ),
-          titleTextStyle: const TextStyle(
-            color: Colors.black87,
-            fontSize: 14.5,
+          titleTextStyle: base.textTheme.bodyLarge?.copyWith(
+            color: colors.onSurface,
             fontWeight: FontWeight.w600,
           ),
-          subtitleTextStyle: const TextStyle(
-            color: Colors.black54,
-            fontSize: 12.5,
-            height: 1.4,
+          subtitleTextStyle: base.textTheme.bodySmall?.copyWith(
+            color: colors.onSurfaceVariant,
           ),
         ),
-        dividerTheme: const DividerThemeData(color: border, thickness: 1),
+        dividerTheme: DividerThemeData(color: colors.outline, thickness: 1),
       ),
       child: Scaffold(appBar: appBar, body: body),
     );
@@ -132,14 +128,8 @@ class LibraryRecordHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final accent = Theme.of(context).colorScheme.primary;
-    return Container(
+    return AppSurface(
       margin: const EdgeInsets.only(bottom: 20),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE8ECF0)),
-      ),
       child: Row(
         children: [
           Container(
@@ -148,7 +138,7 @@ class LibraryRecordHeader extends StatelessWidget {
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: accent.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(13),
+              borderRadius: BorderRadius.circular(AppRadii.large),
             ),
             child: HugeIcon(icon: icon, size: 22, color: accent),
           ),
@@ -157,20 +147,12 @@ class LibraryRecordHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                Text(title, style: Theme.of(context).textTheme.titleSmall),
                 const SizedBox(height: 4),
                 Text(
                   subtitle,
-                  style: const TextStyle(
-                    fontSize: 12.5,
-                    color: Colors.black54,
-                    height: 1.4,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],

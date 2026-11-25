@@ -8,14 +8,19 @@ import '../../auth/ui/account_page.dart';
 import '../../auth/ui/device_sessions_page.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../notifications/ui/notifications_page.dart';
+import '../../subscriptions/entitlement_provider.dart';
 import '../../workspaces/company_create_page.dart';
 import '../../workspaces/company_invitations_page.dart';
 import '../../workspaces/company_members_page.dart';
 import '../../workspaces/field_jobs_page.dart';
 import '../../workspaces/organization_page.dart';
+import '../../workspaces/shared_data_page.dart';
 import '../../workspaces/workspace_provider.dart';
 import '../../widget/profile_widget.dart';
 import '../../widget/plan_summary_cards.dart';
+import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/app_layout.dart';
+import '../../widget/settings_sheet.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
@@ -28,23 +33,25 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   // One accent per workspace. Everything on this page uses it.
   static const Color _personalAccent = Color(0xFF001F3F);
   static const Color _companyAccent = Color(0xFF001F3F);
-  static const Color _pageBackground = Color(0xFFF3F3F4);
 
   Color _accentFor(bool isCompany) =>
       isCompany ? _companyAccent : _personalAccent;
 
   void _push(Widget page) {
-    Navigator.of(context)
-        .push<void>(MaterialPageRoute<void>(builder: (_) => page));
+    Navigator.of(
+      context,
+    ).push<void>(MaterialPageRoute<void>(builder: (_) => page));
   }
 
   @override
   Widget build(BuildContext context) {
     final session = ref.watch(authSessionProvider);
     final workspace = ref.watch(workspaceProvider);
+    final capabilities = ref.watch(workspaceCapabilitiesProvider).asData?.value;
     final l10n = context.l10n;
     final baseTheme = Theme.of(context);
     final verified = session.isLoggedIn && session.isVerified;
+    final platformAdmin = session.user?.role == 'admin';
     final isCompany = workspace.activeCompanyId != null;
     final accent = _accentFor(isCompany);
 
@@ -54,19 +61,28 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         colorScheme: baseTheme.colorScheme.copyWith(primary: accent),
       ),
       child: ColoredBox(
-        color: _pageBackground,
+        color: baseTheme.scaffoldBackgroundColor,
         child: ListView(
           padding: const EdgeInsets.only(bottom: 32),
           children: [
             _ProfileHeader(
               session: session,
-              workspaceLabel: verified ? workspace.label : null,
+              workspaceLabel: verified
+                  ? platformAdmin && !isCompany
+                        ? 'Platform administration'
+                        : workspace.label
+                  : null,
               isCompany: isCompany,
               onAvatarTap: () => _push(const AccountPage()),
               onWorkspaceTap: _showWorkspaceSelector,
             ),
 
-            if(verified) const PlanSummaryCard(),
+            if (verified &&
+                canUseRecordWorkspace(
+                  session.user?.role,
+                  workspace.activeCompanyId,
+                ))
+              const PlanSummaryCard(),
 
             // ── Account ────────────────────────────────────────
             ProfileSection(
@@ -124,7 +140,11 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               ProfileSection(
                 title: workspace.activeCompany?.name ?? 'Company',
                 children: [
-                  if (canViewCompanyDirectory(workspace, session.user?.role))
+                  if (canViewCompanyDirectory(
+                    workspace,
+                    session.user?.role,
+                    capabilities,
+                  ))
                     ProfileTile(
                       icon: HugeIcons.strokeRoundedUserGroup,
                       title: 'Company members',
@@ -142,6 +162,12 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     title: 'Field jobs',
                     subtitle: 'Company assignments and progress',
                     onTap: () => _push(const FieldJobsPage()),
+                  ),
+                  ProfileTile(
+                    icon: HugeIcons.strokeRoundedLink01,
+                    title: 'Shared Data',
+                    subtitle: 'Team shares and company data exchange',
+                    onTap: () => _push(const SharedDataPage()),
                   ),
                 ],
               ),
@@ -181,8 +207,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     required VoidCallback onTap,
   }) {
     // Same accent as the page, not the app theme primary.
-    final accent =
-        _accentFor(ref.read(workspaceProvider).activeCompanyId != null);
+    final accent = _accentFor(
+      ref.read(workspaceProvider).activeCompanyId != null,
+    );
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
       leading: Container(
@@ -194,10 +221,11 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
               : const Color(0xFFF1F4F7),
           borderRadius: BorderRadius.circular(12),
         ),
-        child: Icon(
-          title == context.l10n.t('Personal workspace')
-              ? Icons.person_outline_rounded
-              : Icons.business_outlined,
+        child: HugeIcon(
+          size: 20,
+          icon: title == context.l10n.t('Personal workspace')
+              ? HugeIcons.strokeRoundedUser
+              : HugeIcons.strokeRoundedBuilding03,
           color: selected ? accent : const Color(0xFF526579),
         ),
       ),
@@ -206,8 +234,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         subtitle,
         style: const TextStyle(fontSize: 12, color: Colors.black54),
       ),
-      trailing:
-          selected ? Icon(Icons.check_circle_rounded, color: accent) : null,
+      trailing: selected
+          ? HugeIcon(
+              icon: HugeIcons.strokeRoundedCheckmarkCircle02,
+              color: accent,
+              size: 20,
+            )
+          : null,
       onTap: onTap,
     );
   }
@@ -216,101 +249,58 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     ref.read(workspaceProvider.notifier).refresh();
     if (!mounted) return;
 
-    await showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (sheetContext) => Consumer(
+    await showAppSheet<void>(
+      context,
+      (sheetContext) => Consumer(
         builder: (context, ref, _) {
           final workspace = ref.watch(workspaceProvider);
+          final platformAdmin =
+              ref.watch(authSessionProvider).user?.role == 'admin';
           final theme = Theme.of(context);
-          return SafeArea(
-            top: false,
-            child: Container(
-              constraints: BoxConstraints(
-                maxHeight: MediaQuery.of(context).size.height * 0.72,
-              ),
-              decoration: const BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 38,
-                    height: 4,
-                    margin: const EdgeInsets.only(top: 12, bottom: 18),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFD5DCE5),
-                      borderRadius: BorderRadius.circular(2),
+          return SheetFrame(
+            accent: theme.colorScheme.primary,
+            icon: HugeIcons.strokeRoundedBuilding03,
+            title: context.l10n.t('Choose workspace'),
+            subtitle: context.l10n.t(
+              'Personal records and each company workspace stay separate.',
+            ),
+            height: MediaQuery.sizeOf(context).height * 0.72,
+            child: Column(
+              children: [
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: IconButton(
+                      tooltip: context.l10n.t('Refresh'),
+                      onPressed: workspace.isLoading
+                          ? null
+                          : () =>
+                                ref.read(workspaceProvider.notifier).refresh(),
+                      icon: const HugeIcon(
+                        icon: HugeIcons.strokeRoundedRefresh,
+                        size: 18,
+                      ),
                     ),
                   ),
+                ),
+                if (workspace.isLoading)
+                  AppLoadingState(label: context.l10n.t('Loading...')),
+                if (workspace.error != null)
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 20),
-                    child: Row(
+                    padding: const EdgeInsets.all(16),
+                    child: AppFeedbackBanner(
+                      type: AppFeedbackType.error,
+                      message:
+                          'Unable to refresh workspace access. Check your connection and retry.',
+                    ),
+                  ),
+                if (!workspace.isLoading)
+                  Flexible(
+                    child: ListView(
+                      shrinkWrap: true,
                       children: [
-                        Expanded(
-                          child: Text(
-                            context.l10n.t('Choose workspace'),
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        IconButton(
-                          tooltip: context.l10n.t('Refresh'),
-                          onPressed: workspace.isLoading
-                              ? null
-                              : () => ref
-                                    .read(workspaceProvider.notifier)
-                                    .refresh(),
-                          icon: const Icon(Icons.refresh_rounded),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 2, 20, 12),
-                    child: Text(
-                      context.l10n.t(
-                        'Personal records and each company workspace stay separate.',
-                      ),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.black54,
-                        height: 1.4,
-                      ),
-                    ),
-                  ),
-                  if (workspace.isLoading)
-                    const Padding(
-                      padding: EdgeInsets.all(24),
-                      child: CircularProgressIndicator(),
-                    ),
-                  if (workspace.error != null)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 12,
-                      ),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.cloud_off_outlined, size: 20),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Text(
-                              'Unable to refresh workspaces. Your current selection is unchanged.',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  if (!workspace.isLoading)
-                    Flexible(
-                      child: ListView(
-                        shrinkWrap: true,
-                        children: [
+                        if (!platformAdmin)
                           _workspaceOption(
                             context: context,
                             selected: workspace.activeCompanyId == null,
@@ -325,40 +315,34 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                               }
                             },
                           ),
-                          ...workspace.companies.map(
-                            (company) => _workspaceOption(
-                              context: context,
-                              selected: workspace.activeCompanyId == company.id,
-                              title: company.name,
-                              subtitle: companyRoleLabel(company.role),
-                              onTap: () async {
-                                await ref
-                                    .read(workspaceProvider.notifier)
-                                    .selectCompany(company.id);
-                                if (sheetContext.mounted) {
-                                  Navigator.of(sheetContext).pop();
-                                }
-                              },
+                        ...workspace.companies.map(
+                          (company) => _workspaceOption(
+                            context: context,
+                            selected: workspace.activeCompanyId == company.id,
+                            title: company.name,
+                            subtitle: companyRoleLabel(company.role),
+                            onTap: () async {
+                              await ref
+                                  .read(workspaceProvider.notifier)
+                                  .selectCompany(company.id);
+                              if (sheetContext.mounted) {
+                                Navigator.of(sheetContext).pop();
+                              }
+                            },
+                          ),
+                        ),
+                        if (workspace.companies.isEmpty)
+                          AppEmptyState(
+                            icon: HugeIcons.strokeRoundedBuilding03,
+                            title: context.l10n.t('No company workspace'),
+                            message: context.l10n.t(
+                              'No company workspace is available for this account.',
                             ),
                           ),
-                          if (workspace.companies.isEmpty)
-                            Padding(
-                              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                              child: Text(
-                                context.l10n.t(
-                                  'No company workspace is available for this account.',
-                                ),
-                                style: const TextStyle(
-                                  color: Colors.black54,
-                                  fontSize: 13,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
+                      ],
                     ),
-                ],
-              ),
+                  ),
+              ],
             ),
           );
         },
@@ -472,8 +456,10 @@ class _ProfileHeader extends StatelessWidget {
               onTap: onWorkspaceTap,
               borderRadius: BorderRadius.circular(20),
               child: Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 7,
+                ),
                 decoration: BoxDecoration(
                   color: accent.withValues(alpha: 0.10),
                   borderRadius: BorderRadius.circular(20),
@@ -501,8 +487,11 @@ class _ProfileHeader extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Icon(Icons.keyboard_arrow_down_rounded,
-                        size: 18, color: accent),
+                    Icon(
+                      Icons.keyboard_arrow_down_rounded,
+                      size: 18,
+                      color: accent,
+                    ),
                   ],
                 ),
               ),

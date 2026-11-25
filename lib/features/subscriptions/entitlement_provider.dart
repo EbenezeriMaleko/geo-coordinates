@@ -36,6 +36,15 @@ final workspaceAccessSnapshotProvider =
       final session = ref.watch(authSessionProvider);
       final workspace = ref.watch(workspaceProvider);
       final signedIn = session.isLoggedIn && session.isVerified;
+      if (signedIn &&
+          !canUseRecordWorkspace(
+            session.user?.role,
+            workspace.activeCompanyId,
+          )) {
+        throw Exception(
+          'Platform administrators must select a company workspace to view feature access.',
+        );
+      }
       if (signedIn && workspace.isLoading) {
         throw Exception('Workspace access is loading.');
       }
@@ -92,10 +101,25 @@ Map<String, bool> parseWorkspacePermissions(dynamic raw) => raw is Map
       }
     : {};
 
+WorkspaceCapabilities parseWorkspaceCapabilities(Map<String, dynamic> data) =>
+    WorkspaceCapabilities(
+      permissions: parseWorkspacePermissions(data['workspace_permissions']),
+      authoritative:
+          data.containsKey('workspace_permissions') &&
+          data['workspace_permissions'] is Map,
+    );
+
+final workspaceCapabilitiesProvider =
+    FutureProvider.autoDispose<WorkspaceCapabilities>((ref) async {
+      final data = await ref.watch(workspaceAccessSnapshotProvider.future);
+      return parseWorkspaceCapabilities(data);
+    });
+
 final workspacePermissionsProvider =
     FutureProvider.autoDispose<Map<String, bool>>((ref) async {
-      final data = await ref.watch(workspaceAccessSnapshotProvider.future);
-      return parseWorkspacePermissions(data['workspace_permissions']);
+      return (await ref.watch(
+        workspaceCapabilitiesProvider.future,
+      )).permissions;
     });
 
 Future<bool> checkFeatureAccess(

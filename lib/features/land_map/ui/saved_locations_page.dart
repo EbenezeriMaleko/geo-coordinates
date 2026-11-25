@@ -5,6 +5,9 @@ import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
+import '../../../core/widgets/app_layout.dart';
+import '../../../core/widgets/app_feedback.dart';
+import '../../../core/theme/app_tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -454,7 +457,7 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
       ),
       child: Builder(
         builder: (context) => Scaffold(
-          backgroundColor: const Color(0xFFF7F7F8),
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: Column(
             children: [
               if (widget.showEmbeddedToolbar && _selectionMode)
@@ -2957,36 +2960,9 @@ class _CloudRecordsLoadingBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final primary = theme.colorScheme.primary;
-
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: primary.withValues(alpha: 0.06),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: primary.withValues(alpha: 0.1)),
-      ),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 16,
-            height: 16,
-            child: CircularProgressIndicator(strokeWidth: 2, color: primary),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              context.l10n.t('Updating cloud records...'),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: Colors.black87,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
+    return SavedInfoBanner(
+      text: context.l10n.t('Updating cloud records...'),
+      accent: Theme.of(context).colorScheme.primary,
     );
   }
 }
@@ -2998,38 +2974,10 @@ class _CloudRecordsLoadMoreFooter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final primary = theme.colorScheme.primary;
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 8, 0, 10),
-      child: Center(
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (isLoading) ...[
-              SizedBox(
-                width: 16,
-                height: 16,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: primary,
-                ),
-              ),
-              const SizedBox(width: 10),
-            ],
-            Text(
-              context.l10n.t('Loading more records...'),
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Colors.black54,
-              ),
-            ),
-          ],
-        ),
-      ),
+    return SavedLoadMoreFooter(
+      isLoading: isLoading,
+      text: context.l10n.t('Loading more records...'),
+      accent: Theme.of(context).colorScheme.primary,
     );
   }
 }
@@ -3114,7 +3062,7 @@ class _SavedLocationCard extends StatelessWidget {
     return InkWell(
       onTap: onTap,
       onLongPress: onLongPress,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(AppRadii.large),
       child: Container(
         padding: EdgeInsets.symmetric(
           horizontal: 12,
@@ -3123,12 +3071,12 @@ class _SavedLocationCard extends StatelessWidget {
         decoration: BoxDecoration(
           color: isSelected
               ? theme.colorScheme.primary.withValues(alpha: 0.08)
-              : Colors.white,
-          borderRadius: BorderRadius.circular(16),
+              : theme.colorScheme.surface,
+          borderRadius: BorderRadius.circular(AppRadii.large),
           border: Border.all(
             color: isSelected
                 ? theme.colorScheme.primary
-                : const Color(0xFFE8ECF0),
+                : theme.colorScheme.outline,
           ),
         ),
         child: Column(
@@ -3138,47 +3086,16 @@ class _SavedLocationCard extends StatelessWidget {
             if (waitingForSpace)
               Padding(
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.tertiaryContainer.withValues(
-                      alpha: 0.4,
+                child: AppFeedbackBanner(
+                  type: AppFeedbackType.warning,
+                  title: 'Waiting for space',
+                  message:
+                      'Saved on this device. Cloud sync will retry when space is available.',
+                  actionLabel: 'View plan access',
+                  onAction: () => Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (_) => const PlansAccessPage(),
                     ),
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.cloud_queue_outlined, size: 18),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Waiting for space',
-                              style: theme.textTheme.labelLarge,
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        'Saved on this device. Cloud sync will retry when space is available.',
-                        style: theme.textTheme.bodySmall,
-                      ),
-                      TextButton.icon(
-                        onPressed: () => Navigator.of(context).push(
-                          MaterialPageRoute<void>(
-                            builder: (_) => const PlansAccessPage(),
-                          ),
-                        ),
-                        icon: const Icon(
-                          Icons.manage_accounts_outlined,
-                          size: 16,
-                        ),
-                        label: const Text('View plan access'),
-                      ),
-                    ],
                   ),
                 ),
               ),
@@ -3228,9 +3145,13 @@ class _SavedLocationCard extends StatelessWidget {
     return Row(
       children: [
         if (selectionMode) ...[
-          Icon(
-            isSelected ? Icons.check_circle : Icons.circle_outlined,
-            color: isSelected ? theme.colorScheme.primary : Colors.black45,
+          HugeIcon(
+            icon: isSelected
+                ? HugeIcons.strokeRoundedCheckmarkCircle02
+                : HugeIcons.strokeRoundedCircle,
+            color: isSelected
+                ? theme.colorScheme.primary
+                : theme.colorScheme.onSurfaceVariant,
           ),
           SizedBox(width: compactMode ? 8 : 10),
         ],
@@ -3239,7 +3160,7 @@ class _SavedLocationCard extends StatelessWidget {
           height: 38,
           decoration: BoxDecoration(
             color: theme.colorScheme.primary.withValues(alpha: 0.1),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadii.large),
           ),
           alignment: Alignment.center,
           child: HugeIcon(
@@ -3268,7 +3189,7 @@ class _SavedLocationCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: Colors.black54,
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
               SizedBox(height: compactMode ? 0 : 2),
@@ -3277,7 +3198,7 @@ class _SavedLocationCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: Colors.black54,
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -3310,9 +3231,13 @@ class _SavedLocationCard extends StatelessWidget {
     return Row(
       children: [
         if (selectionMode) ...[
-          Icon(
-            isSelected ? Icons.check_circle : Icons.circle_outlined,
-            color: isSelected ? theme.colorScheme.primary : Colors.black45,
+          HugeIcon(
+            icon: isSelected
+                ? HugeIcons.strokeRoundedCheckmarkCircle02
+                : HugeIcons.strokeRoundedCircle,
+            color: isSelected
+                ? theme.colorScheme.primary
+                : theme.colorScheme.onSurfaceVariant,
           ),
           SizedBox(width: compactMode ? 8 : 10),
         ],
@@ -3336,7 +3261,7 @@ class _SavedLocationCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: Colors.black54,
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -3347,7 +3272,9 @@ class _SavedLocationCard extends StatelessWidget {
           child: Text(
             dateText,
             textAlign: TextAlign.right,
-            style: theme.textTheme.bodySmall?.copyWith(color: Colors.black54),
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
         if (isCloudSynced)
@@ -3385,9 +3312,13 @@ class _SavedLocationCard extends StatelessWidget {
         Row(
           children: [
             if (selectionMode) ...[
-              Icon(
-                isSelected ? Icons.check_circle : Icons.circle_outlined,
-                color: isSelected ? theme.colorScheme.primary : Colors.black45,
+              HugeIcon(
+                icon: isSelected
+                    ? HugeIcons.strokeRoundedCheckmarkCircle02
+                    : HugeIcons.strokeRoundedCircle,
+                color: isSelected
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.onSurfaceVariant,
               ),
               const SizedBox(width: 8),
             ],
@@ -3420,7 +3351,9 @@ class _SavedLocationCard extends StatelessWidget {
         SizedBox(height: compactMode ? 4 : 6),
         Text(
           '${l10n.t(_kindLabel)} · ${_measurementLabel(l10n)}',
-          style: theme.textTheme.bodySmall?.copyWith(color: Colors.black54),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
         if (group != 'General') ...[
           const SizedBox(height: 2),
@@ -3435,12 +3368,16 @@ class _SavedLocationCard extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           '${l10n.t('Created')}: $dateText',
-          style: theme.textTheme.bodySmall?.copyWith(color: Colors.black54),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
         const SizedBox(height: 2),
         Text(
           '${l10n.t('Updated')}: ${hasUpdated ? updatedText : '—'}',
-          style: theme.textTheme.bodySmall?.copyWith(color: Colors.black54),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
       ],
     );
@@ -3465,7 +3402,7 @@ class _SavedLocationCard extends StatelessWidget {
                 theme.colorScheme.primary.withValues(alpha: 0.08),
               ],
             ),
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppRadii.large),
           ),
           child: Stack(
             children: [
@@ -3485,8 +3422,8 @@ class _SavedLocationCard extends StatelessWidget {
                     vertical: 3,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.85),
-                    borderRadius: BorderRadius.circular(16),
+                    color: theme.colorScheme.surface.withValues(alpha: 0.9),
+                    borderRadius: BorderRadius.circular(AppRadii.large),
                   ),
                   child: Text(
                     '${l10n.t(_kindLabel)} · ${_measurementLabel(l10n)}',
@@ -3503,9 +3440,13 @@ class _SavedLocationCard extends StatelessWidget {
         Row(
           children: [
             if (selectionMode) ...[
-              Icon(
-                isSelected ? Icons.check_circle : Icons.circle_outlined,
-                color: isSelected ? theme.colorScheme.primary : Colors.black45,
+              HugeIcon(
+                icon: isSelected
+                    ? HugeIcons.strokeRoundedCheckmarkCircle02
+                    : HugeIcons.strokeRoundedCircle,
+                color: isSelected
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.onSurfaceVariant,
               ),
               const SizedBox(width: 8),
             ],
@@ -3540,7 +3481,9 @@ class _SavedLocationCard extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           group == 'General' ? dateText : '$group · $dateText',
-          style: theme.textTheme.bodySmall?.copyWith(color: Colors.black54),
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
         ),
       ],
     );
@@ -3847,31 +3790,10 @@ class _EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(
-            Icons.bookmark_border,
-            size: 56,
-            color: Colors.black.withValues(alpha: 0.25),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            context.l10n.t(title),
-            style: theme.textTheme.titleMedium?.copyWith(
-              color: Colors.black54,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            context.l10n.t(subtitle),
-            style: theme.textTheme.bodySmall?.copyWith(color: Colors.black45),
-          ),
-        ],
-      ),
+    return AppEmptyState(
+      icon: HugeIcons.strokeRoundedBookmark01,
+      title: context.l10n.t(title),
+      message: context.l10n.t(subtitle),
     );
   }
 }
@@ -3884,34 +3806,10 @@ class _ActiveTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: const Color(0xFF0B8A8D).withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text(
-            label,
-            style: const TextStyle(
-              fontSize: 12,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF0B8A8D),
-            ),
-          ),
-          const SizedBox(width: 6),
-          GestureDetector(
-            onTap: onClear,
-            child: const HugeIcon(
-              icon: HugeIcons.strokeRoundedCancel01,
-              size: 14,
-              color: Color(0xFF0B8A8D),
-            ),
-          ),
-        ],
-      ),
+    return SavedActiveTag(
+      label: label,
+      accent: Theme.of(context).colorScheme.primary,
+      onClear: onClear,
     );
   }
 }

@@ -6,6 +6,7 @@ import 'package:taref_gps/features/auth/providers/auth_provider.dart';
 import 'package:taref_gps/features/workspaces/organization_page.dart';
 import 'package:taref_gps/features/workspaces/workspace_provider.dart';
 import 'package:taref_gps/features/subscriptions/entitlement_provider.dart';
+import 'package:taref_gps/features/widget/plan_access_lock.dart';
 
 class _Session extends AuthSessionNotifier {
   @override
@@ -100,6 +101,37 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('manager sees plan lock when project writes are unavailable', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          workspaceProvider.overrideWith(_Company.new),
+          authSessionProvider.overrideWith(_Session.new),
+          workspacePermissionsProvider.overrideWith(
+            (ref) async => {'organization.manage': true},
+          ),
+          organizationPageProvider.overrideWith(
+            (ref, query) async => {
+              'can_manage': true,
+              'can_write': false,
+              'items': {'data': [], 'last_page': 1},
+            },
+          ),
+        ],
+        child: const MaterialApp(home: OrganizationPage()),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('New project'), findsOneWidget);
+    expect(find.byType(PlanAccessLock), findsOneWidget);
+    expect(
+      tester.widget<PlanAccessLock>(find.byType(PlanAccessLock)).locked,
+      isTrue,
+    );
+  });
   testWidgets('company projects fit narrow screens with enlarged text', (
     tester,
   ) async {
@@ -142,6 +174,6 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Northern district boundary survey'), findsOneWidget);
     expect(tester.takeException(), isNull);
-    expect(find.text('Page 1 of 1'), findsOneWidget);
+    expect(find.text('Page 1 of 1'), findsNothing);
   });
 }

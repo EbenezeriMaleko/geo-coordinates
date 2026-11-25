@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
+import '../../core/theme/app_tokens.dart';
+import '../../core/widgets/app_layout.dart';
+
 /// A titled card that groups several [ProfileTile]s with thin dividers.
 class ProfileSection extends StatelessWidget {
   final String? title;
@@ -12,16 +15,17 @@ class ProfileSection extends StatelessWidget {
   Widget build(BuildContext context) {
     if (children.isEmpty) return const SizedBox.shrink();
 
+    final theme = Theme.of(context);
     final rows = <Widget>[];
     for (var i = 0; i < children.length; i++) {
       rows.add(children[i]);
       if (i != children.length - 1) {
         rows.add(
-          const Divider(
+          Divider(
             height: 1,
             thickness: 1,
             indent: 64,
-            color: Color(0xFFEEF1F4),
+            color: theme.colorScheme.outline,
           ),
         );
       }
@@ -31,30 +35,15 @@ class ProfileSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         if (title != null)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(24, 22, 24, 8),
-            child: Text(
-              title!.toUpperCase(),
-              style: const TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 0.6,
-                color: Colors.black45,
-              ),
-            ),
-          )
+          AppSectionHeader(title: title!)
         else
           const SizedBox(height: 16),
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Container(
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE8ECF0)),
-            ),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+          child: AppSurface(
+            padding: EdgeInsets.zero,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppRadii.large),
               child: Column(children: rows),
             ),
           ),
@@ -95,7 +84,7 @@ class ProfileSwitchTile extends StatelessWidget {
               height: 38,
               decoration: BoxDecoration(
                 color: accent.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(11),
+                borderRadius: BorderRadius.circular(AppRadii.large),
               ),
               alignment: Alignment.center,
               child: HugeIcon(icon: icon, color: accent, size: 20),
@@ -105,22 +94,13 @@ class ProfileSwitchTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.black87,
-                    ),
-                  ),
+                  Text(title, style: Theme.of(context).textTheme.titleSmall),
                   if (subtitle != null) ...[
                     const SizedBox(height: 2),
                     Text(
                       subtitle!,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Colors.black54,
-                        height: 1.3,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -130,7 +110,7 @@ class ProfileSwitchTile extends StatelessWidget {
             Switch.adaptive(
               value: value,
               onChanged: onChanged,
-              activeColor: accent,
+              activeThumbColor: accent,
             ),
           ],
         ),
@@ -171,7 +151,7 @@ class ProfileTile extends StatelessWidget {
               height: 38,
               decoration: BoxDecoration(
                 color: accent.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(11),
+                borderRadius: BorderRadius.circular(AppRadii.large),
               ),
               alignment: Alignment.center,
               child: HugeIcon(icon: icon, color: accent, size: 20),
@@ -181,32 +161,26 @@ class ProfileTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 14.5,
-                      fontWeight: FontWeight.w600,
-                      color: Colors.black87,
-                    ),
-                  ),
+                  Text(title, style: Theme.of(context).textTheme.titleSmall),
                   if (subtitle != null) ...[
                     const SizedBox(height: 2),
                     Text(
                       subtitle!,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Colors.black54,
-                        height: 1.3,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
                 ],
               ),
             ),
-            const Icon(Icons.chevron_right_rounded,
-                size: 22, color: Colors.black26),
+            HugeIcon(
+              icon: HugeIcons.strokeRoundedArrowRight01,
+              size: 18,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ],
         ),
       ),

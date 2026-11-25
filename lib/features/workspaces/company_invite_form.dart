@@ -144,10 +144,17 @@ final companyInviteRolesProvider = FutureProvider.autoDispose
     .family<List<String>, int>((ref, company) async {
       final session = ref.watch(authSessionProvider);
       final workspace = ref.watch(workspaceProvider);
+      final capabilities = await ref.watch(
+        workspaceCapabilitiesProvider.future,
+      );
       if (!session.isVerified ||
           !session.isLoggedIn ||
           workspace.activeCompanyId != company ||
-          !canViewCompanyDirectory(workspace, session.user?.role)) {
+          !canViewCompanyDirectory(
+            workspace,
+            session.user?.role,
+            capabilities,
+          )) {
         throw Exception('Company access changed.');
       }
       return ref
@@ -159,10 +166,17 @@ final companyInviteSearchProvider = FutureProvider.autoDispose
     .family<List<Map<String, dynamic>>, InviteSearchQuery>((ref, query) async {
       final session = ref.watch(authSessionProvider);
       final workspace = ref.watch(workspaceProvider);
+      final capabilities = await ref.watch(
+        workspaceCapabilitiesProvider.future,
+      );
       if (!session.isVerified ||
           !session.isLoggedIn ||
           workspace.activeCompanyId != query.company ||
-          !canViewCompanyDirectory(workspace, session.user?.role)) {
+          !canViewCompanyDirectory(
+            workspace,
+            session.user?.role,
+            capabilities,
+          )) {
         throw Exception('Company access changed.');
       }
       if (query.search.length < 2) return [];
@@ -196,10 +210,11 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
     if (user == null && !validInvitationEmail(email)) return;
     final session = ref.read(authSessionProvider);
     final workspace = ref.read(workspaceProvider);
+    final capabilities = ref.read(workspaceCapabilitiesProvider).asData?.value;
     if (!session.isLoggedIn ||
         !session.isVerified ||
         workspace.activeCompanyId != widget.company ||
-        !canViewCompanyDirectory(workspace, session.user?.role) ||
+        !canViewCompanyDirectory(workspace, session.user?.role, capabilities) ||
         ref
                 .read(entitlementProvider)
                 .asData
@@ -464,12 +479,13 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
   Widget build(BuildContext context) {
     final workspace = ref.watch(workspaceProvider);
     final session = ref.watch(authSessionProvider);
+    final capabilities = ref.watch(workspaceCapabilitiesProvider).asData?.value;
     final baseTheme = Theme.of(context);
     final available =
         session.isLoggedIn &&
         session.isVerified &&
         workspace.activeCompanyId == widget.company &&
-        canViewCompanyDirectory(workspace, session.user?.role);
+        canViewCompanyDirectory(workspace, session.user?.role, capabilities);
     final access = ref.watch(entitlementProvider);
     final allowed =
         available &&
