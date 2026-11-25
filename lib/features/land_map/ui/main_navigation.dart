@@ -610,7 +610,7 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
     final bottomInset =
         _bottomNavHeight + 12 + MediaQuery.of(context).padding.bottom;
     final pages = [
-      LandMapPage(bottomInset: bottomInset),
+      LandMapPage(bottomInset: bottomInset, isActive: _currentIndex == 0),
       MyLocationPage(
         isTabActive: visibleIndex == 1,
         onRefresh: _refreshMyLocation,

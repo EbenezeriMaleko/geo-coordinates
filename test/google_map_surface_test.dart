@@ -8,6 +8,51 @@ import 'package:taref_gps/features/land_map/ui/map_camera_controller.dart';
 import 'package:taref_gps/features/land_map/ui/google_map_surface.dart';
 
 void main() {
+  test('unchanged survey geometry reuses native objects and stable IDs', () {
+    final cache = GoogleMapGeometryCache();
+    const a = geo.LatLng(-6.8, 39.2),
+        b = geo.LatLng(-6.9, 39.3),
+        c = geo.LatLng(-7, 39.4);
+    final original = cache.polylines([
+      map.Polyline(points: [a, b], color: Colors.blue),
+      map.Polyline(points: [b, c], color: Colors.red),
+    ]);
+    final same = cache.polylines([
+      map.Polyline(points: [a, b], color: Colors.blue),
+      map.Polyline(points: [b, c], color: Colors.red),
+    ]);
+    expect(identical(original, same), isTrue);
+    final changed = cache.polylines([
+      map.Polyline(points: [a, b], color: Colors.blue),
+      map.Polyline(points: [a, c], color: Colors.red),
+    ]);
+    expect(identical(original.first, changed.first), isTrue);
+    expect(changed.last.polylineId.value, 'line_1');
+    expect(changed.last.points.first.latitude, a.latitude);
+    expect(cache.polylines([]), isEmpty);
+  });
+
+  test('polygon cache invalidates changes in boundaries and styles', () {
+    final cache = GoogleMapGeometryCache();
+    const points = [geo.LatLng(0, 0), geo.LatLng(0, 1), geo.LatLng(1, 0)];
+    final first = cache.polygons([
+      map.Polygon(points: points, color: Colors.blue),
+    ]);
+    expect(
+      identical(
+        first,
+        cache.polygons([map.Polygon(points: points, color: Colors.blue)]),
+      ),
+      isTrue,
+    );
+    final changed = cache.polygons([
+      map.Polygon(points: points, color: Colors.red),
+    ]);
+    expect(changed.single.fillColor, Colors.red);
+    expect(identical(first, changed), isFalse);
+    expect(cache.polygons([]), isEmpty);
+  });
+
   test('converts map rotation to a normalized Google camera bearing', () {
     expect(googleBearingForRotation(0), 0);
     expect(googleBearingForRotation(-90), 90);

@@ -231,8 +231,9 @@ class _MapLocationRequiredDialogState extends State<_MapLocationRequiredDialog>
 
 class LandMapPage extends ConsumerStatefulWidget {
   final double bottomInset;
+  final bool isActive;
 
-  const LandMapPage({super.key, this.bottomInset = 0});
+  const LandMapPage({super.key, this.bottomInset = 0, this.isActive = true});
 
   @override
   ConsumerState<LandMapPage> createState() => _LandMapPageState();
@@ -262,6 +263,105 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   Timer? _providerSwitchTimer;
   int _providerSwitchGeneration = 0;
   final GoogleMarkerIcons _googleMarkerIcons = GoogleMarkerIcons();
+  final GoogleMapGeometryCache _googleGeometry = GoogleMapGeometryCache();
+  final ValueNotifier<int> _googleVisualRevision = ValueNotifier(0);
+  final Stopwatch _visualClock = Stopwatch()..start();
+  Duration? _lastGoogleVisualFrame;
+  Timer? _measurementLayoutTimer;
+  double _measurementZoom = _defaultMapZoom;
+  double _pendingMeasurementRotation = 0;
+  List<LatLng> _cachedMeasurementPoints = const [];
+  Object? _cachedMeasurementStyle;
+  List<Marker> _cachedMeasurements = const [];
+  bool _appInForeground = true;
+  bool _routeVisible = true;
+  bool get _canRenderMap =>
+      widget.isActive && _appInForeground && _routeVisible;
+
+  void _notifyGoogleVisuals({bool force = false}) {
+    if (!mounted || !_useGoogleMap || !_canRenderMap) return;
+    final elapsed = _visualClock.elapsed;
+    if (!force &&
+        _lastGoogleVisualFrame != null &&
+        elapsed - _lastGoogleVisualFrame! < const Duration(milliseconds: 33)) {
+      return;
+    }
+    _lastGoogleVisualFrame = elapsed;
+    _googleVisualRevision.value++;
+  }
+
+  void _scheduleMeasurementLayout() {
+    _measurementLayoutTimer?.cancel();
+    if (!_canRenderMap ||
+        !_showFieldLayer ||
+        ref.read(landMapProvider).points.length < 3) {
+      return;
+    }
+    if ((_measurementZoom - _currentZoom).abs() < .05 &&
+        _shortestHeadingDelta(
+              _measurementRotation,
+              _pendingMeasurementRotation,
+            ).abs() <
+            2) {
+      return;
+    }
+    _measurementLayoutTimer = Timer(const Duration(milliseconds: 120), () {
+      if (!mounted || !_canRenderMap) return;
+      setState(() {
+        _measurementZoom = _currentZoom;
+        _measurementRotation = _pendingMeasurementRotation;
+      });
+    });
+  }
+
+  void _startNavigationCompass() {
+    if (!_canRenderMap || _navigationCompassSubscription != null) return;
+    _navigationCompassSubscription = FlutterCompass.events?.listen((event) {
+      if (!mounted || !_canRenderMap || event.heading == null) return;
+      _animateHeadingTo(_correctedHeading(event.heading!), navigation: true);
+    });
+  }
+
+  void _syncMapVisibility() {
+    if (!_canRenderMap) {
+      _cameraController.cancelPendingMoves();
+      _googleMarkerIcons.beginFrame();
+      _googleMarkerIcons.endFrame();
+      _measurementLayoutTimer?.cancel();
+      _positionAnimationController.stop();
+      _headingAnimationController.stop();
+      unawaited(_stopAutoFieldCapture());
+      _orientationCompassSubscription?.cancel();
+      _orientationCompassSubscription = null;
+      _navigationCompassSubscription?.cancel();
+      _navigationCompassSubscription = null;
+      return;
+    }
+    if (_navigationCameraActive) {
+      _startNavigationCompass();
+    } else if (_orientationLocked) {
+      _startOrientationCompass();
+    }
+    unawaited(_syncLocationAvailability());
+    _scheduleMeasurementLayout();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final visible = ModalRoute.of(context)?.isCurrent ?? true;
+    if (visible != _routeVisible) {
+      _routeVisible = visible;
+      _syncMapVisibility();
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant LandMapPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive != oldWidget.isActive) _syncMapVisibility();
+  }
+
   LatLng? _providerCenter;
   double? _providerZoom;
   double _providerRotation = 0;
@@ -291,6 +391,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   double _measurementRotation = 0;
   String? _locationError;
   List<_PlacedMarker> _savedMarkers = const [];
+  Future<void> _passiveStreamStopped = Future<void>.value();
   StreamSubscription<Position>? _fieldTrackingSubscription;
   StreamSubscription<ServiceStatus>? _serviceStatusSubscription;
   StreamSubscription<Position>? _navigationTrackingSubscription;
@@ -373,6 +474,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   }
 
   void _startOrientationCompass() {
+    if (!_canRenderMap) return;
     _orientationCompassSubscription?.cancel();
     _lastHeadingTargetAt = null;
     _orientationCompassSubscription = FlutterCompass.events?.listen((event) {
@@ -401,7 +503,12 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   }
 
   void _applyOrientationRotation() {
-    if (!mounted || !_orientationLocked || _navigationCameraActive) return;
+    if (!mounted ||
+        !_canRenderMap ||
+        !_orientationLocked ||
+        _navigationCameraActive) {
+      return;
+    }
     _cameraController.rotate(-_orientationHeading);
   }
 
@@ -546,15 +653,14 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
-    if (state == AppLifecycleState.resumed) {
-      Future.microtask(_syncLocationAvailability);
-    }
+    _appInForeground = state == AppLifecycleState.resumed;
+    _syncMapVisibility();
   }
 
   Future<void> _syncLocationAvailability() async {
     // Serialize concurrent calls (e.g. initState + lifecycle resume arriving
     // together) so only one can reach _initLocationAndCenter at a time.
-    if (!mounted || _isLocating || _isSyncingLocation) return;
+    if (!mounted || !_canRenderMap || _isLocating || _isSyncingLocation) return;
     _isSyncingLocation = true;
     try {
       final enabled = await Geolocator.isLocationServiceEnabled();
@@ -1282,6 +1388,19 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
     if (points.length < 3) {
       return _buildSegmentDistanceMarkers(points, unit: unit, color: color);
     }
+    final style = (
+      unit,
+      color,
+      _measurementZoom,
+      _measurementRotation,
+      MediaQuery.textScalerOf(context),
+      Directionality.of(context),
+      Localizations.localeOf(context),
+    );
+    if (_cachedMeasurementStyle == style &&
+        listEquals(points, _cachedMeasurementPoints)) {
+      return _cachedMeasurements;
+    }
     final area = _calculateAreaSqm(points);
     if (area <= 0) {
       return _buildSegmentDistanceMarkers(
@@ -1322,7 +1441,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
     final edgeSizes = edgeTexts.map(labelSize).toList();
     final layout = layoutPolygonLabels(
       points: points,
-      zoom: _currentZoom,
+      zoom: _measurementZoom,
       rotation: _measurementRotation,
       areaSize: areaSize,
       edgeSizes: edgeSizes,
@@ -1334,11 +1453,15 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
       rotate: true,
       child: _SegmentDistancePill(text: text, color: color, centered: true),
     );
-    return [
+    final result = <Marker>[
       for (final edge in layout.edges)
         label(edge.point, edgeTexts[edge.edge], edgeSizes[edge.edge]),
       if (layout.area != null) label(layout.area!, areaText, areaSize),
     ];
+    _cachedMeasurementStyle = style;
+    _cachedMeasurementPoints = List.of(points);
+    _cachedMeasurements = result;
+    return result;
   }
 
   Future<void> _toggleFullscreen() async {
@@ -1566,6 +1689,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   }
 
   void _startGoogleMapInteraction() {
+    _cameraController.cancelPendingMoves();
     _interactionCooldownTimer?.cancel();
     _navigationCameraThrottle.cancel();
     if (!_userIsInteracting || _followCurrentLocation) {
@@ -1596,6 +1720,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
 
   Set<google.Marker> _buildGoogleMarkers(List<Marker> markers) {
     final result = <google.Marker>{};
+    _googleMarkerIcons.beginFrame();
     for (var i = 0; i < markers.length; i++) {
       final marker = markers[i];
       final child = marker.child;
@@ -1603,6 +1728,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
       var color = const Color(0xFF001F3F);
       var text = '';
       var rotation = 0.0;
+      var displayPoint = marker.point;
       VoidCallback? onTap;
       if (child is _PointMarker) {
         color = child.color;
@@ -1620,7 +1746,14 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
       } else if (child is _NavigationArrowMarker) {
         color = Colors.teal.shade700;
         kind = GoogleMarkerIconKind.arrow;
-        rotation = child.bearing;
+        displayPoint = _navigationDisplayPosition ?? marker.point;
+        final target = ref.read(landMapProvider).navigationTarget;
+        rotation = target == null
+            ? child.bearing
+            : _bearingDegrees(
+                displayPoint,
+                _nextRouteGuidancePoint(displayPoint, target.point),
+              );
       } else if (child is _NavigationDestinationMarker) {
         color = Colors.teal.shade700;
         text = 'F';
@@ -1630,6 +1763,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
       } else if (child is _CurrentMarker) {
         color = Colors.blue.shade700;
         text = '•';
+        displayPoint = _liveDisplayPosition ?? marker.point;
       } else if (child is GestureDetector && child.child is _SavedMarkerPin) {
         color = Colors.deepOrange;
         final label = (child.child! as _SavedMarkerPin).label.trim();
@@ -1639,7 +1773,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
       result.add(
         google.Marker(
           markerId: google.MarkerId('overlay_$i'),
-          position: toGoogleLatLng(marker.point),
+          position: toGoogleLatLng(displayPoint),
           anchor:
               kind == GoogleMarkerIconKind.label &&
                   !(child is _SegmentDistancePill && child.centered)
@@ -1649,9 +1783,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
             kind: kind,
             text: text,
             color: color,
-            onReady: () {
-              if (mounted && _useGoogleMap) setState(() {});
-            },
+            onReady: () => _notifyGoogleVisuals(force: true),
           ),
           flat: kind == GoogleMarkerIconKind.arrow,
           rotation: rotation,
@@ -1660,6 +1792,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
         ),
       );
     }
+    _googleMarkerIcons.endFrame();
     return result;
   }
 
@@ -1723,7 +1856,10 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   }
 
   void _followCurrentLocationIfNeeded(LatLng? current) {
-    if (!_followCurrentLocation || _userIsInteracting || current == null) {
+    if (!_canRenderMap ||
+        !_followCurrentLocation ||
+        _userIsInteracting ||
+        current == null) {
       return;
     }
 
@@ -1865,9 +2001,15 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
     return sum.abs() / 2.0;
   }
 
-  Future<void> _stopAutoFieldCapture() async {
-    await _fieldTrackingSubscription?.cancel();
+  Future<void> _stopAutoFieldCapture() {
+    final subscription = _fieldTrackingSubscription;
     _fieldTrackingSubscription = null;
+    if (subscription != null) {
+      _passiveStreamStopped = _passiveStreamStopped.then(
+        (_) => subscription.cancel(),
+      );
+    }
+    return _passiveStreamStopped;
   }
 
   /// Starts a lightweight, foreground-only position stream that continuously
@@ -1877,9 +2019,10 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   ///
   /// This stream is paused while navigation tracking is active (navigation has
   /// its own stream) and resumes automatically when navigation ends.
-  void _startContinuousPositionStream() {
+  Future<void> _startContinuousPositionStream() async {
+    await _passiveStreamStopped;
     // Do not double-start.
-    if (_fieldTrackingSubscription != null) return;
+    if (!_canRenderMap || _fieldTrackingSubscription != null) return;
     if (_navigationTrackingSubscription != null || _navigationCameraActive) {
       return;
     }
@@ -2029,6 +2172,14 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   }
 
   void _animateDisplayPosition(LatLng target, {required bool navigation}) {
+    if (!_canRenderMap) {
+      if (navigation) {
+        _navigationDisplayPosition = target;
+      } else {
+        _liveDisplayPosition = target;
+      }
+      return;
+    }
     final current = navigation
         ? _navigationDisplayPosition
         : _liveDisplayPosition;
@@ -2044,6 +2195,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
       return;
     }
 
+    if (current == target) return;
     _positionAnimationController.stop();
     _positionAnimationStart = current;
     _positionAnimationEnd = target;
@@ -2056,6 +2208,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
 
   void _onPositionAnimationTick() {
     if (!mounted ||
+        !_canRenderMap ||
         _positionAnimationStart == null ||
         _positionAnimationEnd == null) {
       return;
@@ -2065,13 +2218,20 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
       _positionAnimationEnd!,
       _positionAnimationController.value,
     );
-    setState(() {
+    void update() {
       if (_positionAnimationIsNavigation) {
         _navigationDisplayPosition = point;
       } else {
         _liveDisplayPosition = point;
       }
-    });
+    }
+
+    if (_useGoogleMap) {
+      update();
+      _notifyGoogleVisuals(force: _positionAnimationController.value >= 1);
+    } else {
+      setState(update);
+    }
 
     if (_positionAnimationIsNavigation) {
       _moveNavigationCameraTo(point);
@@ -2098,6 +2258,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   }
 
   void _animateHeadingTo(double target, {required bool navigation}) {
+    if (!_canRenderMap) return;
     final now = DateTime.now();
     if (_lastHeadingTargetAt != null &&
         now.difference(_lastHeadingTargetAt!) <
@@ -2117,7 +2278,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   }
 
   void _onHeadingAnimationTick() {
-    if (!mounted) return;
+    if (!mounted || !_canRenderMap) return;
     final progress = Curves.easeOut.transform(
       _headingAnimationController.value,
     );
@@ -2169,8 +2330,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
     // Cancel the continuous stream FIRST — synchronously, before any await —
     // so that no position emission from _fieldTrackingSubscription can race
     // with _updateNavigationCamera while _navigationCameraActive is still false.
-    await _fieldTrackingSubscription?.cancel();
-    _fieldTrackingSubscription = null;
+    await _stopAutoFieldCapture();
 
     // Suspend orientation compass during navigation — navigation controls map
     // rotation via its own compass stream.
@@ -2227,12 +2387,8 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
     });
     _lastHeadingTargetAt = null;
 
-    // Start compass for map rotation
-    _navigationCompassSubscription?.cancel();
-    _navigationCompassSubscription = FlutterCompass.events?.listen((event) {
-      if (!mounted || event.heading == null) return;
-      _animateHeadingTo(_correctedHeading(event.heading!), navigation: true);
-    });
+    // Compass is only needed while the map is visible.
+    _startNavigationCompass();
 
     // Use a plain foreground stream — no ForegroundNotificationConfig.
     // The app is always visible during navigation so Android will not kill
@@ -2937,10 +3093,6 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
         ),
     ];
 
-    final googleMarkers = _useGoogleMap
-        ? _buildGoogleMarkers(markers)
-        : <google.Marker>{};
-
     return Theme(
       data: baseTheme.copyWith(
         colorScheme: baseTheme.colorScheme.copyWith(primary: accent),
@@ -3019,7 +3171,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                   }
                   if (event is MapEventMoveEnd ||
                       event is MapEventFlingAnimationEnd) {
-                    if (mounted && _showFieldLayer) setState(() {});
+                    _scheduleMeasurementLayout();
                     if (isUserEvent) {
                       _interactionCooldownTimer?.cancel();
                       _interactionCooldownTimer = Timer(

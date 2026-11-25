@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as google;
 import 'package:latlong2/latlong.dart' as geo;
 
-/// Native map surface for the future Google Maps provider.
+/// Native map surface for the Google Maps provider.
 ///
 /// Survey overlays must be rendered by this map, not by a separately moving
 /// transparent map layered over it.

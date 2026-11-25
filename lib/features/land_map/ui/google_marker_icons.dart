@@ -1,5 +1,7 @@
 import 'dart:async';
 import 'dart:ui' as ui;
+import 'dart:async';
+import 'dart:collection';
 
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as google;
@@ -8,6 +10,13 @@ import 'bounded_async_work_queue.dart';
 import 'lru_cache.dart';
 
 enum GoogleMarkerIconKind { point, label, arrow }
+
+typedef GoogleMarkerIconRenderer =
+    Future<google.BitmapDescriptor> Function(
+      GoogleMarkerIconKind kind,
+      String text,
+      Color color,
+    );
 
 /// Renders marker artwork in logical pixels and caches it for the map session.
 class GoogleMarkerIcons {
@@ -29,6 +38,7 @@ class GoogleMarkerIcons {
     required Color color,
     required VoidCallback onReady,
   }) {
+    if (_disposed) return google.BitmapDescriptor.defaultMarker;
     final key = '${kind.name}:${color.toARGB32()}:$text';
     final cached = _cache.get(key);
     if (cached != null) return cached;
@@ -130,18 +140,22 @@ class GoogleMarkerIcons {
     }
     label.dispose();
     final picture = recorder.endRecording();
-    final image = await picture.toImage(
-      (width * scale).round(),
-      (height * scale).round(),
-    );
-    final data = await image.toByteData(format: ui.ImageByteFormat.png);
-    image.dispose();
-    picture.dispose();
-    if (data == null) throw StateError('Could not render map marker');
-    return google.BitmapDescriptor.bytes(
-      data.buffer.asUint8List(),
-      width: width,
-      height: height,
-    );
+    ui.Image? image;
+    try {
+      image = await picture.toImage(
+        (width * scale).round(),
+        (height * scale).round(),
+      );
+      final data = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (data == null) throw StateError('Could not render map marker');
+      return google.BitmapDescriptor.bytes(
+        data.buffer.asUint8List(),
+        width: width,
+        height: height,
+      );
+    } finally {
+      image?.dispose();
+      picture.dispose();
+    }
   }
 }
