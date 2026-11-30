@@ -13,17 +13,13 @@ import 'subscription_provider.dart';
 
 const Color _personalAccent = Color(0xFF001F3F);
 const Color _companyAccent = Color(0xFF001F3F);
-const Color _pageBackground = Color(0xFFF7F7F8);
-const Color _cardBorder = Color(0xFFE8ECF0);
 const Color _green = Color(0xFF1B7F4B);
 const Color _greenSoft = Color(0xFFE6F5EC);
 
 // ── Formatting helpers ─────────────────────────────────────────────
 
-String _thousands(String digits) => digits.replaceAllMapped(
-  RegExp(r'\B(?=(\d{3})+(?!\d))'),
-  (_) => ',',
-);
+String _thousands(String digits) =>
+    digits.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
 
 String _money(dynamic currency, dynamic price) {
   final n = num.tryParse('$price');
@@ -144,7 +140,8 @@ List<_Feature> _parseSource(dynamic raw) {
                     item['key'])
                 ?.toString();
         if (label == null || label.isEmpty) continue;
-        final enabled = item['enabled'] ?? item['included'] ?? item['is_enabled'];
+        final enabled =
+            item['enabled'] ?? item['included'] ?? item['is_enabled'];
         final key = (item['key'] ?? label).toString();
         out.add(
           _Feature(
@@ -167,12 +164,7 @@ List<_Feature> _parseSource(dynamic raw) {
 List<_Feature> _featuresOf(Map plan) {
   final seen = <String>{};
   final result = <_Feature>[];
-  for (final source in const [
-    'features',
-    'entitlements',
-    'limits',
-    'quotas',
-  ]) {
+  for (final source in const ['features', 'entitlements', 'limits', 'quotas']) {
     for (final f in _parseSource(plan[source])) {
       if (seen.add(f.label.toLowerCase())) result.add(f);
     }
@@ -205,13 +197,13 @@ class _PlansCatalogPageState extends ConsumerState<PlansCatalogPage> {
     super.dispose();
   }
 
-    Future<bool> _confirmRequest(Map plan, String? currentName) async {
+  Future<bool> _confirmRequest(Map plan, String? currentName) async {
     final isCompany = ref.read(workspaceProvider).activeCompanyId != null;
     final result = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -276,23 +268,29 @@ class _PlansCatalogPageState extends ConsumerState<PlansCatalogPage> {
   Widget build(BuildContext context) {
     final overview = ref.watch(subscriptionOverviewProvider);
     final isCompany = ref.watch(workspaceProvider).activeCompanyId != null;
-    final accent = isCompany ? _companyAccent : _personalAccent;
     final baseTheme = Theme.of(context);
+    final accent = baseTheme.brightness == Brightness.dark
+        ? baseTheme.colorScheme.primary
+        : isCompany
+        ? _companyAccent
+        : _personalAccent;
 
     return Theme(
       data: baseTheme.copyWith(
         colorScheme: baseTheme.colorScheme.copyWith(primary: accent),
       ),
       child: Scaffold(
-        backgroundColor: _pageBackground,
+        backgroundColor: baseTheme.scaffoldBackgroundColor,
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: baseTheme.colorScheme.surface,
+          foregroundColor: baseTheme.colorScheme.onSurface,
+          centerTitle: true,
           surfaceTintColor: Colors.transparent,
           scrolledUnderElevation: 0,
           elevation: 0,
           leading: const AppBackButton(),
           title: const Text(
-            'Available plans',
+            'Plans & Features',
             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
         ),
@@ -304,9 +302,9 @@ class _PlansCatalogPageState extends ConsumerState<PlansCatalogPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const HugeIcon(
+                  HugeIcon(
                     icon: HugeIcons.strokeRoundedWifiOff01,
-                    color: Colors.black26,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     size: 40,
                   ),
                   const SizedBox(height: 12),
@@ -316,7 +314,8 @@ class _PlansCatalogPageState extends ConsumerState<PlansCatalogPage> {
                   ),
                   const SizedBox(height: 12),
                   FilledButton.tonal(
-                    onPressed: () => ref.invalidate(subscriptionOverviewProvider),
+                    onPressed: () =>
+                        ref.invalidate(subscriptionOverviewProvider),
                     child: const Text('Retry'),
                   ),
                 ],
@@ -328,10 +327,12 @@ class _PlansCatalogPageState extends ConsumerState<PlansCatalogPage> {
                 ? (data['plans'] as List).whereType<Map>().toList()
                 : <Map>[];
             if (plans.isEmpty) {
-              return const Center(
+              return Center(
                 child: Text(
                   'No plans are available yet.',
-                  style: TextStyle(color: Colors.black54),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               );
             }
@@ -380,14 +381,14 @@ class _PlansCatalogPageState extends ConsumerState<PlansCatalogPage> {
 
             return Column(
               children: [
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(24, 14, 24, 6),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 14, 24, 6),
                   child: Text(
                     'Swipe to compare plans. Requests are reviewed by an administrator.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 12.5,
-                      color: Colors.black54,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       height: 1.35,
                     ),
                   ),
@@ -429,7 +430,7 @@ class _PlansCatalogPageState extends ConsumerState<PlansCatalogPage> {
                             decoration: BoxDecoration(
                               color: i == selectedIndex
                                   ? accent
-                                  : Colors.black12,
+                                  : Theme.of(context).colorScheme.outline,
                               borderRadius: BorderRadius.circular(3),
                             ),
                           ),
@@ -437,9 +438,13 @@ class _PlansCatalogPageState extends ConsumerState<PlansCatalogPage> {
                     ),
                   ),
                 Container(
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    border: Border(top: BorderSide(color: _cardBorder)),
+                  decoration: BoxDecoration(
+                    color: Theme.of(context).colorScheme.surface,
+                    border: Border(
+                      top: BorderSide(
+                        color: Theme.of(context).colorScheme.outline,
+                      ),
+                    ),
                   ),
                   child: SafeArea(
                     top: false,
@@ -456,76 +461,127 @@ class _PlansCatalogPageState extends ConsumerState<PlansCatalogPage> {
                                   '${selectedPlan['name']}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
-                                    color: Colors.black87,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurface,
                                   ),
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  _interval(selectedPlan['billing_interval'])
-                                          .isEmpty
+                                  _interval(
+                                        selectedPlan['billing_interval'],
+                                      ).isEmpty
                                       ? _money(
                                           selectedPlan['currency'],
                                           selectedPlan['price'],
                                         )
                                       : '${_money(selectedPlan['currency'], selectedPlan['price'])} / ${_interval(selectedPlan['billing_interval'])}',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12.5,
-                                    color: Colors.black54,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
                                   ),
                                 ),
                               ],
                             ),
                           ),
                           const SizedBox(width: 12),
-                          Flexible(
-                            child: FilledButton.icon(
-                              onPressed: buttonEnabled
-                                ? () => _request(
-                                    selectedPlan,
-                                    currentPlan?['name']?.toString(),
-                                  )
-                                : null,
-                              style: FilledButton.styleFrom(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 18,
-                                  vertical: 13,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
+                          if (selectedIsCurrent)
+                            ConstrainedBox(
+                              constraints: BoxConstraints(
+                                maxWidth:
+                                    MediaQuery.sizeOf(context).width * 0.48,
                               ),
-                              icon: _busy
-                                  ? const SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(
-                                        strokeWidth: 2,
-                                        color: Colors.white,
-                                      ),
-                                    )
-                                  : HugeIcon(
-                                      icon: selectedIsCurrent
-                                          ? HugeIcons.strokeRoundedTick02
-                                          : HugeIcons.strokeRoundedSent,
-                                      color: buttonEnabled || _busy
-                                          ? Colors.white
-                                          : Colors.black38,
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 10,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: accent.withValues(alpha: 0.10),
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: accent.withValues(alpha: 0.35),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    HugeIcon(
+                                      icon: HugeIcons.strokeRoundedTick02,
+                                      color: accent,
                                       size: 18,
                                     ),
-                              label: Text(
-                                buttonLabel,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 13.5,
-                                  fontWeight: FontWeight.w600,
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        'Current plan',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: accent,
+                                          fontSize: 13.5,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            )
+                          else
+                            Flexible(
+                              child: FilledButton.icon(
+                                onPressed: buttonEnabled
+                                    ? () => _request(
+                                        selectedPlan,
+                                        currentPlan?['name']?.toString(),
+                                      )
+                                    : null,
+                                style: FilledButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 18,
+                                    vertical: 13,
+                                  ),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                icon: _busy
+                                    ? const SizedBox(
+                                        width: 16,
+                                        height: 16,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : HugeIcon(
+                                        icon: HugeIcons.strokeRoundedSent,
+                                        color: buttonEnabled
+                                            ? Theme.of(
+                                                context,
+                                              ).colorScheme.onPrimary
+                                            : Theme.of(
+                                                context,
+                                              ).colorScheme.onSurfaceVariant,
+                                        size: 18,
+                                      ),
+                                label: Text(
+                                  buttonLabel,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w600,
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
                         ],
                       ),
                     ),
@@ -556,15 +612,17 @@ class _PlanDetailCard extends StatelessWidget {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: isCurrent ? accent.withValues(alpha: 0.45) : _cardBorder,
+          color: isCurrent
+              ? accent.withValues(alpha: 0.45)
+              : Theme.of(context).colorScheme.outline,
           width: isCurrent ? 1.6 : 1,
         ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
+            color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.04),
             blurRadius: 16,
             offset: const Offset(0, 6),
           ),
@@ -597,10 +655,10 @@ class _PlanDetailCard extends StatelessWidget {
                   Expanded(
                     child: Text(
                       '${plan['name']}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        color: Colors.black87,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                   ),
@@ -640,9 +698,9 @@ class _PlanDetailCard extends StatelessWidget {
                     if (interval.isNotEmpty)
                       TextSpan(
                         text: '  / $interval',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 14,
-                          color: Colors.black54,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                   ],
@@ -652,32 +710,35 @@ class _PlanDetailCard extends StatelessWidget {
                 const SizedBox(height: 10),
                 Text(
                   description,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     height: 1.45,
-                    color: Colors.black54,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
               const SizedBox(height: 18),
-              const Divider(height: 1, color: Color(0xFFEEF1F4)),
+              const Divider(height: 1),
               const SizedBox(height: 16),
-              const Text(
+              Text(
                 "WHAT'S INCLUDED",
                 style: TextStyle(
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.6,
-                  color: Colors.black45,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 8),
               if (features.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Text(
                     "Feature details for this plan aren't available yet.",
-                    style: TextStyle(fontSize: 13, color: Colors.black54),
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 )
               else
@@ -707,7 +768,11 @@ class _FeatureRow extends StatelessWidget {
             width: 24,
             height: 24,
             decoration: BoxDecoration(
-              color: included ? _greenSoft : const Color(0xFFF1F3F5),
+              color: included
+                  ? (Theme.of(context).brightness == Brightness.dark
+                        ? _green.withValues(alpha: 0.20)
+                        : _greenSoft)
+                  : Theme.of(context).colorScheme.surfaceContainerHighest,
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
@@ -715,7 +780,11 @@ class _FeatureRow extends StatelessWidget {
               icon: included
                   ? HugeIcons.strokeRoundedTick02
                   : HugeIcons.strokeRoundedCancel01,
-              color: included ? _green : Colors.black38,
+              color: included
+                  ? (Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFF81D9A7)
+                        : _green)
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
               size: 14,
             ),
           ),
@@ -726,7 +795,9 @@ class _FeatureRow extends StatelessWidget {
               style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w500,
-                color: included ? Colors.black87 : Colors.black38,
+                color: included
+                    ? Theme.of(context).colorScheme.onSurface
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -737,7 +808,9 @@ class _FeatureRow extends StatelessWidget {
               style: TextStyle(
                 fontSize: 13.5,
                 fontWeight: FontWeight.w700,
-                color: included ? accent : Colors.black38,
+                color: included
+                    ? accent
+                    : Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ],
@@ -764,16 +837,21 @@ class _RequestSheet extends StatelessWidget {
   final String workspaceLabel;
   final int featureCount;
 
-  Widget _side(String label, String name, {bool highlight = false}) {
+  Widget _side(
+    BuildContext context,
+    String label,
+    String name, {
+    bool highlight = false,
+  }) {
     return Column(
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 10.5,
             fontWeight: FontWeight.w700,
             letterSpacing: 0.7,
-            color: Colors.black45,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
         const SizedBox(height: 4),
@@ -785,21 +863,24 @@ class _RequestSheet extends StatelessWidget {
           style: TextStyle(
             fontSize: 15,
             fontWeight: FontWeight.w800,
-            color: highlight ? accent : Colors.black87,
+            color: highlight ? accent : Theme.of(context).colorScheme.onSurface,
           ),
         ),
       ],
     );
   }
 
-  Widget _detail(String label, String value) {
+  Widget _detail(BuildContext context, String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
         children: [
           Text(
             label,
-            style: const TextStyle(fontSize: 13, color: Colors.black54),
+            style: TextStyle(
+              fontSize: 13,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -808,10 +889,10 @@ class _RequestSheet extends StatelessWidget {
               textAlign: TextAlign.right,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: Colors.black87,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ),
@@ -820,7 +901,7 @@ class _RequestSheet extends StatelessWidget {
     );
   }
 
-  Widget _step(int number, String text) {
+  Widget _step(BuildContext context, int number, String text) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Row(
@@ -849,10 +930,10 @@ class _RequestSheet extends StatelessWidget {
               padding: const EdgeInsets.only(top: 2),
               child: Text(
                 text,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13.5,
                   height: 1.35,
-                  color: Colors.black87,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
             ),
@@ -898,20 +979,20 @@ class _RequestSheet extends StatelessWidget {
             Text(
               'Request $planName?',
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.w800,
-                color: Colors.black87,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 6),
-            const Text(
+            Text(
               'Your request will be sent to an administrator for review.',
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 13,
                 height: 1.4,
-                color: Colors.black54,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 18),
@@ -920,49 +1001,64 @@ class _RequestSheet extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: const Color(0xFFF7F7F8),
+                color: Theme.of(context).colorScheme.surfaceContainerHighest,
                 borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: _cardBorder),
+                border: Border.all(
+                  color: Theme.of(context).colorScheme.outline,
+                ),
               ),
               child: Column(
                 children: [
                   Row(
                     children: [
-                      Expanded(child: _side('CURRENT', currentName ?? 'No plan')),
+                      Expanded(
+                        child: _side(
+                          context,
+                          'CURRENT',
+                          currentName ?? 'No plan',
+                        ),
+                      ),
                       Container(
                         width: 30,
                         height: 30,
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.surface,
                           shape: BoxShape.circle,
-                          border: Border.all(color: _cardBorder),
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.outline,
+                          ),
                         ),
                         alignment: Alignment.center,
-                        child: const HugeIcon(
+                        child: HugeIcon(
                           icon: HugeIcons.strokeRoundedArrowRight01,
-                          color: Colors.black54,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           size: 16,
                         ),
                       ),
                       Expanded(
-                        child: _side('REQUESTED', planName, highlight: true),
+                        child: _side(
+                          context,
+                          'REQUESTED',
+                          planName,
+                          highlight: true,
+                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: 12),
-                  const Divider(height: 1, color: Color(0xFFE8ECF0)),
+                  const Divider(height: 1),
                   const SizedBox(height: 6),
-                  _detail('Price', priceLabel),
-                  _detail('Workspace', workspaceLabel),
+                  _detail(context, 'Price', priceLabel),
+                  _detail(context, 'Workspace', workspaceLabel),
                   if (featureCount > 0)
-                    _detail('Features included', '$featureCount'),
+                    _detail(context, 'Features included', '$featureCount'),
                 ],
               ),
             ),
             const SizedBox(height: 18),
 
             // What happens next
-            const Align(
+            Align(
               alignment: Alignment.centerLeft,
               child: Text(
                 'WHAT HAPPENS NEXT',
@@ -970,14 +1066,14 @@ class _RequestSheet extends StatelessWidget {
                   fontSize: 11.5,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 0.6,
-                  color: Colors.black45,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ),
             const SizedBox(height: 6),
-            _step(1, 'An administrator reviews your request.'),
-            _step(2, "You'll see the status in Plans & Access."),
-            _step(3, 'Your access updates once it is approved.'),
+            _step(context, 1, 'An administrator reviews your request.'),
+            _step(context, 2, "You'll see the status in Plans & Access."),
+            _step(context, 3, 'Your access updates once it is approved.'),
             const SizedBox(height: 14),
 
             // Reassurance
@@ -985,15 +1081,19 @@ class _RequestSheet extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.all(12),
               decoration: BoxDecoration(
-                color: _greenSoft,
+                color: Theme.of(context).brightness == Brightness.dark
+                    ? _green.withValues(alpha: 0.20)
+                    : _greenSoft,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Row(
+              child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   HugeIcon(
                     icon: HugeIcons.strokeRoundedShield01,
-                    color: _green,
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFF81D9A7)
+                        : _green,
                     size: 18,
                   ),
                   SizedBox(width: 10),
@@ -1003,7 +1103,7 @@ class _RequestSheet extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12.5,
                         height: 1.4,
-                        color: Colors.black87,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                   ),
@@ -1039,12 +1139,12 @@ class _RequestSheet extends StatelessWidget {
               width: double.infinity,
               child: TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text(
+                child: Text(
                   'Cancel',
                   style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: Colors.black54,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),

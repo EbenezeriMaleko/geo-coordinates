@@ -1,3 +1,5 @@
+import 'auth_form_icon.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -78,7 +80,7 @@ class _UpdateProfilePageState extends ConsumerState<UpdateProfilePage> {
                   controller: _nameController,
                   decoration: InputDecoration(
                     labelText: l10n.t('Full name'),
-                    prefixIcon: Icon(Icons.person_outline_rounded),
+                    prefixIcon: AuthFormIcon(icon: HugeIcons.strokeRoundedUser),
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
@@ -93,7 +95,9 @@ class _UpdateProfilePageState extends ConsumerState<UpdateProfilePage> {
                   keyboardType: TextInputType.emailAddress,
                   decoration: InputDecoration(
                     labelText: l10n.t('Email address'),
-                    prefixIcon: Icon(Icons.email_outlined),
+                    prefixIcon: AuthFormIcon(
+                      icon: HugeIcons.strokeRoundedMail01,
+                    ),
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
@@ -108,7 +112,7 @@ class _UpdateProfilePageState extends ConsumerState<UpdateProfilePage> {
                   keyboardType: TextInputType.phone,
                   decoration: InputDecoration(
                     labelText: l10n.t('Phone number'),
-                    prefixIcon: Icon(Icons.phone_outlined),
+                    prefixIcon: AuthFormIcon(icon: HugeIcons.strokeRoundedCall),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -147,11 +151,16 @@ class _InlineError extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
+        color: Theme.of(context).colorScheme.errorContainer,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFFCA5A5)),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.error.withValues(alpha: 0.35),
+        ),
       ),
-      child: Text(message),
+      child: Text(
+        message,
+        style: TextStyle(color: Theme.of(context).colorScheme.onErrorContainer),
+      ),
     );
   }
 }

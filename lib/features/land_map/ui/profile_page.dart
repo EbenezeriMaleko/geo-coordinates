@@ -426,8 +426,8 @@ class _ProfileHeader extends StatelessWidget {
                       shape: BoxShape.circle,
                       border: Border.all(color: scheme.surface, width: 2),
                     ),
-                    child: const Icon(
-                      Icons.edit_rounded,
+                    child: const HugeIcon(
+                      icon: HugeIcons.strokeRoundedPencilEdit02,
                       size: 13,
                       color: Colors.white,
                     ),
@@ -471,10 +471,10 @@ class _ProfileHeader extends StatelessWidget {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      isCompany
-                          ? Icons.business_outlined
-                          : Icons.person_outline_rounded,
+                    HugeIcon(
+                      icon: isCompany
+                          ? HugeIcons.strokeRoundedBuilding03
+                          : HugeIcons.strokeRoundedUser,
                       size: 15,
                       color: accent,
                     ),
@@ -491,8 +491,8 @@ class _ProfileHeader extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Icon(
-                      Icons.keyboard_arrow_down_rounded,
+                    HugeIcon(
+                      icon: HugeIcons.strokeRoundedArrowDown01,
                       size: 18,
                       color: accent,
                     ),

@@ -450,7 +450,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
           children: [
             const Text(
               'Notifications',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.black87),
             ),
             if (unread > 0) ...[
               const SizedBox(width: 8),

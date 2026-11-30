@@ -1,3 +1,4 @@
+import 'package:taref_gps/core/theme/app_theme.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,13 @@ class _Session extends AuthSessionNotifier {
 }
 
 class _Devices extends DeviceSessionService {
+  _Devices({
+    this.currentName = 'Current phone',
+    this.otherName = 'Other phone',
+  });
+
+  final String currentName;
+  final String otherName;
   int? revoked;
   bool fail = false;
   @override
@@ -27,9 +35,8 @@ class _Devices extends DeviceSessionService {
             {'id': 3, 'name': 'Older laptop', 'current': false},
           ]
         : [
-            {'id': 1, 'name': 'Current phone', 'current': true},
-            if (revoked == null)
-              {'id': 2, 'name': 'Other phone', 'current': false},
+            {'id': 1, 'name': currentName, 'current': true},
+            if (revoked == null) {'id': 2, 'name': otherName, 'current': false},
           ],
   };
   @override
@@ -39,21 +46,23 @@ class _Devices extends DeviceSessionService {
   }
 }
 
-Widget devices(DeviceSessionService service) => ProviderScope(
-  overrides: [
-    authSessionProvider.overrideWith(_Session.new),
-    deviceSessionServiceProvider.overrideWithValue(service),
-  ],
-  child: MaterialApp(
-    builder: (context, child) => MediaQuery(
-      data: MediaQuery.of(
-        context,
-      ).copyWith(textScaler: const TextScaler.linear(1.5)),
-      child: child!,
-    ),
-    home: const DeviceSessionsPage(),
-  ),
-);
+Widget devices(DeviceSessionService service, {ThemeData? theme}) =>
+    ProviderScope(
+      overrides: [
+        authSessionProvider.overrideWith(_Session.new),
+        deviceSessionServiceProvider.overrideWithValue(service),
+      ],
+      child: MaterialApp(
+        theme: theme,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(
+            context,
+          ).copyWith(textScaler: const TextScaler.linear(1.5)),
+          child: child!,
+        ),
+        home: const DeviceSessionsPage(),
+      ),
+    );
 
 void main() {
   testWidgets(
@@ -101,6 +110,61 @@ void main() {
     await tester.tap(find.byTooltip('Next devices page'));
     await tester.pumpAndSettle();
     expect(find.text('Older laptop'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets(
+    'status badges stay beside names and align right on a narrow screen',
+    (tester) async {
+      tester.view.physicalSize = const Size(320, 800);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      await tester.pumpWidget(
+        devices(
+          _Devices(
+            currentName: 'TaREF GPS - iOS',
+            otherName: 'TaREF GPS - android',
+          ),
+          theme: AppTheme.dark,
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final currentName = find.text('TaREF GPS - iOS');
+      final currentStatus = find.text('Current device');
+      expect(
+        tester.getTopLeft(currentStatus).dx,
+        greaterThan(tester.getTopRight(currentName).dx),
+      );
+      expect(
+        tester.getTopLeft(currentStatus).dy,
+        lessThan(tester.getBottomLeft(currentName).dy),
+      );
+      await tester.drag(find.byType(ListView), const Offset(0, -250));
+      await tester.pumpAndSettle();
+      final otherName = find.text('TaREF GPS - android');
+      await tester.drag(find.byType(ListView), const Offset(0, -140));
+      await tester.pumpAndSettle();
+      final otherStatus = find.text('Other session');
+      expect(
+        tester.getTopLeft(otherStatus).dx,
+        greaterThan(tester.getTopRight(otherName).dx),
+      );
+      expect(
+        tester.getTopLeft(otherStatus).dy,
+        lessThan(tester.getBottomLeft(otherName).dy),
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('device cards use dark surfaces and readable labels', (
+    tester,
+  ) async {
+    await tester.pumpWidget(devices(_Devices(), theme: AppTheme.dark));
+    await tester.pumpAndSettle();
+    final label = tester.widget<Text>(find.text('Current phone'));
+    expect(label.style?.color, AppTheme.dark.colorScheme.onSurface);
     expect(tester.takeException(), isNull);
   });
 }

@@ -1,3 +1,5 @@
+import 'auth_form_icon.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -60,7 +62,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage>
     final errorMsg = state.hasError ? l10n.t(state.error.toString()) : null;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: FadeTransition(
           opacity: _fadeAnim,
@@ -91,10 +93,14 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage>
           width: 80,
           height: 80,
           decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.15),
+            color: Theme.of(
+              context,
+            ).colorScheme.primary.withValues(alpha: 0.12),
             shape: BoxShape.circle,
             border: Border.all(
-              color: Colors.black.withValues(alpha: 0.3),
+              color: Theme.of(
+                context,
+              ).colorScheme.primary.withValues(alpha: 0.28),
               width: 2,
             ),
           ),
@@ -105,8 +111,8 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage>
           l10n.t('Reset Password'),
           style: GoogleFonts.inter(
             fontSize: 30,
-            fontWeight: FontWeight.w800,
-            color: Colors.black,
+            fontWeight: FontWeight.w700,
+            color: Theme.of(context).colorScheme.onSurface,
             letterSpacing: -0.5,
           ),
         ),
@@ -116,7 +122,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage>
           textAlign: TextAlign.center,
           style: GoogleFonts.inter(
             fontSize: 15,
-            color: Colors.black.withValues(alpha: 0.75),
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.w400,
           ),
         ),
@@ -127,11 +133,11 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage>
   Widget _buildCard(bool isLoading, String? errorMsg, AppLocalizations l10n) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.18),
+            color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.12),
             blurRadius: 32,
             offset: const Offset(0, 12),
           ),
@@ -158,7 +164,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage>
               onFieldSubmitted: (_) => _submit(),
               decoration: _inputDecoration(
                 hint: context.l10n.t('you@example.com'),
-                icon: Icons.email_outlined,
+                icon: HugeIcons.strokeRoundedMail01,
               ),
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
@@ -177,20 +183,20 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage>
               child: ElevatedButton(
                 onPressed: isLoading ? null : _submit,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF001F3F),
-                  foregroundColor: Colors.white,
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
                   elevation: isLoading ? 0 : 2,
                 ),
                 child: isLoading
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 22,
                         height: 22,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.5,
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onPrimary,
                         ),
                       )
                     : Text(
@@ -216,7 +222,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage>
         Text(
           context.l10n.t('Remembered your password? '),
           style: GoogleFonts.inter(
-            color: Colors.black.withValues(alpha: 0.8),
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontSize: 14,
           ),
         ),
@@ -235,11 +241,11 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage>
           child: Text(
             context.l10n.t('Sign In'),
             style: GoogleFonts.inter(
-              color: Colors.black,
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 14,
               fontWeight: FontWeight.w700,
               decoration: TextDecoration.underline,
-              decorationColor: Colors.black,
+              decorationColor: Theme.of(context).colorScheme.onSurface,
             ),
           ),
         ),
@@ -253,42 +259,58 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage>
       style: GoogleFonts.inter(
         fontSize: 13,
         fontWeight: FontWeight.w600,
-        color: const Color(0xFF374151),
+        color: Theme.of(context).colorScheme.onSurface,
       ),
     );
   }
 
   InputDecoration _inputDecoration({
     required String hint,
-    required IconData icon,
+    required List<List<dynamic>> icon,
     Widget? suffix,
   }) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: GoogleFonts.inter(color: Colors.grey.shade400, fontSize: 14),
-      prefixIcon: Icon(icon, color: Colors.grey.shade500, size: 20),
+      hintStyle: GoogleFonts.inter(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        fontSize: 14,
+      ),
+      prefixIcon: AuthFormIcon(
+        icon: icon,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        size: 20,
+      ),
       suffixIcon: suffix,
       filled: true,
-      fillColor: const Color(0xFFF9FAFB),
+      fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade200),
+        borderSide: BorderSide(color: Theme.of(context).colorScheme.outline),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade200),
+        borderSide: BorderSide(color: Theme.of(context).colorScheme.outline),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF001F3F), width: 1.8),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.primary,
+          width: 1.8,
+        ),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFEF4444), width: 1.5),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.error,
+          width: 1.5,
+        ),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFEF4444), width: 1.8),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.error,
+          width: 1.8,
+        ),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     );
@@ -298,15 +320,17 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
+        color: Theme.of(context).colorScheme.errorContainer,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFFCA5A5)),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.error.withValues(alpha: 0.35),
+        ),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.error_outline_rounded,
-            color: Color(0xFFDC2626),
+          HugeIcon(
+            icon: HugeIcons.strokeRoundedAlertCircle,
+            color: Theme.of(context).colorScheme.onErrorContainer,
             size: 18,
           ),
           const SizedBox(width: 10),
@@ -315,7 +339,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage>
               message,
               style: GoogleFonts.inter(
                 fontSize: 13,
-                color: const Color(0xFFDC2626),
+                color: Theme.of(context).colorScheme.onErrorContainer,
                 fontWeight: FontWeight.w500,
               ),
             ),

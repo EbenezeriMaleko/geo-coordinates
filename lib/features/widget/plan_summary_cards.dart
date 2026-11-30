@@ -20,7 +20,9 @@ class PlanSummaryCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final overview = ref.watch(subscriptionOverviewProvider);
     final workspace = ref.watch(workspaceProvider);
-    final accent = Theme.of(context).colorScheme.primary;
+    final scheme = Theme.of(context).colorScheme;
+    final accent = scheme.primary;
+    final dark = Theme.of(context).brightness == Brightness.dark;
 
     void open() => Navigator.of(context).push<void>(
       MaterialPageRoute<void>(builder: (_) => const PlansAccessPage()),
@@ -35,7 +37,7 @@ class PlanSummaryCard extends ConsumerWidget {
       return Padding(
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
         child: Material(
-          color: Colors.white,
+          color: scheme.surface,
           borderRadius: BorderRadius.circular(16),
           child: InkWell(
             borderRadius: BorderRadius.circular(16),
@@ -47,7 +49,7 @@ class PlanSummaryCard extends ConsumerWidget {
                 border: Border.all(
                   color: filled
                       ? accent.withValues(alpha: 0.35)
-                      : const Color(0xFFE8ECF0),
+                      : scheme.outline,
                   width: filled ? 1.3 : 1,
                 ),
               ),
@@ -72,13 +74,13 @@ class PlanSummaryCard extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'CURRENT PLAN',
                           style: TextStyle(
                             fontSize: 10.5,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.7,
-                            color: Colors.black45,
+                            color: scheme.onSurfaceVariant,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -86,10 +88,10 @@ class PlanSummaryCard extends ConsumerWidget {
                           name,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w800,
-                            color: Colors.black87,
+                            color: scheme.onSurface,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -97,9 +99,9 @@ class PlanSummaryCard extends ConsumerWidget {
                           subtitle,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: Colors.black54,
+                            color: scheme.onSurfaceVariant,
                             height: 1.3,
                           ),
                         ),
@@ -114,23 +116,25 @@ class PlanSummaryCard extends ConsumerWidget {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: _amberSoft,
+                        color: dark
+                            ? _amber.withValues(alpha: 0.22)
+                            : _amberSoft,
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Pending',
                         style: TextStyle(
                           fontSize: 11,
                           fontWeight: FontWeight.w700,
-                          color: _amber,
+                          color: dark ? const Color(0xFFFFC36A) : _amber,
                         ),
                       ),
                     )
                   else
-                    const Icon(
-                      Icons.chevron_right_rounded,
-                      size: 22,
-                      color: Colors.black26,
+                    HugeIcon(
+                      icon: HugeIcons.strokeRoundedArrowRight01,
+                      size: 18,
+                      color: scheme.onSurfaceVariant,
                     ),
                 ],
               ),

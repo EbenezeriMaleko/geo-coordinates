@@ -10,9 +10,11 @@ class AppBackButton extends StatelessWidget {
     return IconButton(
       tooltip: 'Back',
       onPressed: onPressed ?? () => Navigator.of(context).maybePop(),
-      icon: const HugeIcon(
+      icon: HugeIcon(
         icon: HugeIcons.strokeRoundedArrowLeft01,
-        color: Colors.black87,
+        color:
+            IconTheme.of(context).color ??
+            Theme.of(context).colorScheme.onSurface,
         size: 24,
       ),
     );

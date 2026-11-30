@@ -1,3 +1,5 @@
+import 'auth_form_icon.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -80,13 +82,13 @@ class _LoginPageState extends ConsumerState<LoginPage>
     final isLoading = authState.isLoading;
     final errorMsg = authState.hasError
         ? authState.error is DeviceLimitException
-            ? '${l10n.t(authState.error.toString())}\n\n${l10n.t('Use Settings > Signed-in devices on an existing signed-in device to sign out another session, or sign out normally on that device, then retry here. If no signed-in device is accessible, contact support.')}'
+              ? '${l10n.t(authState.error.toString())}\n\n${l10n.t('Use Settings > Signed-in devices on an existing signed-in device to sign out another session, or sign out normally on that device, then retry here. If no signed-in device is accessible, contact support.')}'
               : l10n.t(authState.error.toString())
         : null;
     final isCompact = MediaQuery.of(context).size.width < 700;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: FadeTransition(
           opacity: _fadeAnim,
@@ -120,10 +122,14 @@ class _LoginPageState extends ConsumerState<LoginPage>
           width: isCompact ? 56 : 80,
           height: isCompact ? 56 : 80,
           decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.15),
+            color: Theme.of(
+              context,
+            ).colorScheme.primary.withValues(alpha: 0.12),
             shape: BoxShape.circle,
             border: Border.all(
-              color: Colors.black.withValues(alpha: 0.3),
+              color: Theme.of(
+                context,
+              ).colorScheme.primary.withValues(alpha: 0.28),
               width: 2,
             ),
           ),
@@ -135,8 +141,8 @@ class _LoginPageState extends ConsumerState<LoginPage>
           textAlign: TextAlign.center,
           style: GoogleFonts.inter(
             fontSize: isCompact ? 22 : 30,
-            fontWeight: FontWeight.w800,
-            color: Colors.black,
+            fontWeight: FontWeight.w700,
+            color: Theme.of(context).colorScheme.onSurface,
             letterSpacing: -0.5,
             height: 1.1,
           ),
@@ -146,7 +152,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
           l10n.t('Sign in to your account'),
           style: GoogleFonts.inter(
             fontSize: isCompact ? 13 : 15,
-            color: Colors.black.withValues(alpha: 0.75),
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.w400,
           ),
         ),
@@ -162,11 +168,11 @@ class _LoginPageState extends ConsumerState<LoginPage>
   ) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.18),
+            color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.12),
             blurRadius: 32,
             offset: const Offset(0, 12),
           ),
@@ -191,7 +197,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
               enabled: !isLoading,
               decoration: _inputDecoration(
                 hint: context.l10n.t('you@example.com'),
-                icon: Icons.email_outlined,
+                icon: HugeIcons.strokeRoundedMail01,
               ),
               validator: (v) {
                 if (v == null || v.trim().isEmpty) {
@@ -215,13 +221,13 @@ class _LoginPageState extends ConsumerState<LoginPage>
               onFieldSubmitted: (_) => _submit(),
               decoration: _inputDecoration(
                 hint: context.l10n.t('Enter your password'),
-                icon: Icons.lock_outline_rounded,
+                icon: HugeIcons.strokeRoundedLock,
                 suffix: IconButton(
-                  icon: Icon(
-                    _obscurePassword
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    color: Colors.grey.shade500,
+                  icon: HugeIcon(
+                    icon: _obscurePassword
+                        ? HugeIcons.strokeRoundedViewOff
+                        : HugeIcons.strokeRoundedView,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     size: 22,
                   ),
                   onPressed: () =>
@@ -244,10 +250,14 @@ class _LoginPageState extends ConsumerState<LoginPage>
               child: ElevatedButton(
                 onPressed: isLoading ? null : _submit,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF001F3F),
-                  disabledBackgroundColor: const Color(0xFF001F3F),
-                  foregroundColor: Colors.white,
-                  disabledForegroundColor: Colors.white,
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  disabledBackgroundColor: Theme.of(
+                    context,
+                  ).colorScheme.primary.withValues(alpha: 0.55),
+                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
+                  disabledForegroundColor: Theme.of(
+                    context,
+                  ).colorScheme.onPrimary,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 12,
@@ -257,12 +267,12 @@ class _LoginPageState extends ConsumerState<LoginPage>
                   ),
                 ).copyWith(elevation: const WidgetStatePropertyAll(2)),
                 child: isLoading
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 22,
                         height: 22,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.5,
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onPrimary,
                         ),
                       )
                     : Text(
@@ -303,7 +313,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
         Text(
           context.l10n.t("Don't have an account? "),
           style: GoogleFonts.inter(
-            color: Colors.black.withValues(alpha: 0.8),
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontSize: 14,
           ),
         ),
@@ -334,11 +344,11 @@ class _LoginPageState extends ConsumerState<LoginPage>
           child: Text(
             context.l10n.t('Create Account'),
             style: GoogleFonts.inter(
-              color: Colors.black,
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 14,
               fontWeight: FontWeight.w700,
               decoration: TextDecoration.underline,
-              decorationColor: Colors.black,
+              decorationColor: Theme.of(context).colorScheme.onSurface,
             ),
           ),
         ),
@@ -352,42 +362,58 @@ class _LoginPageState extends ConsumerState<LoginPage>
       style: GoogleFonts.inter(
         fontSize: 13,
         fontWeight: FontWeight.w600,
-        color: const Color(0xFF374151),
+        color: Theme.of(context).colorScheme.onSurface,
       ),
     );
   }
 
   InputDecoration _inputDecoration({
     required String hint,
-    required IconData icon,
+    required List<List<dynamic>> icon,
     Widget? suffix,
   }) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: GoogleFonts.inter(color: Colors.grey.shade400, fontSize: 14),
-      prefixIcon: Icon(icon, color: Colors.grey.shade500, size: 20),
+      hintStyle: GoogleFonts.inter(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        fontSize: 14,
+      ),
+      prefixIcon: AuthFormIcon(
+        icon: icon,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        size: 20,
+      ),
       suffixIcon: suffix,
       filled: true,
-      fillColor: const Color(0xFFF9FAFB),
+      fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade200),
+        borderSide: BorderSide(color: Theme.of(context).colorScheme.outline),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade200),
+        borderSide: BorderSide(color: Theme.of(context).colorScheme.outline),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF001F3F), width: 1.8),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.primary,
+          width: 1.8,
+        ),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFEF4444), width: 1.5),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.error,
+          width: 1.5,
+        ),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFEF4444), width: 1.8),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.error,
+          width: 1.8,
+        ),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     );
@@ -397,15 +423,17 @@ class _LoginPageState extends ConsumerState<LoginPage>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
+        color: Theme.of(context).colorScheme.errorContainer,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFFCA5A5)),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.error.withValues(alpha: 0.35),
+        ),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.error_outline_rounded,
-            color: Color(0xFFDC2626),
+          HugeIcon(
+            icon: HugeIcons.strokeRoundedAlertCircle,
+            color: Theme.of(context).colorScheme.onErrorContainer,
             size: 18,
           ),
           const SizedBox(width: 10),
@@ -414,7 +442,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
               message,
               style: GoogleFonts.inter(
                 fontSize: 13,
-                color: const Color(0xFFDC2626),
+                color: Theme.of(context).colorScheme.onErrorContainer,
                 fontWeight: FontWeight.w500,
               ),
             ),

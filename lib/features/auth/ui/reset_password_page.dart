@@ -1,3 +1,5 @@
+import 'auth_form_icon.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -82,7 +84,7 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
                   ),
                   style: GoogleFonts.inter(
                     fontSize: 15,
-                    color: Colors.black54,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     height: 1.4,
                   ),
                 ),
@@ -98,7 +100,10 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
                   controller: _tokenController,
                   decoration: InputDecoration(
                     labelText: l10n.t('Reset token'),
-                    prefixIcon: Icon(Icons.password_outlined),
+                    prefixIcon: AuthFormIcon(
+                      icon: HugeIcons.strokeRoundedPasswordValidation,
+                      size: 20,
+                    ),
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
@@ -113,7 +118,9 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
                   keyboardType: TextInputType.emailAddress,
                   decoration: InputDecoration(
                     labelText: l10n.t('Email address'),
-                    prefixIcon: Icon(Icons.email_outlined),
+                    prefixIcon: AuthFormIcon(
+                      icon: HugeIcons.strokeRoundedMail01,
+                    ),
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
@@ -128,14 +135,18 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
                   obscureText: _obscurePassword,
                   decoration: InputDecoration(
                     labelText: l10n.t('New password'),
-                    prefixIcon: const Icon(Icons.lock_outline_rounded),
+                    prefixIcon: const AuthFormIcon(
+                      icon: HugeIcons.strokeRoundedLock,
+                      size: 20,
+                    ),
                     suffixIcon: IconButton(
                       onPressed: () =>
                           setState(() => _obscurePassword = !_obscurePassword),
-                      icon: Icon(
-                        _obscurePassword
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
+                      icon: HugeIcon(
+                        icon: _obscurePassword
+                            ? HugeIcons.strokeRoundedViewOff
+                            : HugeIcons.strokeRoundedView,
+                        size: 20,
                       ),
                     ),
                   ),
@@ -155,14 +166,18 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
                   obscureText: _obscureConfirm,
                   decoration: InputDecoration(
                     labelText: l10n.t('Confirm password'),
-                    prefixIcon: const Icon(Icons.lock_outline_rounded),
+                    prefixIcon: const AuthFormIcon(
+                      icon: HugeIcons.strokeRoundedLock,
+                      size: 20,
+                    ),
                     suffixIcon: IconButton(
                       onPressed: () =>
                           setState(() => _obscureConfirm = !_obscureConfirm),
-                      icon: Icon(
-                        _obscureConfirm
-                            ? Icons.visibility_off_outlined
-                            : Icons.visibility_outlined,
+                      icon: HugeIcon(
+                        icon: _obscureConfirm
+                            ? HugeIcons.strokeRoundedViewOff
+                            : HugeIcons.strokeRoundedView,
+                        size: 20,
                       ),
                     ),
                   ),

@@ -1,3 +1,5 @@
+import 'auth_form_icon.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -112,13 +114,17 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
               Container(
                 width: 64,
                 height: 64,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFDCFCE7),
+                decoration: BoxDecoration(
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFF1B7F4B).withValues(alpha: 0.20)
+                      : const Color(0xFFDCFCE7),
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
-                  Icons.check_circle_outline_rounded,
-                  color: Color(0xFF16A34A),
+                child: HugeIcon(
+                  icon: HugeIcons.strokeRoundedCheckmarkCircle02,
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFF81D9A7)
+                      : const Color(0xFF16A34A),
                   size: 36,
                 ),
               ),
@@ -128,7 +134,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
                 style: GoogleFonts.inter(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF111827),
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               const SizedBox(height: 10),
@@ -137,7 +143,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
                 textAlign: TextAlign.center,
                 style: GoogleFonts.inter(
                   fontSize: 14,
-                  color: const Color(0xFF6B7280),
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 28),
@@ -159,7 +165,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
                     );
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF001F3F),
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
@@ -190,7 +197,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
         : null;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         child: FadeTransition(
           opacity: _fadeAnim,
@@ -221,10 +228,14 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
           width: 80,
           height: 80,
           decoration: BoxDecoration(
-            color: Colors.black.withValues(alpha: 0.15),
+            color: Theme.of(
+              context,
+            ).colorScheme.primary.withValues(alpha: 0.12),
             shape: BoxShape.circle,
             border: Border.all(
-              color: Colors.black.withValues(alpha: 0.3),
+              color: Theme.of(
+                context,
+              ).colorScheme.primary.withValues(alpha: 0.28),
               width: 2,
             ),
           ),
@@ -235,8 +246,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
           l10n.t('Create Account'),
           style: GoogleFonts.inter(
             fontSize: 30,
-            fontWeight: FontWeight.w800,
-            color: Colors.black,
+            fontWeight: FontWeight.w700,
+            color: Theme.of(context).colorScheme.onSurface,
             letterSpacing: -0.5,
           ),
         ),
@@ -245,7 +256,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
           l10n.t('Join Taref Gps today'),
           style: GoogleFonts.inter(
             fontSize: 15,
-            color: Colors.black.withValues(alpha: 0.75),
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.w400,
           ),
         ),
@@ -256,11 +267,11 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
   Widget _buildCard(bool isLoading, String? errorMsg, AppLocalizations l10n) {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.18),
+            color: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.12),
             blurRadius: 32,
             offset: const Offset(0, 12),
           ),
@@ -291,7 +302,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
                         enabled: !isLoading,
                         decoration: _inputDecoration(
                           hint: context.l10n.t('John'),
-                          icon: Icons.person_outline_rounded,
+                          icon: HugeIcons.strokeRoundedUser,
                         ),
                         validator: (v) {
                           if (v == null || v.trim().isEmpty) {
@@ -317,7 +328,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
                         enabled: !isLoading,
                         decoration: _inputDecoration(
                           hint: context.l10n.t('Doe'),
-                          icon: Icons.person_outline_rounded,
+                          icon: HugeIcons.strokeRoundedUser,
                         ),
                         validator: (v) {
                           if (v == null || v.trim().isEmpty) {
@@ -341,7 +352,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
               enabled: !isLoading,
               decoration: _inputDecoration(
                 hint: context.l10n.t('you@example.com'),
-                icon: Icons.email_outlined,
+                icon: HugeIcons.strokeRoundedMail01,
               ),
               validator: (v) {
                 if (v == null || v.trim().isEmpty) {
@@ -355,21 +366,96 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
               },
             ),
             const SizedBox(height: 20),
-            _buildLabel(l10n.t('Phone number (optional)')),
+            _buildLabel(l10n.t('Phone number')),
             const SizedBox(height: 8),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CountryCodePicker(
-                  initialSelection: 'TZ',
-                  showCountryOnly: false,
-                  showOnlyCountryWhenClosed: false,
-                  enabled: !isLoading,
-                  onChanged: (country) => setState(() {
-                    _dialCode = country.dialCode ?? '+255';
-                    _countryCode = country.code ?? 'TZ';
-                  }),
+                IgnorePointer(
+                  ignoring: isLoading,
+                  child: Semantics(
+                    button: true,
+                    label: l10n.t('Select country'),
+                    child: CountryCodePicker(
+                      initialSelection: 'TZ',
+                      flagWidth: 27,
+                      builder: (country) => Container(
+                        width: 54,
+                        height: 52,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.surfaceContainerHighest,
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.outline,
+                          ),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: country == null
+                            ? const SizedBox.shrink()
+                            : Image.asset(
+                                country.flagUri!,
+                                package: 'country_code_picker',
+                                width: 27,
+                              ),
+                      ),
+                      dialogBackgroundColor: Theme.of(
+                        context,
+                      ).colorScheme.surface,
+                      dialogTextStyle: GoogleFonts.inter(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontSize: 14,
+                      ),
+                      headerText: l10n.t('Select country'),
+                      headerTextStyle: GoogleFonts.inter(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                      ),
+                      closeIcon: Icon(
+                        Icons.close,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                      searchStyle: GoogleFonts.inter(
+                        color: Theme.of(context).colorScheme.onSurface,
+                        fontSize: 14,
+                      ),
+                      searchDecoration: InputDecoration(
+                        hintText: l10n.t('Search'),
+                        hintStyle: GoogleFonts.inter(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                        prefixIcon: AuthFormIcon(
+                          icon: HugeIcons.strokeRoundedSearch01,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          size: 20,
+                        ),
+                        filled: true,
+                        fillColor: Theme.of(
+                          context,
+                        ).colorScheme.surfaceContainerHighest,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: Theme.of(context).colorScheme.outline,
+                          ),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: Theme.of(context).colorScheme.outline,
+                          ),
+                        ),
+                      ),
+                      onChanged: (country) => setState(() {
+                        _dialCode = country.dialCode ?? '+255';
+                        _countryCode = country.code ?? 'TZ';
+                      }),
+                    ),
+                  ),
                 ),
+                const SizedBox(width: 10),
                 Expanded(
                   child: TextFormField(
                     controller: _phoneController,
@@ -382,7 +468,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
                     textInputAction: TextInputAction.next,
                     decoration: _inputDecoration(
                       hint: l10n.t('Number without country code'),
-                      icon: Icons.phone_outlined,
+                      icon: HugeIcons.strokeRoundedCall,
                     ),
                     validator: (value) {
                       final number = registrationPhoneNumber(
@@ -390,8 +476,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
                         _countryCode,
                         value ?? '',
                       );
-                      if (number != null &&
-                          (number.length < 6 || number.length > 16)) {
+                      if (number == null) return l10n.t('Required');
+                      if ((value ?? '').length < 6 || number.length > 16) {
                         return l10n.t('Enter a valid phone number');
                       }
                       return null;
@@ -410,13 +496,13 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
               enabled: !isLoading,
               decoration: _inputDecoration(
                 hint: context.l10n.t('Min. 8 characters'),
-                icon: Icons.lock_outline_rounded,
+                icon: HugeIcons.strokeRoundedLock,
                 suffix: IconButton(
-                  icon: Icon(
-                    _obscurePassword
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    color: Colors.grey.shade500,
+                  icon: HugeIcon(
+                    icon: _obscurePassword
+                        ? HugeIcons.strokeRoundedViewOff
+                        : HugeIcons.strokeRoundedView,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     size: 22,
                   ),
                   onPressed: () =>
@@ -448,13 +534,13 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
               onFieldSubmitted: (_) => _submit(),
               decoration: _inputDecoration(
                 hint: context.l10n.t('Repeat your password'),
-                icon: Icons.lock_outline_rounded,
+                icon: HugeIcons.strokeRoundedLock,
                 suffix: IconButton(
-                  icon: Icon(
-                    _obscureConfirm
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    color: Colors.grey.shade500,
+                  icon: HugeIcon(
+                    icon: _obscureConfirm
+                        ? HugeIcons.strokeRoundedViewOff
+                        : HugeIcons.strokeRoundedView,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                     size: 22,
                   ),
                   onPressed: () =>
@@ -483,8 +569,11 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
                       if (_acceptedTerms) _termsError = false;
                     });
                   },
-                  side: const BorderSide(color: Colors.black45, width: 2),
-                  activeColor: const Color(0xFF0C8A8C),
+                  side: BorderSide(
+                    color: Theme.of(context).colorScheme.outline,
+                    width: 2,
+                  ),
+                  activeColor: Theme.of(context).colorScheme.primary,
                 ),
                 Expanded(
                   child: Wrap(
@@ -493,7 +582,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
                         l10n.t('I agree to the '),
                         style: GoogleFonts.inter(
                           fontSize: 13,
-                          color: Colors.black.withValues(alpha: 0.8),
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                       InkWell(
@@ -503,7 +592,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
                           style: GoogleFonts.inter(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFF001F3F),
+                            color: Theme.of(context).colorScheme.primary,
                             decoration: TextDecoration.underline,
                           ),
                         ),
@@ -519,7 +608,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
                 l10n.t('You must accept the terms to continue.'),
                 style: GoogleFonts.inter(
                   fontSize: 12,
-                  color: const Color(0xFFDC2626),
+                  color: Theme.of(context).colorScheme.onErrorContainer,
                   fontWeight: FontWeight.w600,
                 ),
               ),
@@ -530,20 +619,20 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
               child: ElevatedButton(
                 onPressed: isLoading ? null : _submit,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF001F3F),
-                  foregroundColor: Colors.white,
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
                   elevation: isLoading ? 0 : 2,
                 ),
                 child: isLoading
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 22,
                         height: 22,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.5,
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onPrimary,
                         ),
                       )
                     : Text(
@@ -569,7 +658,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
         Text(
           l10n.t('Already have an account? '),
           style: GoogleFonts.inter(
-            color: Colors.black.withValues(alpha: 0.8),
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontSize: 14,
           ),
         ),
@@ -581,11 +670,11 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
           child: Text(
             l10n.t('Sign In'),
             style: GoogleFonts.inter(
-              color: Colors.black,
+              color: Theme.of(context).colorScheme.onSurface,
               fontSize: 14,
               fontWeight: FontWeight.w700,
               decoration: TextDecoration.underline,
-              decorationColor: Colors.black,
+              decorationColor: Theme.of(context).colorScheme.onSurface,
             ),
           ),
         ),
@@ -599,42 +688,58 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
       style: GoogleFonts.inter(
         fontSize: 13,
         fontWeight: FontWeight.w600,
-        color: const Color(0xFF374151),
+        color: Theme.of(context).colorScheme.onSurface,
       ),
     );
   }
 
   InputDecoration _inputDecoration({
     required String hint,
-    required IconData icon,
+    required List<List<dynamic>> icon,
     Widget? suffix,
   }) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: GoogleFonts.inter(color: Colors.grey.shade400, fontSize: 14),
-      prefixIcon: Icon(icon, color: Colors.grey.shade500, size: 20),
+      hintStyle: GoogleFonts.inter(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        fontSize: 14,
+      ),
+      prefixIcon: AuthFormIcon(
+        icon: icon,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+        size: 20,
+      ),
       suffixIcon: suffix,
       filled: true,
-      fillColor: const Color(0xFFF9FAFB),
+      fillColor: Theme.of(context).colorScheme.surfaceContainerHighest,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade200),
+        borderSide: BorderSide(color: Theme.of(context).colorScheme.outline),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade200),
+        borderSide: BorderSide(color: Theme.of(context).colorScheme.outline),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF001F3F), width: 1.8),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.primary,
+          width: 1.8,
+        ),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFEF4444), width: 1.5),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.error,
+          width: 1.5,
+        ),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFEF4444), width: 1.8),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.error,
+          width: 1.8,
+        ),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
     );
@@ -644,15 +749,17 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
+        color: Theme.of(context).colorScheme.errorContainer,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFFCA5A5)),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.error.withValues(alpha: 0.35),
+        ),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.error_outline_rounded,
-            color: Color(0xFFDC2626),
+          HugeIcon(
+            icon: HugeIcons.strokeRoundedAlertCircle,
+            color: Theme.of(context).colorScheme.onErrorContainer,
             size: 18,
           ),
           const SizedBox(width: 10),
@@ -661,7 +768,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
               message,
               style: GoogleFonts.inter(
                 fontSize: 13,
-                color: const Color(0xFFDC2626),
+                color: Theme.of(context).colorScheme.onErrorContainer,
                 fontWeight: FontWeight.w500,
               ),
             ),

@@ -1,3 +1,5 @@
+import 'auth_form_icon.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -156,11 +158,14 @@ class _ChangePasswordPageState extends ConsumerState<ChangePasswordPage> {
   ) {
     return InputDecoration(
       labelText: label,
-      prefixIcon: const Icon(Icons.lock_outline_rounded),
+      prefixIcon: const AuthFormIcon(icon: HugeIcons.strokeRoundedLock),
       suffixIcon: IconButton(
         onPressed: toggle,
-        icon: Icon(
-          obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+        icon: HugeIcon(
+          icon: obscure
+              ? HugeIcons.strokeRoundedViewOff
+              : HugeIcons.strokeRoundedView,
+          size: 20,
         ),
       ),
     );

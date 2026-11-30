@@ -1,0 +1,3 @@
+// Copy to GoogleMaps.local.xcconfig (ignored by Git).
+// Use an iOS key with Maps SDK for iOS enabled and your bundle ID allowed.
+GOOGLE_MAPS_IOS_API_KEY = YOUR_IOS_GOOGLE_MAPS_API_KEY

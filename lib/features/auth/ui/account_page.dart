@@ -1,3 +1,4 @@
+import 'auth_form_icon.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -10,6 +11,7 @@ import 'login_page.dart';
 import 'register_page.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../../core/localization/app_localizations.dart';
+import '../../widget/settings_sheet.dart';
 
 class AccountPage extends ConsumerWidget {
   const AccountPage({super.key});
@@ -19,22 +21,28 @@ class AccountPage extends ConsumerWidget {
     final session = ref.watch(authSessionProvider);
     final user = session.user;
     final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
         leading: IconButton(
-          icon: const HugeIcon(
+          icon: HugeIcon(
             icon: HugeIcons.strokeRoundedArrowLeft01,
-            color: Colors.black87,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
+        centerTitle: true,
         title: Text(
           l10n.t('Account'),
-          style: GoogleFonts.inter(color: Colors.black87, fontSize: 18),
+          style: GoogleFonts.inter(
+            color: scheme.onSurface,
+            fontSize: 17,
+            fontWeight: FontWeight.w600,
+          ),
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: scheme.surface,
         elevation: 0,
         actions: [
           if (session.isLoggedIn)
@@ -49,9 +57,9 @@ class AccountPage extends ConsumerWidget {
                   );
                 }
               },
-              icon: const HugeIcon(
+              icon: HugeIcon(
                 icon: HugeIcons.strokeRoundedRefresh,
-                color: Colors.black87,
+                color: Theme.of(context).colorScheme.onSurface,
                 size: 20,
               ),
             ),
@@ -136,9 +144,10 @@ class AccountPage extends ConsumerWidget {
                     title: l10n.t('Open TaREF web app'),
                     subtitle: l10n.t('Manage your data at ardhi.co.tz'),
                     onTap: () => _openArdhiWebApp(context),
-                    trailing: const HugeIcon(
+                    trailing: HugeIcon(
                       icon: HugeIcons.strokeRoundedGlobe02,
-                      color: Color(0xFF001F3F),
+                      color: scheme.primary,
+                      size: 20,
                     ),
                   ),
                 ],
@@ -163,9 +172,10 @@ class AccountPage extends ConsumerWidget {
                       SnackBar(content: Text(context.l10n.t(result.message))),
                     );
                   },
-                  trailing: const HugeIcon(
+                  trailing: HugeIcon(
                     icon: HugeIcons.strokeRoundedArrowRight01,
-                    color: Colors.black45,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    size: 20,
                   ),
                 ),
               ),
@@ -185,10 +195,11 @@ class AccountPage extends ConsumerWidget {
                     SnackBar(content: Text(l10n.t('Logged out successfully'))),
                   );
                 },
-                titleColor: Colors.red,
-                trailing: const HugeIcon(
+                titleColor: scheme.error,
+                trailing: HugeIcon(
                   icon: HugeIcons.strokeRoundedLogout01,
-                  color: Colors.red,
+                  color: scheme.error,
+                  size: 20,
                 ),
               ),
             ),
@@ -201,10 +212,11 @@ class AccountPage extends ConsumerWidget {
                   'Permanently delete your account. You will need your password and email access to confirm.',
                 ),
                 onTap: () => _showDeleteAccountSheet(context),
-                titleColor: const Color(0xFFB42318),
-                trailing: const Icon(
-                  Icons.delete_forever_outlined,
-                  color: Color(0xFFB42318),
+                titleColor: scheme.error,
+                trailing: HugeIcon(
+                  icon: HugeIcons.strokeRoundedDelete02,
+                  color: scheme.error,
+                  size: 20,
                 ),
               ),
             ),
@@ -214,32 +226,14 @@ class AccountPage extends ConsumerWidget {
     );
   }
 
-  Future<void> _showUpdateProfileSheet(BuildContext context) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const _UpdateProfileSheet(),
-    );
-  }
+  Future<void> _showUpdateProfileSheet(BuildContext context) =>
+      showPreferenceSheet<void>(context, (_) => const _UpdateProfileSheet());
 
-  Future<void> _showChangePasswordSheet(BuildContext context) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const _ChangePasswordSheet(),
-    );
-  }
+  Future<void> _showChangePasswordSheet(BuildContext context) =>
+      showPreferenceSheet<void>(context, (_) => const _ChangePasswordSheet());
 
-  Future<void> _showDeleteAccountSheet(BuildContext context) {
-    return showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const _DeleteAccountSheet(),
-    );
-  }
+  Future<void> _showDeleteAccountSheet(BuildContext context) =>
+      showPreferenceSheet<void>(context, (_) => const _DeleteAccountSheet());
 
   Future<void> _openArdhiWebApp(BuildContext context) async {
     final uri = Uri.parse('https://ardhi.co.tz');
@@ -251,7 +245,8 @@ class AccountPage extends ConsumerWidget {
     );
   }
 
-  static Widget _divider() => Divider(height: 1, color: Colors.grey.shade300);
+  static Widget _divider() =>
+      const Divider(height: 1, indent: 16, endIndent: 16);
 }
 
 class _ProfileCard extends StatelessWidget {
@@ -271,22 +266,22 @@ class _ProfileCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return _PanelCard(
       child: Padding(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.all(18),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
                 CircleAvatar(
-                  radius: 28,
-                  backgroundColor: const Color(0xFF001F3F),
+                  radius: 24,
+                  backgroundColor: Theme.of(context).colorScheme.primary,
                   child: Text(
                     name.isEmpty
                         ? '?'
                         : name.trim().characters.first.toUpperCase(),
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 24,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onPrimary,
+                      fontSize: 20,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -301,20 +296,26 @@ class _ProfileCard extends StatelessWidget {
                           Expanded(
                             child: Text(
                               name,
-                              style: const TextStyle(
-                                fontSize: 19,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 17,
                                 fontWeight: FontWeight.w700,
-                                color: Colors.black87,
+                                color: Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
                           ),
                           if (isVerified)
-                            const Padding(
-                              padding: EdgeInsets.only(left: 6),
+                            Padding(
+                              padding: const EdgeInsets.only(left: 6),
                               child: HugeIcon(
                                 icon: HugeIcons.strokeRoundedCheckmarkCircle01,
-                                color: Color(0xFF1B7F46),
-                                size: 22,
+                                color:
+                                    Theme.of(context).brightness ==
+                                        Brightness.dark
+                                    ? const Color(0xFF81D9A7)
+                                    : const Color(0xFF1B7F46),
+                                size: 18,
                               ),
                             ),
                         ],
@@ -322,14 +323,26 @@ class _ProfileCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         email,
-                        style: const TextStyle(color: Colors.black54),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                       if ((phone ?? '').trim().isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 4),
                           child: Text(
                             phone!,
-                            style: const TextStyle(color: Colors.black54),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
                           ),
                         ),
                     ],
@@ -345,13 +358,17 @@ class _ProfileCard extends StatelessWidget {
                   vertical: 8,
                 ),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF4E5),
+                  color: Theme.of(context).brightness == Brightness.dark
+                      ? const Color(0xFFB26A00).withValues(alpha: 0.18)
+                      : const Color(0xFFFFF4E5),
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
                   context.l10n.t('Email not verified'),
-                  style: const TextStyle(
-                    color: Color(0xFFB26A00),
+                  style: TextStyle(
+                    color: Theme.of(context).brightness == Brightness.dark
+                        ? const Color(0xFFFFC36A)
+                        : const Color(0xFFB26A00),
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -375,10 +392,10 @@ class _SectionLabel extends StatelessWidget {
       padding: const EdgeInsets.only(left: 4, bottom: 8),
       child: Text(
         text,
-        style: const TextStyle(
-          color: Color(0xFF001F3F),
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.primary,
           fontWeight: FontWeight.w700,
-          fontSize: 16,
+          fontSize: 14,
         ),
       ),
     );
@@ -393,9 +410,9 @@ class _PanelCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       elevation: 0,
-      shadowColor: Colors.black.withValues(alpha: 0.05),
+      shadowColor: Theme.of(context).colorScheme.shadow.withValues(alpha: 0.05),
       borderRadius: BorderRadius.circular(18),
       clipBehavior: Clip.antiAlias,
       child: child,
@@ -420,18 +437,54 @@ class _ActionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ListTile(
-      title: Text(
-        title,
-        style: TextStyle(
-          fontWeight: FontWeight.w600,
-          color: titleColor ?? Colors.black87,
+    final scheme = Theme.of(context).colorScheme;
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontSize: 15,
+                      height: 1.2,
+                      fontWeight: FontWeight.w600,
+                      color: titleColor ?? scheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 3),
+                  Text(
+                    subtitle,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      height: 1.35,
+                      color: scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 24,
+              child: Center(
+                child:
+                    trailing ??
+                    HugeIcon(
+                      icon: HugeIcons.strokeRoundedArrowRight01,
+                      size: 18,
+                      color: scheme.onSurfaceVariant,
+                    ),
+              ),
+            ),
+          ],
         ),
       ),
-      subtitle: Text(subtitle),
-      trailing:
-          trailing ?? const Icon(Icons.chevron_right, color: Colors.black45),
-      onTap: onTap,
     );
   }
 }
@@ -507,7 +560,7 @@ class _UpdateProfileSheetState extends ConsumerState<_UpdateProfileSheet> {
               controller: _nameController,
               decoration: InputDecoration(
                 labelText: context.l10n.t('Full name'),
-                prefixIcon: Icon(Icons.person_outline_rounded),
+                prefixIcon: AuthFormIcon(icon: HugeIcons.strokeRoundedUser),
               ),
               validator: (value) => value == null || value.trim().isEmpty
                   ? context.l10n.t('Name is required')
@@ -519,7 +572,7 @@ class _UpdateProfileSheetState extends ConsumerState<_UpdateProfileSheet> {
               keyboardType: TextInputType.emailAddress,
               decoration: InputDecoration(
                 labelText: context.l10n.t('Email address'),
-                prefixIcon: Icon(Icons.email_outlined),
+                prefixIcon: AuthFormIcon(icon: HugeIcons.strokeRoundedMail01),
               ),
               validator: (value) => value == null || value.trim().isEmpty
                   ? context.l10n.t('Email is required')
@@ -531,7 +584,7 @@ class _UpdateProfileSheetState extends ConsumerState<_UpdateProfileSheet> {
               keyboardType: TextInputType.phone,
               decoration: InputDecoration(
                 labelText: context.l10n.t('Phone number'),
-                prefixIcon: Icon(Icons.phone_outlined),
+                prefixIcon: AuthFormIcon(icon: HugeIcons.strokeRoundedCall),
               ),
             ),
             const SizedBox(height: 20),
@@ -699,11 +752,14 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
   ) {
     return InputDecoration(
       labelText: label,
-      prefixIcon: const Icon(Icons.lock_outline_rounded),
+      prefixIcon: const AuthFormIcon(icon: HugeIcons.strokeRoundedLock),
       suffixIcon: IconButton(
         onPressed: toggle,
-        icon: Icon(
-          obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+        icon: HugeIcon(
+          icon: obscure
+              ? HugeIcons.strokeRoundedViewOff
+              : HugeIcons.strokeRoundedView,
+          size: 20,
         ),
       ),
     );
@@ -816,16 +872,20 @@ class _DeleteAccountSheetState extends ConsumerState<_DeleteAccountSheet> {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF1F0),
+              color: Theme.of(context).colorScheme.errorContainer,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFFECACA)),
+              border: Border.all(
+                color: Theme.of(
+                  context,
+                ).colorScheme.error.withValues(alpha: 0.35),
+              ),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(
-                  Icons.warning_amber_rounded,
-                  color: Color(0xFFB42318),
+                HugeIcon(
+                  icon: HugeIcons.strokeRoundedAlert02,
+                  color: Theme.of(context).colorScheme.error,
                   size: 24,
                 ),
                 const SizedBox(width: 10),
@@ -837,7 +897,7 @@ class _DeleteAccountSheetState extends ConsumerState<_DeleteAccountSheet> {
                     style: GoogleFonts.inter(
                       fontSize: 13,
                       height: 1.45,
-                      color: const Color(0xFF7A271A),
+                      color: Theme.of(context).colorScheme.onErrorContainer,
                       fontWeight: FontWeight.w500,
                     ),
                   ),
@@ -873,7 +933,7 @@ class _DeleteAccountSheetState extends ConsumerState<_DeleteAccountSheet> {
             style: GoogleFonts.inter(
               fontSize: 13,
               fontWeight: FontWeight.w700,
-              color: Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 8),
@@ -881,16 +941,16 @@ class _DeleteAccountSheetState extends ConsumerState<_DeleteAccountSheet> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
             decoration: BoxDecoration(
-              color: Colors.grey.shade50,
+              color: Theme.of(context).colorScheme.surfaceContainerHighest,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: Colors.grey.shade300),
+              border: Border.all(color: Theme.of(context).colorScheme.outline),
             ),
             child: Text(
               email.isEmpty ? context.l10n.t('No email found') : email,
               style: GoogleFonts.inter(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: Colors.black87,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ),
@@ -910,17 +970,21 @@ class _DeleteAccountSheetState extends ConsumerState<_DeleteAccountSheet> {
                           autofillHints: const [AutofillHints.password],
                           decoration: InputDecoration(
                             labelText: context.l10n.t('Current password'),
-                            prefixIcon: const Icon(Icons.lock_outline_rounded),
+                            prefixIcon: const AuthFormIcon(
+                              icon: HugeIcons.strokeRoundedLock,
+                              size: 20,
+                            ),
                             suffixIcon: IconButton(
                               onPressed: () {
                                 setState(() {
                                   _obscurePassword = !_obscurePassword;
                                 });
                               },
-                              icon: Icon(
-                                _obscurePassword
-                                    ? Icons.visibility_off_outlined
-                                    : Icons.visibility_outlined,
+                              icon: HugeIcon(
+                                icon: _obscurePassword
+                                    ? HugeIcons.strokeRoundedViewOff
+                                    : HugeIcons.strokeRoundedView,
+                                size: 20,
                               ),
                             ),
                           ),
@@ -936,7 +1000,9 @@ class _DeleteAccountSheetState extends ConsumerState<_DeleteAccountSheet> {
                           style: GoogleFonts.inter(
                             fontSize: 12,
                             height: 1.45,
-                            color: Colors.black54,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           ),
                         ),
                         const SizedBox(height: 18),
@@ -980,7 +1046,10 @@ class _DeleteAccountSheetState extends ConsumerState<_DeleteAccountSheet> {
                           ],
                           decoration: InputDecoration(
                             labelText: context.l10n.t('Verification code'),
-                            prefixIcon: Icon(Icons.pin_outlined),
+                            prefixIcon: AuthFormIcon(
+                              icon: HugeIcons.strokeRoundedPinCode,
+                              size: 20,
+                            ),
                             helperText: context.l10n.t(
                               'Enter the 6-digit code sent to your email.',
                             ),
@@ -1000,7 +1069,9 @@ class _DeleteAccountSheetState extends ConsumerState<_DeleteAccountSheet> {
                           style: GoogleFonts.inter(
                             fontSize: 12,
                             height: 1.45,
-                            color: Colors.black54,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           ),
                         ),
                         const SizedBox(height: 18),
@@ -1059,10 +1130,14 @@ class _StepChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: active ? const Color(0xFFFFF1F0) : Colors.grey.shade100,
+        color: active
+            ? Theme.of(context).colorScheme.errorContainer
+            : Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(999),
         border: Border.all(
-          color: active ? const Color(0xFFFECACA) : Colors.grey.shade300,
+          color: active
+              ? Theme.of(context).colorScheme.error.withValues(alpha: 0.35)
+              : Theme.of(context).colorScheme.outline,
         ),
       ),
       child: Text(
@@ -1071,7 +1146,9 @@ class _StepChip extends StatelessWidget {
         style: GoogleFonts.inter(
           fontSize: 12,
           fontWeight: FontWeight.w700,
-          color: active ? const Color(0xFFB42318) : Colors.black54,
+          color: active
+              ? Theme.of(context).colorScheme.error
+              : Theme.of(context).colorScheme.onSurfaceVariant,
         ),
       ),
     );
@@ -1086,47 +1163,18 @@ class _SheetFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(12, 12, 12, bottomInset + 12),
-      child: Material(
-        color: Colors.transparent,
-        child: Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(22),
-          ),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 44,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Text(
-                  title,
-                  style: const TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w700,
-                    color: Colors.black87,
-                  ),
-                ),
-                const SizedBox(height: 18),
-                child,
-              ],
-            ),
-          ),
+    return SheetFrame(
+      accent: Theme.of(context).colorScheme.primary,
+      icon: HugeIcons.strokeRoundedUser,
+      title: title,
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          0,
+          20,
+          MediaQuery.viewInsetsOf(context).bottom + 4,
         ),
+        child: child,
       ),
     );
   }
@@ -1142,15 +1190,17 @@ class _SheetError extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
+        color: Theme.of(context).colorScheme.errorContainer,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFFCA5A5)),
+        border: Border.all(
+          color: Theme.of(context).colorScheme.error.withValues(alpha: 0.35),
+        ),
       ),
       child: Text(
         message,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 13,
-          color: Color(0xFFDC2626),
+          color: Theme.of(context).colorScheme.onErrorContainer,
           fontWeight: FontWeight.w500,
         ),
       ),

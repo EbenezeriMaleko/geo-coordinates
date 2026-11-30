@@ -60,9 +60,6 @@ class DeviceSessionsPage extends ConsumerStatefulWidget {
 }
 
 class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
-  static const Color _pageBackground = Color(0xFFF7F7F8);
-  static const Color _cardBorder = Color(0xFFE8ECF0);
-
   int page = 1;
   int? busy;
   bool confirming = false;
@@ -167,7 +164,7 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
                 fontSize: 13,
                 height: 1.35,
                 fontWeight: FontWeight.w500,
-                color: isError ? scheme.error : Colors.black87,
+                color: isError ? scheme.error : scheme.onSurface,
               ),
             ),
           ),
@@ -179,19 +176,26 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
   Widget _infoRow(dynamic icon, String label, String value) {
     return Row(
       children: [
-        HugeIcon(icon: icon, color: Colors.black38, size: 16),
+        HugeIcon(
+          icon: icon,
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          size: 16,
+        ),
         const SizedBox(width: 8),
         Text(
           '$label  ',
-          style: const TextStyle(fontSize: 12.5, color: Colors.black54),
+          style: TextStyle(
+            fontSize: 12.5,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
         Expanded(
           child: Text(
             value,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
-              color: Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
         ),
@@ -209,10 +213,10 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isCurrent ? accent.withValues(alpha: 0.35) : _cardBorder,
+          color: isCurrent ? accent.withValues(alpha: 0.35) : scheme.outline,
           width: isCurrent ? 1.4 : 1,
         ),
       ),
@@ -227,14 +231,14 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
                 decoration: BoxDecoration(
                   color: isCurrent
                       ? accent.withValues(alpha: 0.10)
-                      : const Color(0xFFF1F3F5),
+                      : scheme.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 alignment: Alignment.center,
                 child: HugeIcon(
                   icon: HugeIcons.strokeRoundedSmartPhone01,
-                  color: isCurrent ? accent : Colors.black54,
-                  size: 22,
+                  color: isCurrent ? accent : scheme.onSurfaceVariant,
+                  size: 20,
                 ),
               ),
               const SizedBox(width: 12),
@@ -243,32 +247,36 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
                   item['name']?.toString() ?? 'Existing session',
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w700,
-                    color: Colors.black87,
+                    color: scheme.onSurface,
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 12),
               Flexible(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 5,
-                  ),
-                  decoration: BoxDecoration(
-                    color: isCurrent
-                        ? accent.withValues(alpha: 0.10)
-                        : const Color(0xFFF1F3F5),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Text(
-                    isCurrent ? 'Current device' : 'Other session',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: isCurrent ? accent : Colors.black54,
+                child: Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: isCurrent
+                          ? accent.withValues(alpha: 0.10)
+                          : scheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      isCurrent ? 'Current device' : 'Other session',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: isCurrent ? accent : scheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ),
@@ -317,10 +325,7 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
                       ),
                 label: Text(
                   isBusy ? 'Signing out...' : 'Sign out device',
-                  style: const TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
                 ),
               ),
             ),
@@ -332,9 +337,11 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
 
   Widget _pagination(int last) {
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: _cardBorder)),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border(
+          top: BorderSide(color: Theme.of(context).colorScheme.outline),
+        ),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       child: Row(
@@ -345,19 +352,19 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
             onPressed: busy == null && page > 1
                 ? () => setState(() => page--)
                 : null,
-            icon: const HugeIcon(
+            icon: HugeIcon(
               icon: HugeIcons.strokeRoundedArrowLeft01,
-              color: Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
               size: 22,
             ),
           ),
           Flexible(
             child: Text(
               'Page $page of $last',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
-                color: Colors.black87,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ),
@@ -366,9 +373,9 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
             onPressed: busy == null && page < last
                 ? () => setState(() => page++)
                 : null,
-            icon: const HugeIcon(
+            icon: HugeIcon(
               icon: HugeIcons.strokeRoundedArrowRight01,
-              color: Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
               size: 22,
             ),
           ),
@@ -398,9 +405,9 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
             onPressed: busy == null
                 ? () => Navigator.of(context).maybePop()
                 : null,
-            icon: const HugeIcon(
+            icon: HugeIcon(
               icon: HugeIcons.strokeRoundedArrowLeft01,
-              color: Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
               size: 29,
             ),
           ),
@@ -413,16 +420,16 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
             IconButton(
               tooltip: 'Refresh devices',
               onPressed: available && busy == null ? refresh : null,
-              icon: const HugeIcon(
+              icon: HugeIcon(
                 icon: HugeIcons.strokeRoundedRefresh,
-                color: Colors.black87,
+                color: Theme.of(context).colorScheme.onSurface,
                 size: 22,
               ),
             ),
           ],
         ),
         body: ColoredBox(
-          color: _pageBackground,
+          color: Theme.of(context).scaffoldBackgroundColor,
           child: !available
               ? const Center(
                   child: Text('Account changed. Reopen signed-in devices.'),
@@ -436,9 +443,11 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const HugeIcon(
+                          HugeIcon(
                             icon: HugeIcons.strokeRoundedWifiOff01,
-                            color: Colors.black38,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                             size: 40,
                           ),
                           const SizedBox(height: 12),
@@ -510,8 +519,8 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
                                   ],
                                   const SizedBox(height: 16),
                                   if (items.isEmpty)
-                                    const Padding(
-                                      padding: EdgeInsets.symmetric(
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
                                         vertical: 40,
                                       ),
                                       child: Column(
@@ -519,14 +528,18 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
                                           HugeIcon(
                                             icon: HugeIcons
                                                 .strokeRoundedSmartPhone01,
-                                            color: Colors.black26,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.onSurfaceVariant,
                                             size: 40,
                                           ),
                                           SizedBox(height: 10),
                                           Text(
                                             'No active sessions found.',
                                             style: TextStyle(
-                                              color: Colors.black54,
+                                              color: Theme.of(
+                                                context,
+                                              ).colorScheme.onSurfaceVariant,
                                             ),
                                           ),
                                         ],

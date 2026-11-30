@@ -18,8 +18,6 @@ import 'plans_catalog.dart';
 // ── Shared look for this page ──────────────────────────────────────
 const Color _personalAccent = Color(0xFF001F3F);
 const Color _companyAccent = Color(0xFF001F3F);
-const Color _pageBackground = Color(0xFFF7F7F8);
-const Color _cardBorder = Color(0xFFE8ECF0);
 const Color _amber = Color(0xFFB26A00);
 const Color _amberSoft = Color(0xFFFFF4E0);
 const Color _green = Color(0xFF1B7F4B);
@@ -78,8 +76,12 @@ class PlansAccessPage extends ConsumerWidget {
     final overview = ref.watch(subscriptionOverviewProvider);
     final workspace = ref.watch(workspaceProvider);
     final isCompany = workspace.activeCompanyId != null;
-    final accent = isCompany ? _companyAccent : _personalAccent;
     final baseTheme = Theme.of(context);
+    final accent = baseTheme.brightness == Brightness.dark
+        ? baseTheme.colorScheme.primary
+        : isCompany
+        ? _companyAccent
+        : _personalAccent;
 
     Future<void> refresh() async {
       ref.invalidate(subscriptionOverviewProvider);
@@ -97,7 +99,8 @@ class PlansAccessPage extends ConsumerWidget {
       child: WorkspaceScaffold(
         company: isCompany,
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: baseTheme.colorScheme.surface,
+          foregroundColor: baseTheme.colorScheme.onSurface,
           surfaceTintColor: Colors.transparent,
           scrolledUnderElevation: 0,
           elevation: 0,
@@ -111,9 +114,9 @@ class PlansAccessPage extends ConsumerWidget {
             IconButton(
               tooltip: 'Refresh',
               onPressed: refresh,
-              icon: const HugeIcon(
+              icon: HugeIcon(
                 icon: HugeIcons.strokeRoundedRefresh,
-                color: Colors.black87,
+                color: Theme.of(context).colorScheme.onSurface,
                 size: 22,
               ),
             ),
@@ -121,7 +124,7 @@ class PlansAccessPage extends ConsumerWidget {
           ],
         ),
         body: ColoredBox(
-          color: _pageBackground,
+          color: baseTheme.scaffoldBackgroundColor,
           child: overview.when(
             skipLoadingOnRefresh: false,
             skipLoadingOnReload: false,
@@ -132,9 +135,9 @@ class PlansAccessPage extends ConsumerWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const HugeIcon(
+                    HugeIcon(
                       icon: HugeIcons.strokeRoundedWifiOff01,
-                      color: Colors.black26,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                       size: 40,
                     ),
                     const SizedBox(height: 12),
@@ -147,10 +150,13 @@ class PlansAccessPage extends ConsumerWidget {
                       ),
                     ),
                     const SizedBox(height: 6),
-                    const Text(
+                    Text(
                       'Check your connection and try again.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 13, color: Colors.black54),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                     const SizedBox(height: 16),
                     FilledButton.tonal(
@@ -353,7 +359,9 @@ class _PlanHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
+    final accent = Theme.of(context).brightness == Brightness.dark
+        ? _personalAccent
+        : Theme.of(context).colorScheme.primary;
 
     final footer = !hasSubscription
         ? 'Pick a plan below to get started.'
@@ -412,10 +420,10 @@ class _PlanHero extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Icon(
-                              isCompany
-                                  ? Icons.business_outlined
-                                  : Icons.person_outline_rounded,
+                            HugeIcon(
+                              icon: isCompany
+                                  ? HugeIcons.strokeRoundedBuilding03
+                                  : HugeIcons.strokeRoundedUser,
                               size: 14,
                               color: Colors.white,
                             ),
@@ -425,7 +433,7 @@ class _PlanHero extends StatelessWidget {
                                 workspaceLabel,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
                                   color: Colors.white,
@@ -448,7 +456,7 @@ class _PlanHero extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         planName,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 26,
                           fontWeight: FontWeight.w800,
                           color: Colors.white,
@@ -492,15 +500,23 @@ class _PlanHero extends StatelessWidget {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: _amberSoft,
+                                  color:
+                                      Theme.of(context).brightness ==
+                                          Brightness.dark
+                                      ? _amber.withValues(alpha: 0.18)
+                                      : _amberSoft,
                                   borderRadius: BorderRadius.circular(20),
                                 ),
-                                child: const Text(
+                                child: Text(
                                   'Pending approval',
                                   style: TextStyle(
                                     fontSize: 11,
                                     fontWeight: FontWeight.w700,
-                                    color: _amber,
+                                    color:
+                                        Theme.of(context).brightness ==
+                                            Brightness.dark
+                                        ? const Color(0xFFFFC36A)
+                                        : _amber,
                                   ),
                                 ),
                               ),
@@ -556,19 +572,21 @@ class _PendingBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final warning = dark ? const Color(0xFFFFC36A) : _amber;
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: _amberSoft,
+        color: dark ? _amber.withValues(alpha: 0.18) : _amberSoft,
         borderRadius: BorderRadius.circular(14),
       ),
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           HugeIcon(
             icon: HugeIcons.strokeRoundedClock01,
-            color: _amber,
+            color: warning,
             size: 20,
           ),
           SizedBox(width: 10),
@@ -581,7 +599,7 @@ class _PendingBanner extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: _amber,
+                    color: warning,
                   ),
                 ),
                 SizedBox(height: 2),
@@ -589,7 +607,7 @@ class _PendingBanner extends StatelessWidget {
                   'Your current access remains unchanged.',
                   style: TextStyle(
                     fontSize: 12.5,
-                    color: Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                     height: 1.3,
                   ),
                 ),
@@ -655,7 +673,9 @@ class _UsageTile extends StatelessWidget {
     final statusColor = reached
         ? scheme.error
         : warning
-        ? const Color(0xFFE08A00)
+        ? Theme.of(context).brightness == Brightness.dark
+              ? const Color(0xFFFFC36A)
+              : const Color(0xFFE08A00)
         : scheme.primary;
     final hasBar = used != null && limit != null && limit > 0;
     final ratio = hasBar ? (used / limit).clamp(0, 1).toDouble() : 0.0;
@@ -684,20 +704,50 @@ class _UsageTile extends StatelessWidget {
                   children: [
                     Text(
                       label,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
-                        color: Colors.black87,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       text,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: Colors.black54,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
+                    if (data['resets_at'] != null) ...[
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          HugeIcon(
+                            icon: HugeIcons.strokeRoundedClock01,
+                            color: scheme.onSurfaceVariant,
+                            size: 14,
+                          ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                            child: Text(
+                              'Resets ${_date(data['resets_at'])}',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(color: scheme.onSurfaceVariant),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                    if (label == 'Active shared links' &&
+                        (reached || warning)) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        'Revoke an unused link to free capacity.',
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -720,28 +770,15 @@ class _UsageTile extends StatelessWidget {
                 value: ratio,
                 minHeight: 6,
                 color: statusColor,
-                backgroundColor: const Color(0xFFEEF1F4),
+                backgroundColor: scheme.surfaceContainerHighest,
               ),
-            ),
-          ],
-          if (data['resets_at'] != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              'Resets ${_date(data['resets_at'])}',
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ],
-          if (label == 'Active shared links') ...[
-            const SizedBox(height: 8),
-            Text(
-              'Unexpired, unrevoked links. Revoke a link to free capacity.',
-              style: Theme.of(context).textTheme.bodySmall,
             ),
           ],
           if (reached || warning) ...[
             const SizedBox(height: 8),
             Row(
               children: [
+                const SizedBox(width: 52),
                 HugeIcon(
                   icon: HugeIcons.strokeRoundedAlert02,
                   color: statusColor,
@@ -862,10 +899,12 @@ class _PlanRequestsState extends ConsumerState<_PlanRequests> {
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: isCurrent ? accent.withValues(alpha: 0.4) : _cardBorder,
+          color: isCurrent
+              ? accent.withValues(alpha: 0.4)
+              : Theme.of(context).colorScheme.outline,
           width: isCurrent ? 1.4 : 1,
         ),
       ),
@@ -877,10 +916,10 @@ class _PlanRequestsState extends ConsumerState<_PlanRequests> {
               Expanded(
                 child: Text(
                   '${plan['name']}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 15.5,
                     fontWeight: FontWeight.w700,
-                    color: Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
@@ -920,7 +959,10 @@ class _PlanRequestsState extends ConsumerState<_PlanRequests> {
                 if (interval.isNotEmpty)
                   TextSpan(
                     text: '  / $interval',
-                    style: const TextStyle(fontSize: 13, color: Colors.black54),
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
               ],
             ),
@@ -929,10 +971,10 @@ class _PlanRequestsState extends ConsumerState<_PlanRequests> {
             const SizedBox(height: 8),
             Text(
               description,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 height: 1.4,
-                color: Colors.black54,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ],
@@ -980,24 +1022,27 @@ class _PlanRequestsState extends ConsumerState<_PlanRequests> {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      const Padding(
-        padding: EdgeInsets.fromLTRB(24, 22, 24, 8),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(24, 22, 24, 8),
         child: Text(
           'AVAILABLE PLANS',
           style: TextStyle(
             fontSize: 11.5,
             fontWeight: FontWeight.w700,
             letterSpacing: 0.6,
-            color: Colors.black45,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
       ),
       if (!widget.canRequest)
-        const Padding(
-          padding: EdgeInsets.fromLTRB(24, 0, 24, 10),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 10),
           child: Text(
             'Plan changes are unavailable right now.',
-            style: TextStyle(fontSize: 12.5, color: Colors.black54),
+            style: TextStyle(
+              fontSize: 12.5,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
       for (final plan in widget.plans) _planCard(plan),
@@ -1045,17 +1090,20 @@ class _RequestRow extends StatelessWidget {
               children: [
                 Text(
                   name,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w600,
-                    color: Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 if (created != null) ...[
                   const SizedBox(height: 2),
                   Text(
                     _date(created),
-                    style: const TextStyle(fontSize: 12, color: Colors.black54),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ],
@@ -1075,24 +1123,25 @@ class _StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final lower = status.toLowerCase();
+    final dark = Theme.of(context).brightness == Brightness.dark;
     Color fg;
     Color bg;
     if (lower.contains('pending')) {
-      fg = _amber;
-      bg = _amberSoft;
+      fg = dark ? const Color(0xFFFFC36A) : _amber;
+      bg = dark ? _amber.withValues(alpha: 0.18) : _amberSoft;
     } else if (lower.contains('approv') ||
         lower.contains('active') ||
         lower.contains('complete')) {
-      fg = _green;
-      bg = _greenSoft;
+      fg = dark ? const Color(0xFF81D9A7) : _green;
+      bg = dark ? _green.withValues(alpha: 0.18) : _greenSoft;
     } else if (lower.contains('reject') ||
         lower.contains('declin') ||
         lower.contains('cancel')) {
       fg = Theme.of(context).colorScheme.error;
       bg = fg.withValues(alpha: 0.10);
     } else {
-      fg = Colors.black54;
-      bg = const Color(0xFFF1F3F5);
+      fg = Theme.of(context).colorScheme.onSurfaceVariant;
+      bg = Theme.of(context).colorScheme.surfaceContainerHighest;
     }
     final label = status.isEmpty
         ? status
