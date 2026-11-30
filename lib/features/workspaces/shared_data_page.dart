@@ -403,7 +403,7 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
         context: context,
         useSafeArea: true,
         isScrollControlled: true,
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
         ),
@@ -430,7 +430,11 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                           ),
                           Text(
                             '${records.length} read-only ${records.length == 1 ? 'record' : 'records'}',
-                            style: const TextStyle(color: Colors.black54),
+                            style: TextStyle(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
+                            ),
                           ),
                         ],
                       ),
@@ -547,7 +551,7 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
       context: context,
       useSafeArea: true,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
@@ -671,11 +675,15 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                       Container(
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFF7F9FC),
-                          border: Border.all(color: const Color(0xFFE2E7ED)),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.surfaceContainerHighest,
+                          border: Border.all(
+                            color: Theme.of(context).colorScheme.outline,
+                          ),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const Row(
+                        child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             HugeIcon(
@@ -699,7 +707,9 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                                   Text(
                                     'Records remain in the company library. Team members receive read-only access.',
                                     style: TextStyle(
-                                      color: Colors.black54,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
                                       height: 1.4,
                                     ),
                                   ),
@@ -1058,7 +1068,7 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
       children: [
         Row(
           children: [
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -1068,7 +1078,9 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
                   ),
                   Text(
                     'Manage external, read-only record links.',
-                    style: TextStyle(color: Colors.black54),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
@@ -1101,30 +1113,34 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
           const SizedBox(height: 12),
         ],
         if (listing?.canManage == true && policy['available'] != true)
-          const PlanAccessLock(
-            locked: true,
-            child: AppFeedbackBanner(
-              type: AppFeedbackType.info,
-              title: 'Public links unavailable',
-              message: 'This service is not enabled for the current workspace.',
-            ),
+          const AppFeedbackBanner(
+            type: AppFeedbackType.info,
+            title: 'Public links unavailable',
+            message: 'This service is not enabled on the server.',
           )
-        else if (listing?.canManage == true && !canCreate)
+        else if (listing?.canManage == true &&
+            policy['workspace_enabled'] == false)
+          const AppFeedbackBanner(
+            type: AppFeedbackType.info,
+            title: 'Public sharing disabled',
+            message: 'Public links are disabled for this workspace.',
+          )
+        else if (listing?.canManage == true && policy['allowed'] != true)
           const PlanAccessLock(
             locked: true,
             child: AppFeedbackBanner(
               type: AppFeedbackType.info,
               title: 'Public sharing locked',
               message:
-                  'The workspace plan, sharing setting, or active-link allowance prevents new links.',
+                  'The workspace plan or active-link allowance prevents new links.',
             ),
           ),
         if (canCreate) ...[
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: const Color(0xFFE2E7ED)),
+              color: Theme.of(context).colorScheme.surface,
+              border: Border.all(color: Theme.of(context).colorScheme.outline),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Column(
@@ -1253,8 +1269,8 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Colors.white,
-            border: Border.all(color: const Color(0xFFE2E7ED)),
+            color: Theme.of(context).colorScheme.surface,
+            border: Border.all(color: Theme.of(context).colorScheme.outline),
             borderRadius: BorderRadius.circular(8),
           ),
           child: Column(
@@ -1270,7 +1286,9 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
                   ),
                   Text(
                     '$used / ${limit == -1 ? 'Unlimited' : limit ?? 'Unconfigured'} in use',
-                    style: const TextStyle(color: Colors.black54),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),
@@ -1278,12 +1296,14 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
               if (loading)
                 const AppLoadingState(label: 'Refreshing links')
               else if (listing == null || listing.links.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 18),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 18),
                   child: Text(
                     'No links in this company workspace.',
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.black54),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 )
               else
@@ -1582,8 +1602,8 @@ class _CompanyHandoverPanelState extends State<_CompanyHandoverPanel> {
   }) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: Colors.white,
-      border: Border.all(color: const Color(0xFFE2E7ED)),
+      color: Theme.of(context).colorScheme.surface,
+      border: Border.all(color: Theme.of(context).colorScheme.outline),
       borderRadius: BorderRadius.circular(8),
     ),
     child: Column(
@@ -1591,7 +1611,11 @@ class _CompanyHandoverPanelState extends State<_CompanyHandoverPanel> {
       children: [
         Row(
           children: [
-            HugeIcon(icon: icon, color: const Color(0xFF001F3F), size: 21),
+            HugeIcon(
+              icon: icon,
+              color: Theme.of(context).colorScheme.primary,
+              size: 21,
+            ),
             const SizedBox(width: 10),
             Text(
               title,
@@ -1602,7 +1626,10 @@ class _CompanyHandoverPanelState extends State<_CompanyHandoverPanel> {
         const SizedBox(height: 6),
         Text(
           description,
-          style: const TextStyle(color: Colors.black54, height: 1.4),
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            height: 1.4,
+          ),
         ),
         const SizedBox(height: 16),
         ...children,

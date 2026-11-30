@@ -6,7 +6,6 @@ import 'package:hugeicons/hugeicons.dart';
 
 import '../../../core/localization/app_localizations.dart';
 
-
 class ContactUsPage extends StatelessWidget {
   const ContactUsPage({super.key});
 
@@ -18,28 +17,31 @@ class ContactUsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final primary = theme.colorScheme.primary;
+    final colors = theme.colorScheme;
     final l10n = context.l10n;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F8FA),
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         leading: IconButton(
-          icon: const HugeIcon(
+          icon: HugeIcon(
             icon: HugeIcons.strokeRoundedArrowLeft01,
-            color: Colors.black87,
+            color: colors.onSurface,
           ),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
-        title: Text(l10n.t('Contact us'), style: GoogleFonts.inter(color: Colors.black87, fontSize: 18)),
-        backgroundColor: Colors.white,
+        title: Text(
+          l10n.t('Contact us'),
+          style: GoogleFonts.inter(color: colors.onSurface, fontSize: 18),
+        ),
+        backgroundColor: colors.surface,
         elevation: 0.5,
       ),
       body: SafeArea(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
           children: [
-            _headerCard(context, primary: primary),
+            _headerCard(context),
             const SizedBox(height: 12),
             _infoCard(
               context,
@@ -47,7 +49,8 @@ class ContactUsPage extends StatelessWidget {
               title: l10n.t('Address'),
               value: _address,
               helperText: l10n.t('Tap to copy'),
-              onTap: () => _copyToClipboard(context, l10n.t('Address'), _address),
+              onTap: () =>
+                  _copyToClipboard(context, l10n.t('Address'), _address),
             ),
             const SizedBox(height: 10),
             _infoCard(
@@ -73,16 +76,13 @@ class ContactUsPage extends StatelessWidget {
     );
   }
 
-  Widget _headerCard(BuildContext context, {required Color primary}) {
+  Widget _headerCard(BuildContext context) {
     final l10n = context.l10n;
+    final colors = Theme.of(context).colorScheme;
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(
-          colors: [primary, primary.withValues(alpha: 0.82)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
+        color: colors.primaryContainer,
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.08),
@@ -98,7 +98,7 @@ class ContactUsPage extends StatelessWidget {
           Text(
             l10n.t('We’d love to hear from you'),
             style: TextStyle(
-              color: Colors.white,
+              color: colors.onPrimaryContainer,
               fontSize: 18,
               fontWeight: FontWeight.w800,
             ),
@@ -106,7 +106,11 @@ class ContactUsPage extends StatelessWidget {
           SizedBox(height: 6),
           Text(
             l10n.t('Reach out anytime for support, feedback, or suggestions.'),
-            style: TextStyle(color: Colors.white, fontSize: 13, height: 1.35),
+            style: TextStyle(
+              color: colors.onPrimaryContainer,
+              fontSize: 13,
+              height: 1.35,
+            ),
           ),
         ],
       ),
@@ -121,8 +125,9 @@ class ContactUsPage extends StatelessWidget {
     required String helperText,
     required VoidCallback onTap,
   }) {
+    final colors = Theme.of(context).colorScheme;
     return Material(
-      color: Colors.white,
+      color: colors.surface,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -136,10 +141,10 @@ class ContactUsPage extends StatelessWidget {
                 height: 40,
                 width: 40,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF0C8A8C).withValues(alpha: 0.10),
+                  color: colors.primaryContainer,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: const Color(0xFF0C8A8C)),
+                child: Icon(icon, color: colors.onPrimaryContainer),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -148,28 +153,28 @@ class ContactUsPage extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: Colors.black54,
+                        color: colors.onSurfaceVariant,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 6),
                     SelectableText(
                       value,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: Colors.black87,
+                        color: colors.onSurface,
                         height: 1.25,
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
                       helperText,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: Colors.black45,
+                        color: colors.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -182,7 +187,7 @@ class ContactUsPage extends StatelessWidget {
                     : title == 'Email'
                     ? Icons.open_in_new_rounded
                     : Icons.content_copy_rounded,
-                color: Colors.black26,
+                color: colors.onSurfaceVariant,
               ),
             ],
           ),
@@ -211,9 +216,9 @@ class ContactUsPage extends StatelessWidget {
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (ok) return;
     if (!context.mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(context.l10n.t('Could not open email app'))));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.t('Could not open email app'))),
+    );
   }
 
   Future<void> _openPhone(BuildContext context, String phone) async {
@@ -221,8 +226,8 @@ class ContactUsPage extends StatelessWidget {
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (ok) return;
     if (!context.mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(context.l10n.t('Could not open phone app'))));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(context.l10n.t('Could not open phone app'))),
+    );
   }
 }

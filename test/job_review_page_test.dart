@@ -25,17 +25,20 @@ class _Workspace extends WorkspaceNotifier {
   );
 }
 
-Widget page(Map<String, dynamic> review) => ProviderScope(
+Widget page(
+  Map<String, dynamic> review, {
+  FeatureDecision decision = const FeatureDecision(
+    allowed: true,
+    name: 'Review',
+  ),
+  bool manager = false,
+  bool canSubmit = false,
+}) => ProviderScope(
   overrides: [
     authSessionProvider.overrideWith(_Session.new),
     workspaceProvider.overrideWith(_Workspace.new),
     entitlementProvider.overrideWith(
-      (ref) async => {
-        'company.review_workflow': const FeatureDecision(
-          allowed: true,
-          name: 'Review',
-        ),
-      },
+      (ref) async => {'company.review_workflow': decision},
     ),
     jobReviewProvider.overrideWith((ref, id) async => review),
   ],
@@ -53,9 +56,9 @@ Widget page(Map<String, dynamic> review) => ProviderScope(
         'status': 'completed',
       },
       company: 2,
-      manager: false,
+      manager: manager,
       writable: true,
-      canSubmit: false,
+      canSubmit: canSubmit,
       onChanged: () {},
     ),
   ),
@@ -92,6 +95,78 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('plan lock is hidden from a role-ineligible viewer', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      page(
+        {
+          'state': 'submitted',
+          'submitted_by': 3,
+          'permissions': {
+            'can_submit': false,
+            'can_reopen': false,
+            'can_decide': false,
+          },
+        },
+        decision: const FeatureDecision(
+          allowed: false,
+          name: 'Review',
+          reason: 'plan_required',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Review access — Plans & Access'), findsNothing);
+    expect(find.text('Approve'), findsNothing);
+  });
+  testWidgets('server-authorized reviewer sees plan lock when plan is denied', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      page(
+        {
+          'state': 'submitted',
+          'submitted_by': 3,
+          'permissions': {'can_decide': true},
+        },
+        decision: const FeatureDecision(
+          allowed: false,
+          name: 'Review',
+          reason: 'company_subscription_expired',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Review access — Plans & Access'), findsOneWidget);
+    expect(find.text('Approve'), findsNothing);
+  });
+  testWidgets('unavailable review service does not show a plan lock', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      page(
+        {
+          'state': 'submitted',
+          'submitted_by': 3,
+          'permissions': {'can_decide': true},
+        },
+        decision: const FeatureDecision(
+          allowed: false,
+          name: 'Review',
+          reason: 'feature_unavailable',
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Review access — Plans & Access'), findsNothing);
+    expect(
+      find.text(
+        'The review workflow is not available on this server. Refresh to check again.',
+      ),
+      findsOneWidget,
+    );
+  });
   testWidgets('self approval and absent server permission hide decisions', (
     tester,
   ) async {

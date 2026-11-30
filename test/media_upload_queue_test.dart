@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
@@ -36,9 +37,13 @@ class _FakeMediaService extends LocationMediaService {
     String bearerToken,
     String locationId,
     String filePath,
-    String mediaType,
-  ) async {
+    String mediaType, {
+    void Function(double progress)? onProgress,
+    MediaUploadCancellation? cancellation,
+  }) async {
     uploadsAttempted++;
+    onProgress?.call(0.5);
+    onProgress?.call(1);
     if (failNextUpload) {
       failNextUpload = false;
       throw Exception('offline');
@@ -57,6 +62,44 @@ class _FakeMediaService extends LocationMediaService {
       createdAt: null,
       updatedAt: null,
     );
+  }
+}
+
+class _CancellableMediaService extends LocationMediaService {
+  final started = Completer<void>();
+
+  @override
+  Future<LocationRecord> createLocation(
+    String bearerToken,
+    CreateLocationRequest request,
+  ) async => const LocationRecord(
+    id: 'location-1',
+    userId: '7',
+    name: 'Capture',
+    description: null,
+    latitude: null,
+    longitude: null,
+    mediaCount: 0,
+    media: [],
+    createdAt: null,
+    updatedAt: null,
+  );
+
+  @override
+  Future<LocationMediaItem> uploadLocationMedia(
+    String bearerToken,
+    String locationId,
+    String filePath,
+    String mediaType, {
+    void Function(double progress)? onProgress,
+    MediaUploadCancellation? cancellation,
+  }) async {
+    started.complete();
+    onProgress?.call(0.25);
+    while (cancellation?.isCancelled != true) {
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    }
+    throw Exception('cancelled');
   }
 }
 
@@ -145,5 +188,48 @@ void main() {
     expect(queue.tasks.single.status, MediaUploadStatus.uploading);
     await queue.recoverInterrupted('7');
     expect(queue.tasks.single.status, MediaUploadStatus.pending);
+  });
+
+  test('upload progress is reported to the caller', () async {
+    final queue = MediaUploadQueue(box);
+    final task = await queue.enqueue(
+      userId: '7',
+      filePath: file.path,
+      mediaType: 'image',
+      name: 'Capture',
+    );
+    final service = _FakeMediaService()..failNextUpload = false;
+    final progress = <double>[];
+
+    final uploaded = await MediaUploadSyncService(queue, service: service)
+        .syncTask(
+          id: task.id,
+          token: 'token',
+          userId: '7',
+          onProgress: progress.add,
+        );
+
+    expect(uploaded, isTrue);
+    expect(progress, [0.5, 1]);
+    expect(queue.tasks, isEmpty);
+  });
+
+  test('cancelling an active upload removes its queued task', () async {
+    final queue = MediaUploadQueue(box);
+    final task = await queue.enqueue(
+      userId: '7',
+      filePath: file.path,
+      mediaType: 'image',
+      name: 'Capture',
+    );
+    final service = _CancellableMediaService();
+    final sync = MediaUploadSyncService(queue, service: service);
+
+    final result = sync.syncTask(id: task.id, token: 'token', userId: '7');
+    await service.started.future;
+
+    expect(MediaUploadSyncService.cancelTask(task.id), isTrue);
+    expect(await result, isFalse);
+    expect(queue.tasks, isEmpty);
   });
 }

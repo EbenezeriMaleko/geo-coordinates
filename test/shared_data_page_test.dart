@@ -9,6 +9,7 @@ import 'package:http/testing.dart';
 import 'package:taref_gps/core/network/api_client.dart';
 import 'package:taref_gps/features/auth/models/auth_models.dart';
 import 'package:taref_gps/features/auth/providers/auth_provider.dart';
+import 'package:taref_gps/features/widget/plan_access_lock.dart';
 import 'package:taref_gps/features/workspaces/shared_data_page.dart';
 import 'package:taref_gps/features/workspaces/workspace_provider.dart';
 
@@ -29,8 +30,9 @@ class _Workspace extends WorkspaceNotifier {
 }
 
 class _Shares extends SharedDataService {
-  _Shares({required this.canManage});
+  _Shares({required this.canManage, this.linkPolicy});
   final bool canManage;
+  final Map<String, dynamic>? linkPolicy;
 
   @override
   Future<TeamSharesResult> teamShares(
@@ -51,6 +53,40 @@ class _Shares extends SharedDataService {
     lastPage: 1,
     canManage: canManage,
   );
+
+  @override
+  Future<CompanyLinksResult> companyLinks(String token, int page) async =>
+      CompanyLinksResult(
+        links: const [],
+        policy:
+            linkPolicy ??
+            const {
+              'available': true,
+              'workspace_enabled': true,
+              'allowed': true,
+              'allowance': {'used': 0, 'limit': -1},
+            },
+        canManage: canManage,
+        page: 1,
+        lastPage: 1,
+        total: 0,
+      );
+}
+
+Future<void> openLinks(WidgetTester tester, SharedDataService service) async {
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [
+        authSessionProvider.overrideWith(_Session.new),
+        workspaceProvider.overrideWith(_Workspace.new),
+        sharedDataServiceProvider.overrideWithValue(service),
+      ],
+      child: const MaterialApp(home: SharedDataPage()),
+    ),
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Links'));
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -318,5 +354,63 @@ void main() {
     expect(find.text('Handover'), findsOneWidget);
     expect(find.text('Links'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('server-disabled public links do not suggest a plan upgrade', (
+    tester,
+  ) async {
+    await openLinks(
+      tester,
+      _Shares(
+        canManage: true,
+        linkPolicy: const {
+          'available': false,
+          'workspace_enabled': true,
+          'allowed': false,
+          'allowance': {'used': 0, 'limit': null},
+        },
+      ),
+    );
+    expect(find.text('Public links unavailable'), findsOneWidget);
+    expect(find.byType(PlanAccessLock), findsNothing);
+  });
+
+  testWidgets(
+    'workspace-disabled public links remain an administrative state',
+    (tester) async {
+      await openLinks(
+        tester,
+        _Shares(
+          canManage: true,
+          linkPolicy: const {
+            'available': true,
+            'workspace_enabled': false,
+            'allowed': false,
+            'allowance': {'used': 0, 'limit': 5},
+          },
+        ),
+      );
+      expect(find.text('Public sharing disabled'), findsOneWidget);
+      expect(find.byType(PlanAccessLock), findsNothing);
+    },
+  );
+
+  testWidgets('public-link allowance denial opens Plans and Access', (
+    tester,
+  ) async {
+    await openLinks(
+      tester,
+      _Shares(
+        canManage: true,
+        linkPolicy: const {
+          'available': true,
+          'workspace_enabled': true,
+          'allowed': false,
+          'allowance': {'used': 5, 'limit': 5},
+        },
+      ),
+    );
+    expect(find.text('Public sharing locked'), findsOneWidget);
+    expect(find.byType(PlanAccessLock), findsOneWidget);
   });
 }

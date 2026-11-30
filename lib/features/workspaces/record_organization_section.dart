@@ -1,13 +1,16 @@
-import '../widget/plan_access_lock.dart';
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:hugeicons/hugeicons.dart';
+
 import '../../core/network/api_client.dart';
 import '../auth/providers/auth_provider.dart';
-import '../subscriptions/entitlement_provider.dart';
 import '../land_map/providers/land_cloud_provider.dart';
-import 'workspace_provider.dart';
+import '../subscriptions/entitlement_provider.dart';
+import '../widget/plan_access_lock.dart';
 import 'field_job_link_picker.dart';
+import 'workspace_provider.dart';
 
 typedef RecordAssignmentQuery = ({int company, String record});
 
@@ -30,6 +33,35 @@ final recordAssignmentProvider = FutureProvider.autoDispose
       final body = jsonDecode(response.body) as Map;
       return Map<String, dynamic>.from(body['data'] as Map? ?? {});
     });
+
+class RecordAssignmentService {
+  const RecordAssignmentService();
+
+  Future<void> save(
+    String token,
+    String record, {
+    required bool team,
+    required int? id,
+  }) async {
+    final response = await ApiClient.patchJson(
+      '/organization/records/$record/assignment',
+      bearerToken: token,
+      body: {team ? 'company_team_id' : 'company_project_id': id},
+    );
+    if (response.statusCode >= 200 && response.statusCode < 300) return;
+
+    final decoded = jsonDecode(response.body);
+    throw Exception(
+      decoded is Map
+          ? decoded['message'] ?? 'Unable to save assignment.'
+          : 'Unable to save assignment.',
+    );
+  }
+}
+
+final recordAssignmentServiceProvider = Provider<RecordAssignmentService>(
+  (ref) => const RecordAssignmentService(),
+);
 
 class RecordOrganizationSection extends ConsumerStatefulWidget {
   const RecordOrganizationSection({
@@ -82,19 +114,9 @@ class _RecordOrganizationSectionState
       error = null;
     });
     try {
-      final response = await ApiClient.patchJson(
-        '/organization/records/${widget.record}/assignment',
-        bearerToken: token,
-        body: {team ? 'company_team_id' : 'company_project_id': id},
-      );
-      if (response.statusCode < 200 || response.statusCode >= 300) {
-        final body = jsonDecode(response.body);
-        throw Exception(
-          body is Map
-              ? body['message'] ?? 'Unable to save assignment.'
-              : 'Unable to save assignment.',
-        );
-      }
+      await ref
+          .read(recordAssignmentServiceProvider)
+          .save(token, widget.record, team: team, id: id);
       if (!mounted ||
           widget.company != ref.read(workspaceProvider).activeCompanyId ||
           token != ref.read(authSessionProvider).token) {
@@ -128,119 +150,276 @@ class _RecordOrganizationSectionState
     final assignment = ref.watch(recordAssignmentProvider(query));
     final permissions = ref.watch(workspacePermissionsProvider).asData?.value;
     final features = ref.watch(entitlementProvider).asData?.value;
-    final manageable =
-        widget.canManage &&
-        ref
-                .watch(remoteLandDetailProvider(widget.record))
-                .asData
-                ?.value
-                .canManage ==
-            true;
-    final manager = manageable && permissions?['organization.manage'] == true;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const Divider(height: 24),
-        Text(
-          'Record organization',
-          style: Theme.of(context).textTheme.titleMedium,
-        ),
-        assignment.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.all(16),
-            child: Center(child: CircularProgressIndicator()),
-          ),
-          error: (_, _) => TextButton.icon(
-            onPressed: () => ref.invalidate(recordAssignmentProvider(query)),
-            icon: const Icon(Icons.refresh),
-            label: const Text('Organization unavailable. Retry'),
-          ),
-          data: (data) => Column(
+    final remoteManage = ref
+        .watch(remoteLandDetailProvider(widget.record))
+        .asData
+        ?.value
+        .canManage;
+    final recordManage = widget.canManage && remoteManage == true;
+    final organizationManage = permissions?['organization.manage'];
+    final colors = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
             children: [
-              for (final team in [false, true])
-                Builder(
-                  builder: (context) {
-                    final kind = team ? 'team' : 'project';
-                    final assigned = data['company_${kind}_id'] != null;
-                    final writable =
-                        manager &&
-                        features?['company.${team ? 'teams' : 'projects'}']
-                                ?.allowed ==
-                            true &&
-                        features?['land.view_and_edit']?.allowed == true;
-                    return ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(
-                        team ? Icons.groups_outlined : Icons.folder_outlined,
-                        size: 22,
-                      ),
-                      title: Text(
-                        data['${kind}_name']?.toString() ??
+              HugeIcon(
+                icon: HugeIcons.strokeRoundedFolder01,
+                size: 17,
+                color: colors.primary,
+              ),
+              const SizedBox(width: 8),
+              const Expanded(
+                child: Text(
+                  'Project and team',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                ),
+              ),
+              if (busy)
+                const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              else
+                IconButton(
+                  tooltip: 'Refresh assignment',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () =>
+                      ref.invalidate(recordAssignmentProvider(query)),
+                  icon: HugeIcon(
+                    icon: HugeIcons.strokeRoundedRefresh,
+                    size: 17,
+                    color: colors.primary,
+                  ),
+                ),
+            ],
+          ),
+          const Divider(height: 20),
+          assignment.when(
+            loading: () => const Padding(
+              padding: EdgeInsets.symmetric(vertical: 14),
+              child: Center(
+                child: SizedBox(
+                  width: 22,
+                  height: 22,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+              ),
+            ),
+            error: (_, _) => _OrganizationMessage(
+              message: 'Project and team assignments are unavailable.',
+              actionLabel: 'Retry',
+              onAction: () => ref.invalidate(recordAssignmentProvider(query)),
+            ),
+            data: (data) => Column(
+              children: [
+                for (final team in [false, true]) ...[
+                  Builder(
+                    builder: (context) {
+                      final kind = team ? 'team' : 'project';
+                      final assigned = data['company_${kind}_id'] != null;
+                      final organizationFeature =
+                          features?['company.${team ? 'teams' : 'projects'}'];
+                      final recordFeature = features?['land.view_and_edit'];
+                      final writable =
+                          recordManage &&
+                          organizationManage == true &&
+                          organizationFeature?.allowed == true &&
+                          recordFeature?.allowed == true;
+                      final planRestricted =
+                          recordManage &&
+                          organizationManage == true &&
+                          (organizationFeature?.allowed == false ||
+                              recordFeature?.allowed == false);
+                      return _AssignmentRow(
+                        team: team,
+                        name:
+                            data['${kind}_name']?.toString() ??
                             (assigned
                                 ? 'Unavailable $kind'
                                 : 'No $kind assigned'),
-                      ),
-                      subtitle: Text(
-                        data['${kind}_archived'] == true
-                            ? 'Archived $kind'
-                            : team
-                            ? 'Team'
-                            : 'Project',
-                      ),
-                      onTap: busy
-                          ? null
-                          : writable
-                          ? () => change(team)
-                          : features != null
-                          ? () => openPlansAccess(context)
-                          : null,
-                      trailing: !writable
-                          ? features == null
-                                ? null
-                                : const Icon(Icons.lock_outline, size: 20)
-                          : Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (assigned)
-                                  IconButton(
-                                    tooltip: 'Unassign $kind',
-                                    onPressed: busy
-                                        ? null
-                                        : () => change(team, clear: true),
-                                    icon: const Icon(Icons.close, size: 18),
-                                  ),
-                                IconButton(
-                                  tooltip: 'Assign $kind',
-                                  onPressed: busy ? null : () => change(team),
-                                  icon: const Icon(
-                                    Icons.edit_outlined,
-                                    size: 18,
-                                  ),
-                                ),
-                              ],
-                            ),
-                    );
-                  },
+                        archived: data['${kind}_archived'] == true,
+                        assigned: assigned,
+                        writable: writable,
+                        planRestricted: planRestricted,
+                        busy: busy,
+                        onAssign: () => change(team),
+                        onClear: () => change(team, clear: true),
+                      );
+                    },
+                  ),
+                  if (!team) Divider(height: 20, color: colors.outlineVariant),
+                ],
+              ],
+            ),
+          ),
+          if (error != null) ...[
+            const SizedBox(height: 12),
+            _OrganizationMessage(message: error!, error: true),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _AssignmentRow extends StatelessWidget {
+  const _AssignmentRow({
+    required this.team,
+    required this.name,
+    required this.archived,
+    required this.assigned,
+    required this.writable,
+    required this.planRestricted,
+    required this.busy,
+    required this.onAssign,
+    required this.onClear,
+  });
+
+  final bool team;
+  final String name;
+  final bool archived;
+  final bool assigned;
+  final bool writable;
+  final bool planRestricted;
+  final bool busy;
+  final VoidCallback onAssign;
+  final VoidCallback onClear;
+
+  @override
+  Widget build(BuildContext context) {
+    final kind = team ? 'team' : 'project';
+    final colors = Theme.of(context).colorScheme;
+    return Row(
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: colors.primary.withValues(alpha: 0.08),
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: HugeIcon(
+            icon: team
+                ? HugeIcons.strokeRoundedUserGroup
+                : HugeIcons.strokeRoundedFolder01,
+            size: 18,
+            color: colors.primary,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                team ? 'Team' : 'Project',
+                style: TextStyle(fontSize: 11, color: colors.onSurfaceVariant),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                name,
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: assigned ? FontWeight.w600 : FontWeight.w400,
+                  color: assigned ? colors.onSurface : colors.onSurfaceVariant,
+                ),
+              ),
+              if (archived)
+                Text(
+                  'Archived $kind',
+                  style: const TextStyle(
+                    fontSize: 10,
+                    color: Color(0xFFB45309),
+                  ),
                 ),
             ],
           ),
         ),
-        if (busy)
-          const Padding(
-            padding: EdgeInsets.all(8),
-            child: Center(
-              child: SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
+        if (writable)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (assigned)
+                IconButton(
+                  tooltip: 'Unassign $kind',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: busy ? null : onClear,
+                  icon: const HugeIcon(
+                    icon: HugeIcons.strokeRoundedCancel01,
+                    size: 17,
+                  ),
+                ),
+              IconButton(
+                tooltip: 'Assign $kind',
+                visualDensity: VisualDensity.compact,
+                onPressed: busy ? null : onAssign,
+                icon: const HugeIcon(
+                  icon: HugeIcons.strokeRoundedEdit02,
+                  size: 17,
+                ),
+              ),
+            ],
+          )
+        else if (planRestricted)
+          PlanAccessLock(
+            locked: true,
+            child: IconButton(
+              tooltip: 'Assignment requires plan access',
+              onPressed: () {},
+              icon: const HugeIcon(
+                icon: HugeIcons.strokeRoundedEdit02,
+                size: 17,
               ),
             ),
           ),
-        if (error != null)
-          Text(
-            error!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
+      ],
+    );
+  }
+}
+
+class _OrganizationMessage extends StatelessWidget {
+  const _OrganizationMessage({
+    required this.message,
+    this.actionLabel,
+    this.onAction,
+    this.error = false,
+  });
+
+  final String message;
+  final String? actionLabel;
+  final VoidCallback? onAction;
+  final bool error;
+
+  @override
+  Widget build(BuildContext context) {
+    final color = error
+        ? Theme.of(context).colorScheme.error
+        : Theme.of(context).colorScheme.onSurfaceVariant;
+    return Row(
+      children: [
+        HugeIcon(
+          icon: error
+              ? HugeIcons.strokeRoundedAlertCircle
+              : HugeIcons.strokeRoundedInformationCircle,
+          size: 18,
+          color: color,
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(message, style: TextStyle(fontSize: 12, color: color)),
+        ),
+        if (actionLabel != null && onAction != null)
+          TextButton(onPressed: onAction, child: Text(actionLabel!)),
       ],
     );
   }

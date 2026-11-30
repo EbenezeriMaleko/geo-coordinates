@@ -14,53 +14,61 @@ class WorkspaceScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final base = Theme.of(context);
-    final navy = company ? const Color(0xFF001F3F) : const Color(0xFF001F3F);
-    const border = Color(0xFFE2E7ED);
+    final dark = base.brightness == Brightness.dark;
+    final navy = dark ? base.colorScheme.primary : const Color(0xFF001F3F);
+    final border = dark ? base.colorScheme.outline : const Color(0xFFE2E7ED);
+    final surface = dark ? base.colorScheme.surface : Colors.white;
+    final foreground = dark
+        ? base.colorScheme.onSurface
+        : const Color(0xFF17212F);
+    final muted = dark
+        ? base.colorScheme.onSurfaceVariant
+        : const Color(0xFF667085);
     final shape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(8),
     );
     final theme = base.copyWith(
-      scaffoldBackgroundColor: Colors.white,
+      scaffoldBackgroundColor: dark
+          ? base.scaffoldBackgroundColor
+          : Colors.white,
       colorScheme: base.colorScheme.copyWith(
         primary: navy,
-        onPrimary: Colors.white,
-        surface: Colors.white,
-        onSurface: const Color(0xFF17212F),
-        onSurfaceVariant: const Color(0xFF667085),
+        onPrimary: dark ? base.colorScheme.onPrimary : Colors.white,
+        surface: surface,
+        onSurface: foreground,
+        onSurfaceVariant: muted,
       ),
       appBarTheme: base.appBarTheme.copyWith(
-        backgroundColor: Colors.white,
-        foregroundColor: Colors.black87,
+        backgroundColor: surface,
+        foregroundColor: foreground,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: base.textTheme.titleMedium?.copyWith(
-          color: Colors.black87,
+          color: foreground,
           fontWeight: FontWeight.w600,
           fontSize: 18,
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: const Color(0xFFF8FAFC),
+        fillColor: dark
+            ? base.colorScheme.surfaceContainerHighest
+            : const Color(0xFFF8FAFC),
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
           vertical: 14,
         ),
-        labelStyle: base.textTheme.bodyMedium?.copyWith(
-          color: const Color(0xFF667085),
-        ),
-        hintStyle: base.textTheme.bodyMedium?.copyWith(
-          color: const Color(0xFF98A2B3),
-        ),
+        labelStyle: base.textTheme.bodyMedium?.copyWith(color: muted),
+        hintStyle: base.textTheme.bodyMedium?.copyWith(color: muted),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: border),
+          borderSide: BorderSide(color: border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
-          borderSide: const BorderSide(color: border),
+          borderSide: BorderSide(color: border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(8),
@@ -70,7 +78,7 @@ class WorkspaceScaffold extends StatelessWidget {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: navy,
-          foregroundColor: Colors.white,
+          foregroundColor: dark ? base.colorScheme.onPrimary : Colors.white,
           minimumSize: const Size(0, 46),
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           shape: shape,
@@ -82,21 +90,21 @@ class WorkspaceScaffold extends StatelessWidget {
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
           foregroundColor: navy,
-          side: const BorderSide(color: border),
+          side: BorderSide(color: border),
           minimumSize: const Size(0, 44),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           shape: shape,
         ),
       ),
-      dividerTheme: const DividerThemeData(color: border, thickness: 1),
+      dividerTheme: DividerThemeData(color: border, thickness: 1),
       listTileTheme: ListTileThemeData(
         iconColor: navy,
         titleTextStyle: base.textTheme.bodyMedium?.copyWith(
-          color: const Color(0xFF17212F),
+          color: foreground,
           fontWeight: FontWeight.w500,
         ),
         subtitleTextStyle: base.textTheme.bodySmall?.copyWith(
-          color: const Color(0xFF667085),
+          color: muted,
           height: 1.5,
         ),
         minLeadingWidth: 24,

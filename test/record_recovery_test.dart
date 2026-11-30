@@ -105,6 +105,7 @@ Widget recovery(
   bool version = false,
   bool write = true,
   bool history = false,
+  ThemeData? theme,
 }) => ProviderScope(
   overrides: [
     authSessionProvider.overrideWith(_Session.new),
@@ -123,6 +124,7 @@ Widget recovery(
     recordRecoveryServiceProvider.overrideWithValue(service),
   ],
   child: MaterialApp(
+    theme: theme,
     builder: (context, child) => MediaQuery(
       data: MediaQuery.of(
         context,
@@ -294,6 +296,20 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+  testWidgets('history cards follow dark theme surfaces', (tester) async {
+    final theme = ThemeData.dark();
+    await open(tester, recovery(_Recovery(), history: true, theme: theme));
+    final card = tester.widget<Material>(
+      find
+          .ancestor(of: find.text('Old plot'), matching: find.byType(Material))
+          .first,
+    );
+    expect(card.color, theme.colorScheme.surface);
+    await tester.tap(find.text('Old plot'));
+    await tester.pumpAndSettle();
+    expect(find.text('Saved record details'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'stale revision failure keeps preview and does not claim restoration',
     (tester) async {

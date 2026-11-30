@@ -22,7 +22,6 @@ import 'package:saver_gallery/saver_gallery.dart';
 
 import '../../auth/providers/auth_provider.dart';
 import '../../subscriptions/entitlement_provider.dart';
-import '../../workspaces/workspace_provider.dart';
 import '../models/coordinate_format.dart';
 import '../models/reference_ellipsoid.dart';
 import '../services/coordinate_converter.dart';
@@ -1237,8 +1236,8 @@ class _MyLocationPageState extends ConsumerState<MyLocationPage>
     super.build(context);
     final l10n = context.l10n;
     final baseTheme = Theme.of(context);
-    final accent = ref.watch(workspaceProvider).activeCompanyId != null
-        ? const Color(0xFF001F3F)
+    final accent = baseTheme.brightness == Brightness.dark
+        ? baseTheme.colorScheme.primary
         : const Color(0xFF001F3F);
     final theme = baseTheme.copyWith(
       colorScheme: baseTheme.colorScheme.copyWith(primary: accent),
@@ -1282,11 +1281,13 @@ class _MyLocationPageState extends ConsumerState<MyLocationPage>
     final ageText = _formatAge(st.locationTimestamp);
 
     final bool isLive = _isStreaming && _blockReason == null;
-    final Color headerColor = theme.colorScheme.primary;
+    final Color headerColor = theme.brightness == Brightness.dark
+        ? const Color(0xFF001F3F)
+        : theme.colorScheme.primary;
 
     return SingleChildScrollView(
       child: Container(
-        color: const Color(0xFFF5F7FA),
+        color: theme.scaffoldBackgroundColor,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -1332,7 +1333,7 @@ class _MyLocationPageState extends ConsumerState<MyLocationPage>
                                 icon: HugeIcons.strokeRoundedMoreVertical,
                                 color: Colors.white,
                               ),
-                              color: Colors.white,
+                              color: theme.colorScheme.surface,
                               onSelected: (action) {
                                 if (action == MyLocationAction.savePoint &&
                                     ref
@@ -1461,10 +1462,10 @@ class _MyLocationPageState extends ConsumerState<MyLocationPage>
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Card(
                   elevation: 0,
-                  color: Colors.white,
+                  color: theme.colorScheme.surface,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(color: Colors.grey.shade200),
+                    side: BorderSide(color: theme.colorScheme.outlineVariant),
                   ),
                   child: Padding(
                     padding: const EdgeInsets.all(16),
@@ -1489,7 +1490,7 @@ class _MyLocationPageState extends ConsumerState<MyLocationPage>
                                   'Live coordinates and GPS tracking are off. Other app features remain available.',
                                 ),
                                 style: TextStyle(
-                                  color: Colors.black54,
+                                  color: theme.colorScheme.onSurfaceVariant,
                                   height: 1.3,
                                 ),
                               ),
@@ -1888,9 +1889,10 @@ class _CompassPageState extends ConsumerState<_CompassPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
+    final colors = theme.colorScheme;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
         child: Column(
           children: [
@@ -1901,14 +1903,14 @@ class _CompassPageState extends ConsumerState<_CompassPage> {
                   IconButton(
                     onPressed: () => Navigator.of(context).pop(),
                     icon: HugeIcon(icon: HugeIcons.strokeRoundedArrowLeft01),
-                    color: const Color(0xFF18212F),
+                    color: colors.onSurface,
                   ),
                   const Spacer(),
                   Text(
                     context.l10n.t('Compass'),
                     style: theme.textTheme.titleMedium?.copyWith(
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF18212F),
+                      color: colors.onSurface,
                     ),
                   ),
                   const Spacer(),
@@ -1994,7 +1996,7 @@ class _CompassPageState extends ConsumerState<_CompassPage> {
                                   '$_headingText $_shortDirectionText',
                                   style: theme.textTheme.displayMedium
                                       ?.copyWith(
-                                        color: const Color(0xFF18212F),
+                                        color: colors.onSurface,
                                         fontWeight: FontWeight.w900,
                                         fontSize: 48,
                                       ),
@@ -2015,12 +2017,10 @@ class _CompassPageState extends ConsumerState<_CompassPage> {
                                   width: double.infinity,
                                   padding: const EdgeInsets.all(16),
                                   decoration: BoxDecoration(
-                                    color: Colors.white,
+                                    color: colors.surface,
                                     borderRadius: BorderRadius.circular(16),
                                     border: Border.all(
-                                      color: Colors.black.withValues(
-                                        alpha: 0.06,
-                                      ),
+                                      color: colors.outlineVariant,
                                     ),
                                   ),
                                   child: Column(
@@ -2082,13 +2082,11 @@ class _CompassPageState extends ConsumerState<_CompassPage> {
                                   ),
                                   decoration: BoxDecoration(
                                     color: _heading == null
-                                        ? Colors.orange.shade50
-                                        : Colors.green.shade50,
+                                        ? colors.errorContainer
+                                        : colors.tertiaryContainer,
                                     borderRadius: BorderRadius.circular(12),
                                     border: Border.all(
-                                      color: _heading == null
-                                          ? Colors.orange.shade200
-                                          : Colors.green.shade200,
+                                      color: colors.outlineVariant,
                                     ),
                                   ),
                                   child: Row(
@@ -2098,8 +2096,8 @@ class _CompassPageState extends ConsumerState<_CompassPage> {
                                             ? HugeIcons.strokeRoundedCompass01
                                             : HugeIcons.strokeRoundedCompass01,
                                         color: _heading == null
-                                            ? Colors.orange.shade700
-                                            : Colors.green.shade700,
+                                            ? colors.onErrorContainer
+                                            : colors.onTertiaryContainer,
                                         size: 18,
                                       ),
                                       const SizedBox(width: 10),
@@ -2118,8 +2116,9 @@ class _CompassPageState extends ConsumerState<_CompassPage> {
                                           style: theme.textTheme.bodySmall
                                               ?.copyWith(
                                                 color: _heading == null
-                                                    ? Colors.orange.shade800
-                                                    : Colors.green.shade800,
+                                                    ? colors.onErrorContainer
+                                                    : colors
+                                                          .onTertiaryContainer,
                                                 fontWeight: FontWeight.w600,
                                               ),
                                         ),
@@ -2150,7 +2149,7 @@ class _CompassPageState extends ConsumerState<_CompassPage> {
             HugeIcon(
               icon: HugeIcons.strokeRoundedLocationOffline01,
               size: 48,
-              color: Colors.grey.shade400,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
             const SizedBox(height: 16),
             Text(
@@ -2158,7 +2157,10 @@ class _CompassPageState extends ConsumerState<_CompassPage> {
                 'Location permission is required for the compass sensor on Android.',
               ),
               textAlign: TextAlign.center,
-              style: TextStyle(color: Colors.grey.shade600, height: 1.5),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+                height: 1.5,
+              ),
             ),
             const SizedBox(height: 20),
             ElevatedButton(
@@ -2401,6 +2403,7 @@ class _CompassDetailRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Row(
       children: [
         HugeIcon(icon: icon, color: iconColor, size: 18),
@@ -2412,19 +2415,19 @@ class _CompassDetailRow extends StatelessWidget {
             children: [
               Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: Color(0xFF667085),
+                  color: colors.onSurfaceVariant,
                 ),
               ),
               const SizedBox(height: 2),
               Text(
                 value,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w800,
-                  color: Color(0xFF18212F),
+                  color: colors.onSurface,
                 ),
               ),
             ],
@@ -2800,7 +2803,7 @@ class _StatCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -2830,7 +2833,7 @@ class _StatCard extends StatelessWidget {
                 Text(
                   label,
                   style: theme.textTheme.bodySmall?.copyWith(
-                    color: Colors.black45,
+                    color: theme.colorScheme.onSurfaceVariant,
                     fontWeight: FontWeight.w600,
                     fontSize: 11,
                   ),
@@ -2839,7 +2842,7 @@ class _StatCard extends StatelessWidget {
                 Text(
                   value,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: valueColor ?? Colors.black87,
+                    color: valueColor ?? theme.colorScheme.onSurface,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -2961,6 +2964,7 @@ class _CapturedPhotoDetailsSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final pos = capture.position;
     final placemarkText = context.l10n.t(_formatPlacemark(capture.placemark));
     final date = capture.capturedAt;
@@ -2990,9 +2994,9 @@ class _CapturedPhotoDetailsSheet extends ConsumerWidget {
         : '${pos.heading.toStringAsFixed(1)}°';
 
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
       ),
       child: SafeArea(
         top: false,
@@ -3006,7 +3010,7 @@ class _CapturedPhotoDetailsSheet extends ConsumerWidget {
                   width: 44,
                   height: 4,
                   decoration: BoxDecoration(
-                    color: Colors.grey.shade300,
+                    color: colors.outlineVariant,
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),
@@ -3029,7 +3033,7 @@ class _CapturedPhotoDetailsSheet extends ConsumerWidget {
                         Text(
                           when,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: Colors.black54,
+                            color: colors.onSurfaceVariant,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -3043,7 +3047,7 @@ class _CapturedPhotoDetailsSheet extends ConsumerWidget {
                         icon: const HugeIcon(
                           icon: HugeIcons.strokeRoundedShare01,
                         ),
-                        color: Colors.black54,
+                        color: colors.onSurfaceVariant,
                       ),
                       if (onDelete != null)
                         IconButton(
@@ -3061,7 +3065,7 @@ class _CapturedPhotoDetailsSheet extends ConsumerWidget {
                         icon: const HugeIcon(
                           icon: HugeIcons.strokeRoundedCancel01,
                         ),
-                        color: Colors.black54,
+                        color: colors.onSurfaceVariant,
                       ),
                     ],
                   ),
@@ -3093,7 +3097,7 @@ class _CapturedPhotoDetailsSheet extends ConsumerWidget {
               const SizedBox(height: 14),
               Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: colors.surfaceContainerLow,
                   borderRadius: BorderRadius.circular(18),
                   boxShadow: [
                     BoxShadow(
@@ -3114,12 +3118,12 @@ class _CapturedPhotoDetailsSheet extends ConsumerWidget {
                             fit: BoxFit.contain,
                             errorBuilder: (_, _, _) => Container(
                               height: 300,
-                              color: Colors.grey.shade200,
-                              child: const Center(
+                              color: colors.surfaceContainerHighest,
+                              child: Center(
                                 child: HugeIcon(
                                   icon: HugeIcons.strokeRoundedImage01,
                                   size: 42,
-                                  color: Colors.black38,
+                                  color: colors.onSurfaceVariant,
                                 ),
                               ),
                             ),
@@ -3197,12 +3201,13 @@ class _DetailSection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
+        color: colors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: colors.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -3210,7 +3215,7 @@ class _DetailSection extends StatelessWidget {
           Text(
             title,
             style: theme.textTheme.bodySmall?.copyWith(
-              color: Colors.black54,
+              color: colors.onSurfaceVariant,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.2,
             ),
@@ -3230,22 +3235,23 @@ class _MetaChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: Colors.grey.shade100,
+        color: colors.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: colors.outlineVariant),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          HugeIcon(icon: icon, size: 16, color: Colors.black54),
+          HugeIcon(icon: icon, size: 16, color: colors.onSurfaceVariant),
           const SizedBox(width: 6),
           Text(
             label,
-            style: const TextStyle(
-              color: Colors.black87,
+            style: TextStyle(
+              color: colors.onSurface,
               fontSize: 12,
               fontWeight: FontWeight.w600,
             ),

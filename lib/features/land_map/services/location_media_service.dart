@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:async';
 
 import 'package:http/http.dart' as http;
 
@@ -7,6 +8,25 @@ import '../../../core/network/api_client.dart';
 import '../../auth/services/auth_service.dart';
 import '../models/location_media_models.dart';
 import 'package:http_parser/http_parser.dart';
+
+class MediaUploadCancellation {
+  bool _cancelled = false;
+  http.Client? _client;
+
+  bool get isCancelled => _cancelled;
+
+  void attach(http.Client client) {
+    _client = client;
+    if (_cancelled) client.close();
+  }
+
+  void cancel() {
+    _cancelled = true;
+    _client?.close();
+  }
+
+  void detach() => _client = null;
+}
 
 class LocationMediaService {
   Future<PaginatedLocationRecords> listLocations(
@@ -62,8 +82,11 @@ class LocationMediaService {
     String bearerToken,
     String locationId,
     String filePath,
-    String mediaType,
-  ) async {
+    String mediaType, {
+    void Function(double progress)? onProgress,
+    MediaUploadCancellation? cancellation,
+  }) async {
+    final client = http.Client();
     try {
       final request = http.MultipartRequest(
         'POST',
@@ -76,16 +99,41 @@ class LocationMediaService {
       final mimeType = _detectMimeType(filePath, mediaType);
       final contentType = MediaType.parse(mimeType);
 
+      final file = File(filePath);
+      final fileLength = await file.length();
+      var bytesSent = 0;
+      final stream = file.openRead().transform(
+        StreamTransformer<List<int>, List<int>>.fromHandlers(
+          handleData: (chunk, sink) {
+            if (cancellation?.isCancelled == true) {
+              sink.close();
+              return;
+            }
+            bytesSent += chunk.length;
+            onProgress?.call(
+              fileLength == 0
+                  ? 1.0
+                  : (bytesSent / fileLength).clamp(0.0, 1.0).toDouble(),
+            );
+            sink.add(chunk);
+          },
+        ),
+      );
       request.files.add(
-        await http.MultipartFile.fromPath(
+        http.MultipartFile(
           'file',
-          filePath,
+          stream,
+          fileLength,
           filename: File(filePath).path.split(Platform.pathSeparator).last,
           contentType: contentType,
         ),
       );
 
-      final streamed = await request.send().timeout(ApiClient.timeout);
+      cancellation?.attach(client);
+      if (cancellation?.isCancelled == true) {
+        throw const AuthException('Upload cancelled.');
+      }
+      final streamed = await client.send(request).timeout(ApiClient.timeout);
       final response = await http.Response.fromStream(streamed);
       final body = _decodeBody(response.body);
 
@@ -101,15 +149,22 @@ class LocationMediaService {
     } on AuthException {
       rethrow;
     } catch (_) {
+      if (cancellation?.isCancelled == true) {
+        throw const AuthException('Upload cancelled.');
+      }
       throw const AuthException(
         'Unable to connect. Check your internet connection.',
       );
+    } finally {
+      cancellation?.detach();
+      client.close();
     }
   }
 
   Future<PaginatedLocationMedia> listMedia(
     String bearerToken, {
     String? type,
+    String? locationId,
     int perPage = 10,
   }) async {
     final body = await _requestJson(
@@ -119,6 +174,8 @@ class LocationMediaService {
         tag: 'location_media_list',
         queryParameters: {
           if ((type ?? '').trim().isNotEmpty) 'type': type!.trim(),
+          if ((locationId ?? '').trim().isNotEmpty)
+            'location_id': locationId!.trim(),
           'per_page': perPage,
         },
       ),

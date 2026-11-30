@@ -8,6 +8,8 @@ class LandCoordinateRequest {
   final double? easting;
   final double? northing;
   final String? label;
+  final double? accuracyMeters;
+  final String? accuracySource;
 
   const LandCoordinateRequest({
     required this.x,
@@ -19,6 +21,8 @@ class LandCoordinateRequest {
     this.easting,
     this.northing,
     this.label,
+    this.accuracyMeters,
+    this.accuracySource,
   });
 
   Map<String, dynamic> toJson() => {
@@ -31,6 +35,8 @@ class LandCoordinateRequest {
     'easting': easting,
     'northing': northing,
     'label': label,
+    'accuracy_meters': accuracyMeters,
+    'accuracy_source': accuracySource,
   }..removeWhere((key, value) => value == null);
 }
 
@@ -293,6 +299,13 @@ class LandPoint {
   double? get y => _toDouble(raw['y']);
   double? get easting => _toDouble(raw['easting']);
   double? get northing => _toDouble(raw['northing']);
+  Map<String, dynamic> get rawData => raw['raw_data'] is Map
+      ? Map<String, dynamic>.from(raw['raw_data'] as Map)
+      : const {};
+  double? get accuracyMeters =>
+      _toDouble(raw['accuracy_meters'] ?? rawData['accuracy_meters']);
+  String? get accuracySource =>
+      (raw['accuracy_source'] ?? rawData['accuracy_source'])?.toString();
 
   static double? _toDouble(dynamic value) {
     if (value == null) return null;

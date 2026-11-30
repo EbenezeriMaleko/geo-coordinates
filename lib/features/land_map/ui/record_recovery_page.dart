@@ -672,18 +672,22 @@ class _RecordVersionPageState extends ConsumerState<RecordVersionPage> {
                                       children: [
                                         Text(
                                           entry.value,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 11.5,
-                                            color: Colors.black45,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.onSurfaceVariant,
                                             fontWeight: FontWeight.w600,
                                           ),
                                         ),
                                         const SizedBox(height: 4),
                                         Text(
                                           '${attributes[entry.key]}',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 14,
-                                            color: Colors.black87,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.onSurface,
                                             height: 1.4,
                                           ),
                                         ),
@@ -827,12 +831,13 @@ class _HistoryVersionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
+    final colors = Theme.of(context).colorScheme;
+    final accent = colors.primary;
     return Material(
-      color: Colors.white,
+      color: colors.surface,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        side: const BorderSide(color: Color(0xFFE8ECF0)),
+        side: BorderSide(color: colors.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -871,9 +876,9 @@ class _HistoryVersionCard extends StatelessWidget {
                     const SizedBox(height: 6),
                     Text(
                       'Saved $date',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
-                        color: Colors.black54,
+                        color: colors.onSurfaceVariant,
                         height: 1.4,
                       ),
                     ),
@@ -881,21 +886,21 @@ class _HistoryVersionCard extends StatelessWidget {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Padding(
-                          padding: EdgeInsets.only(top: 2),
+                        Padding(
+                          padding: const EdgeInsets.only(top: 2),
                           child: HugeIcon(
                             icon: HugeIcons.strokeRoundedUser,
                             size: 14,
-                            color: Colors.black45,
+                            color: colors.onSurfaceVariant,
                           ),
                         ),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
                             author,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 12.5,
-                              color: Colors.black54,
+                              color: colors.onSurfaceVariant,
                             ),
                           ),
                         ),
@@ -908,14 +913,14 @@ class _HistoryVersionCard extends StatelessWidget {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F4F7),
+                        color: colors.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
                         '$points points',
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 11.5,
-                          color: Color(0xFF526579),
+                          color: colors.onSurfaceVariant,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -954,9 +959,9 @@ class _HistorySection extends StatelessWidget {
     margin: const EdgeInsets.only(bottom: 16),
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: const Color(0xFFE8ECF0)),
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

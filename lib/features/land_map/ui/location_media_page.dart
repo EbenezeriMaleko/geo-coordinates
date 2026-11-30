@@ -41,6 +41,8 @@ class _LocationMediaPageState extends ConsumerState<LocationMediaPage> {
   bool _isLoading = true;
   String? _errorMessage;
   String? _filterType;
+  String? _filterLocationId;
+  List<LocationMediaLocationSummary> _locationOptions = const [];
   bool _showDeleteToast = false;
 
   @override
@@ -75,6 +77,7 @@ class _LocationMediaPageState extends ConsumerState<LocationMediaPage> {
       final result = await _service.listMedia(
         session.token,
         type: _filterType,
+        locationId: _filterLocationId,
         perPage: 48,
       );
       if (!mounted) return;
@@ -82,6 +85,7 @@ class _LocationMediaPageState extends ConsumerState<LocationMediaPage> {
         _items
           ..clear()
           ..addAll(result.items);
+        _locationOptions = result.locations;
         _isLoading = false;
         if (_showDeleteToast) {
           _showDeleteToast = false;
@@ -103,6 +107,12 @@ class _LocationMediaPageState extends ConsumerState<LocationMediaPage> {
     _loadMedia();
   }
 
+  void _setLocationFilter(String? locationId) {
+    if (_filterLocationId == locationId) return;
+    setState(() => _filterLocationId = locationId);
+    _loadMedia();
+  }
+
   Future<void> _retryUpload(MediaUploadTask task) async {
     final session = ref.read(authSessionProvider);
     final userId = session.user?.id.toString() ?? '';
@@ -110,9 +120,26 @@ class _LocationMediaPageState extends ConsumerState<LocationMediaPage> {
     final queue = MediaUploadQueue(Hive.box('landbox'));
     await queue.retry(task.id);
     if (mounted) setState(() => _uploads = queue.forUser(userId));
-    final upload = MediaUploadSyncService(
-      queue,
-    ).syncTask(id: task.id, token: session.token, userId: userId);
+    final upload = MediaUploadSyncService(queue).syncTask(
+      id: task.id,
+      token: session.token,
+      userId: userId,
+      onProgress: (progress) {
+        if (!mounted) return;
+        setState(() {
+          _uploads = _uploads
+              .map(
+                (item) => item.id == task.id
+                    ? item.copyWith(
+                        status: MediaUploadStatus.uploading,
+                        progress: progress,
+                      )
+                    : item,
+              )
+              .toList();
+        });
+      },
+    );
     if (mounted) {
       setState(() {
         _uploads = _uploads
@@ -134,10 +161,23 @@ class _LocationMediaPageState extends ConsumerState<LocationMediaPage> {
   }
 
   Future<void> _cancelUpload(MediaUploadTask task) async {
-    if (task.status == MediaUploadStatus.uploading) return;
     final session = ref.read(authSessionProvider);
     final userId = session.user?.id.toString() ?? '';
     final queue = MediaUploadQueue(Hive.box('landbox'));
+    if (task.status == MediaUploadStatus.uploading) {
+      final active = MediaUploadSyncService.cancelTask(task.id);
+      if (active) {
+        for (var attempt = 0; attempt < 20; attempt++) {
+          await Future<void>.delayed(const Duration(milliseconds: 50));
+          if (!queue.tasks.any((item) => item.id == task.id)) break;
+        }
+      } else {
+        await queue.recoverInterrupted(userId);
+        await queue.remove(task.id);
+      }
+      if (mounted) setState(() => _uploads = queue.forUser(userId));
+      return;
+    }
     await queue.remove(task.id);
     if (mounted) setState(() => _uploads = queue.forUser(userId));
   }
@@ -193,6 +233,45 @@ class _LocationMediaPageState extends ConsumerState<LocationMediaPage> {
                   ),
                 ],
               ),
+              if (_locationOptions.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surface,
+                    borderRadius: BorderRadius.circular(AppRadii.large),
+                    border: Border.all(color: theme.colorScheme.outline),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String?>(
+                      value: _filterLocationId,
+                      isExpanded: true,
+                      icon: const HugeIcon(
+                        icon: HugeIcons.strokeRoundedArrowDown01,
+                        size: 18,
+                      ),
+                      items: [
+                        DropdownMenuItem<String?>(
+                          value: null,
+                          child: Text(l10n.t('All locations')),
+                        ),
+                        for (final location in _locationOptions)
+                          DropdownMenuItem<String?>(
+                            value: location.id,
+                            child: Text(
+                              (location.place?.trim().isNotEmpty ?? false)
+                                  ? location.place!.trim()
+                                  : location.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: _setLocationFilter,
+                    ),
+                  ),
+                ),
+              ],
               const SizedBox(height: 16),
               if (_uploads.isNotEmpty) ...[
                 AppSectionHeader(
@@ -351,6 +430,16 @@ class _MediaCard extends StatelessWidget {
                 ),
               ),
             ),
+            if (_cloudPlaceText(item) != '—')
+              Positioned(
+                left: 10,
+                right: 10,
+                bottom: 10,
+                child: _MediaLocationOverlay(
+                  place: _cloudPlaceText(item),
+                  address: _cloudAddressText(item),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
@@ -362,15 +451,6 @@ class _MediaCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyMedium?.copyWith(
                       fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    item.location?.name ?? context.l10n.t('Unnamed location'),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -442,7 +522,7 @@ class _UploadTaskCard extends StatelessWidget {
                 const SizedBox(height: AppSpacing.xxs),
                 Text(
                   uploading
-                      ? 'Uploading to cloud'
+                      ? 'Uploading ${(task.progress * 100).clamp(0, 100).toStringAsFixed(0)}%'
                       : failed
                       ? task.error ?? 'Upload failed'
                       : 'Waiting to upload',
@@ -454,6 +534,14 @@ class _UploadTaskCard extends StatelessWidget {
                         : theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
+                if (uploading) ...[
+                  const SizedBox(height: 7),
+                  LinearProgressIndicator(
+                    value: task.progress > 0 ? task.progress : null,
+                    minHeight: 4,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ],
               ],
             ),
           ),
@@ -467,8 +555,8 @@ class _UploadTaskCard extends StatelessWidget {
               ),
             ),
           IconButton(
-            tooltip: uploading ? 'Upload in progress' : 'Cancel upload',
-            onPressed: uploading ? null : onCancel,
+            tooltip: uploading ? 'Cancel active upload' : 'Cancel upload',
+            onPressed: onCancel,
             icon: const HugeIcon(
               icon: HugeIcons.strokeRoundedCancel01,
               size: 19,
@@ -500,6 +588,77 @@ class _TypeBadge extends StatelessWidget {
           fontSize: 11,
           fontWeight: FontWeight.w700,
         ),
+      ),
+    );
+  }
+}
+
+class _MediaLocationOverlay extends StatelessWidget {
+  const _MediaLocationOverlay({
+    required this.place,
+    required this.address,
+    this.prominent = false,
+  });
+
+  final String place;
+  final String address;
+  final bool prominent;
+
+  @override
+  Widget build(BuildContext context) {
+    final showAddress = address != '—' && address != place;
+    return Container(
+      padding: EdgeInsets.symmetric(
+        horizontal: prominent ? 12 : 9,
+        vertical: prominent ? 10 : 7,
+      ),
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.68),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 1),
+            child: HugeIcon(
+              icon: HugeIcons.strokeRoundedLocation01,
+              size: prominent ? 18 : 14,
+              color: Colors.white,
+            ),
+          ),
+          const SizedBox(width: 7),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  place,
+                  maxLines: prominent ? 2 : 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: prominent ? 14 : 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (showAddress) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    address,
+                    maxLines: prominent ? 2 : 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: 0.82),
+                      fontSize: prominent ? 12 : 10,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -634,9 +793,6 @@ class _LocationMediaViewerPageState
       referenceEllipsoid,
       ref.watch(selectedDatumProvider),
     );
-    final titleText = placeText == '—'
-        ? context.l10n.t('Saved location')
-        : placeText;
     final subtitleText = coordinateText == '—'
         ? context.l10n.t('Coordinates unavailable')
         : coordinateText;
@@ -734,19 +890,23 @@ class _LocationMediaViewerPageState
                             ),
                           ),
                         ),
+                      if (placeText != '—')
+                        Positioned(
+                          left: 14,
+                          right: 14,
+                          bottom: item.isVideo ? 44 : 16,
+                          child: _MediaLocationOverlay(
+                            place: placeText,
+                            address: addressText,
+                            prominent: true,
+                          ),
+                        ),
                     ],
                   ),
                 ),
               ),
             ),
             const SizedBox(height: 16),
-            Text(
-              titleText,
-              style: theme.textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 6),
             Text(
               subtitleText,
               style: theme.textTheme.bodyMedium?.copyWith(
@@ -776,14 +936,6 @@ class _LocationMediaViewerPageState
                   label: item.mimeType.isEmpty ? 'MIME —' : item.mimeType,
                   icon: HugeIcons.strokeRoundedDocumentAttachment,
                 ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            _MediaSection(
-              title: context.l10n.t('Location'),
-              children: [
-                _detailRow('Place', placeText),
-                _detailRow('Address', addressText),
               ],
             ),
             const SizedBox(height: 12),

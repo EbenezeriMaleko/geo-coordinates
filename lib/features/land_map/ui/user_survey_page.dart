@@ -49,7 +49,11 @@ class _UserSurveyPageState extends State<UserSurveyPage> {
 
   Future<void> _save() async {
     if (_role == null || _difficulty == null || _satisfaction == null) {
-      setState(() => _error = context.l10n.t('Please answer the three required questions.'));
+      setState(
+        () => _error = context.l10n.t(
+          'Please answer the three required questions.',
+        ),
+      );
       return;
     }
     setState(() {
@@ -68,7 +72,10 @@ class _UserSurveyPageState extends State<UserSurveyPage> {
       Navigator.of(context).pop(true);
     } catch (_) {
       if (!mounted) return;
-      setState(() => _error = context.l10n.t('Could not save your response. Try again.'));
+      setState(
+        () =>
+            _error = context.l10n.t('Could not save your response. Try again.'),
+      );
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -76,25 +83,27 @@ class _UserSurveyPageState extends State<UserSurveyPage> {
 
   @override
   Widget build(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final primary = colors.primary;
     final l10n = context.l10n;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF7F8FA),
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back_rounded, color: Colors.black87),
+          icon: Icon(Icons.arrow_back_rounded, color: colors.onSurface),
           onPressed: () => Navigator.of(context).maybePop(),
         ),
         title: Text(
           l10n.t('Share your experience'),
           style: GoogleFonts.inter(
-            color: Colors.black87,
+            color: colors.onSurface,
             fontSize: 18,
             fontWeight: FontWeight.w600,
           ),
         ),
-        backgroundColor: Colors.white,
+        backgroundColor: colors.surface,
         elevation: 0.5,
       ),
       body: SafeArea(
@@ -104,35 +113,33 @@ class _UserSurveyPageState extends State<UserSurveyPage> {
             Container(
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [primary, primary.withValues(alpha: 0.84)],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
+                color: colors.primaryContainer,
                 borderRadius: BorderRadius.circular(18),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Icon(
+                  Icon(
                     Icons.chat_bubble_outline_rounded,
-                    color: Colors.white,
+                    color: colors.onPrimaryContainer,
                     size: 28,
                   ),
                   const SizedBox(height: 14),
                   Text(
                     l10n.t('Help us improve TaREF'),
                     style: GoogleFonts.inter(
-                      color: Colors.white,
+                      color: colors.onPrimaryContainer,
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    l10n.t('A few quick answers will help us understand what works and what needs attention.'),
+                    l10n.t(
+                      'A few quick answers will help us understand what works and what needs attention.',
+                    ),
                     style: GoogleFonts.inter(
-                      color: Colors.white.withValues(alpha: 0.9),
+                      color: colors.onPrimaryContainer,
                       fontSize: 13,
                       height: 1.4,
                     ),
@@ -154,10 +161,10 @@ class _UserSurveyPageState extends State<UserSurveyPage> {
                   ),
                   items: _roles
                       .map(
-                            (role) => DropdownMenuItem(
-                              value: role,
-                              child: Text(l10n.t(role)),
-                            ),
+                        (role) => DropdownMenuItem(
+                          value: role,
+                          child: Text(l10n.t(role)),
+                        ),
                       )
                       .toList(),
                   onChanged: _saving
@@ -214,20 +221,20 @@ class _UserSurveyPageState extends State<UserSurveyPage> {
                               decoration: BoxDecoration(
                                 color: _satisfaction == score
                                     ? primary
-                                    : const Color(0xFFF9FAFB),
+                                    : colors.surfaceContainerLow,
                                 borderRadius: BorderRadius.circular(12),
                                 border: Border.all(
                                   color: _satisfaction == score
                                       ? primary
-                                      : const Color(0xFFE5E7EB),
+                                      : colors.outlineVariant,
                                 ),
                               ),
                               child: Text(
                                 '$score',
                                 style: GoogleFonts.inter(
                                   color: _satisfaction == score
-                                      ? Colors.white
-                                      : const Color(0xFF374151),
+                                      ? colors.onPrimary
+                                      : colors.onSurface,
                                   fontSize: 16,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -272,19 +279,25 @@ class _UserSurveyPageState extends State<UserSurveyPage> {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: const Color(0xFFEAF1F7),
+                color: colors.primaryContainer,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.info_outline_rounded, color: primary, size: 20),
+                  Icon(
+                    Icons.info_outline_rounded,
+                    color: colors.onPrimaryContainer,
+                    size: 20,
+                  ),
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      l10n.t('Optional survey. No coordinates or saved records are collected. Your response stays on this device until it can be sent. We will retry automatically when the server is available.'),
+                      l10n.t(
+                        'Optional survey. No coordinates or saved records are collected. Your response stays on this device until it can be sent. We will retry automatically when the server is available.',
+                      ),
                       style: GoogleFonts.inter(
-                        color: const Color(0xFF374151),
+                        color: colors.onPrimaryContainer,
                         fontSize: 12,
                         height: 1.4,
                       ),
@@ -298,13 +311,13 @@ class _UserSurveyPageState extends State<UserSurveyPage> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFEECEC),
+                  color: colors.errorContainer,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
                   _error!,
                   style: GoogleFonts.inter(
-                    color: const Color(0xFFB42318),
+                    color: colors.onErrorContainer,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
@@ -318,9 +331,9 @@ class _UserSurveyPageState extends State<UserSurveyPage> {
         top: false,
         child: Container(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            border: Border(top: BorderSide(color: Color(0xFFE5E7EB))),
+          decoration: BoxDecoration(
+            color: colors.surface,
+            border: Border(top: BorderSide(color: colors.outlineVariant)),
           ),
           child: SizedBox(
             height: 52,
@@ -328,7 +341,7 @@ class _UserSurveyPageState extends State<UserSurveyPage> {
               onPressed: _saving ? null : _save,
               style: ElevatedButton.styleFrom(
                 backgroundColor: primary,
-                foregroundColor: Colors.white,
+                foregroundColor: colors.onPrimary,
                 elevation: 0,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -349,12 +362,13 @@ class _UserSurveyPageState extends State<UserSurveyPage> {
   }
 
   Widget _sectionCard({required List<Widget> children}) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFEAECEF)),
+        border: Border.all(color: colors.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -366,36 +380,45 @@ class _UserSurveyPageState extends State<UserSurveyPage> {
   Widget _label(String text) => Text(
     text,
     style: GoogleFonts.inter(
-      color: const Color(0xFF374151),
+      color: Theme.of(context).colorScheme.onSurface,
       fontSize: 13,
       fontWeight: FontWeight.w600,
     ),
   );
 
-  Widget _hint(String text) =>
-      Text(text, style: GoogleFonts.inter(color: Colors.black54, fontSize: 11));
+  Widget _hint(String text) => Text(
+    text,
+    style: GoogleFonts.inter(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+      fontSize: 11,
+    ),
+  );
 
   InputDecoration _fieldDecoration({
     required String hint,
     required IconData icon,
   }) {
+    final colors = Theme.of(context).colorScheme;
     return InputDecoration(
       hintText: hint,
-      hintStyle: GoogleFonts.inter(color: Colors.grey.shade400, fontSize: 14),
-      prefixIcon: Icon(icon, color: Colors.grey.shade500, size: 20),
+      hintStyle: GoogleFonts.inter(
+        color: colors.onSurfaceVariant,
+        fontSize: 14,
+      ),
+      prefixIcon: Icon(icon, color: colors.onSurfaceVariant, size: 20),
       filled: true,
-      fillColor: const Color(0xFFF9FAFB),
+      fillColor: colors.surfaceContainerLow,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+        borderSide: BorderSide(color: colors.outlineVariant),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
+        borderSide: BorderSide(color: colors.outlineVariant),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFF001F3F), width: 1.8),
+        borderSide: BorderSide(color: colors.primary, width: 1.8),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     );

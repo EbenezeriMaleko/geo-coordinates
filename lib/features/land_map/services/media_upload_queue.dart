@@ -22,6 +22,7 @@ class MediaUploadTask {
     required this.status,
     required this.attempts,
     required this.error,
+    this.progress = 0,
     required this.createdAt,
   });
 
@@ -37,6 +38,7 @@ class MediaUploadTask {
   final MediaUploadStatus status;
   final int attempts;
   final String? error;
+  final double progress;
   final DateTime createdAt;
 
   String get fileName => File(filePath).uri.pathSegments.last;
@@ -46,6 +48,7 @@ class MediaUploadTask {
     MediaUploadStatus? status,
     int? attempts,
     String? error,
+    double? progress,
     bool clearError = false,
   }) => MediaUploadTask(
     id: id,
@@ -60,6 +63,7 @@ class MediaUploadTask {
     status: status ?? this.status,
     attempts: attempts ?? this.attempts,
     error: clearError ? null : error ?? this.error,
+    progress: progress ?? this.progress,
     createdAt: createdAt,
   );
 
@@ -76,6 +80,7 @@ class MediaUploadTask {
     'status': status.name,
     'attempts': attempts,
     'error': error,
+    'progress': progress,
     'created_at': createdAt.toUtc().toIso8601String(),
   };
 
@@ -105,6 +110,7 @@ class MediaUploadTask {
       status: status,
       attempts: (map['attempts'] as num?)?.toInt() ?? 0,
       error: map['error']?.toString(),
+      progress: (map['progress'] as num?)?.toDouble() ?? 0,
       createdAt: createdAt,
     );
   }
@@ -155,6 +161,7 @@ class MediaUploadQueue {
       status: MediaUploadStatus.pending,
       attempts: 0,
       error: null,
+      progress: 0,
       createdAt: DateTime.now().toUtc(),
     );
     await _replace([...tasks, task]);
@@ -173,7 +180,11 @@ class MediaUploadQueue {
     final task = tasks.where((item) => item.id == id).firstOrNull;
     if (task == null || task.status == MediaUploadStatus.uploading) return;
     await put(
-      task.copyWith(status: MediaUploadStatus.pending, clearError: true),
+      task.copyWith(
+        status: MediaUploadStatus.pending,
+        progress: 0,
+        clearError: true,
+      ),
     );
   }
 
@@ -183,7 +194,10 @@ class MediaUploadQueue {
     for (var index = 0; index < current.length; index++) {
       final task = current[index];
       if (task.userId == userId && task.status == MediaUploadStatus.uploading) {
-        current[index] = task.copyWith(status: MediaUploadStatus.pending);
+        current[index] = task.copyWith(
+          status: MediaUploadStatus.pending,
+          progress: 0,
+        );
         changed = true;
       }
     }
@@ -213,11 +227,20 @@ class MediaUploadSyncService {
   final MediaUploadQueue queue;
   final LocationMediaService service;
   static final Set<String> _active = <String>{};
+  static final Map<String, MediaUploadCancellation> _cancellations = {};
+
+  static bool cancelTask(String id) {
+    final cancellation = _cancellations[id];
+    if (cancellation == null) return false;
+    cancellation.cancel();
+    return true;
+  }
 
   Future<bool> syncTask({
     required String id,
     required String token,
     required String userId,
+    void Function(double progress)? onProgress,
   }) async {
     if (!_active.add(id)) return false;
     try {
@@ -233,9 +256,12 @@ class MediaUploadSyncService {
         );
         return false;
       }
+      final cancellation = MediaUploadCancellation();
+      _cancellations[id] = cancellation;
       task = task.copyWith(
         status: MediaUploadStatus.uploading,
         attempts: task.attempts + 1,
+        progress: 0,
         clearError: true,
       );
       await queue.put(task);
@@ -261,22 +287,32 @@ class MediaUploadSyncService {
         locationId,
         task.filePath,
         task.mediaType,
+        onProgress: (progress) {
+          onProgress?.call(progress);
+        },
+        cancellation: cancellation,
       );
       await queue.removeConfirmed(task.id);
       return true;
     } catch (error) {
       final task = queue.tasks.where((item) => item.id == id).firstOrNull;
       if (task != null) {
-        await queue.put(
-          task.copyWith(
-            status: MediaUploadStatus.failed,
-            error: error.toString().replaceFirst('AuthException: ', ''),
-          ),
-        );
+        if (_cancellations[id]?.isCancelled == true) {
+          await queue.removeConfirmed(id);
+        } else {
+          await queue.put(
+            task.copyWith(
+              status: MediaUploadStatus.failed,
+              progress: 0,
+              error: error.toString().replaceFirst('AuthException: ', ''),
+            ),
+          );
+        }
       }
       return false;
     } finally {
       _active.remove(id);
+      _cancellations.remove(id);
     }
   }
 

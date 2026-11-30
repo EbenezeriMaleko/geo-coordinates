@@ -11,6 +11,7 @@ import 'package:http/http.dart' as http;
 
 import '../../../core/network/api_client.dart';
 import '../../auth/models/auth_models.dart';
+import 'notification_navigation.dart';
 
 final GlobalKey<NavigatorState> notificationsNavigatorKey =
     GlobalKey<NavigatorState>();
@@ -22,6 +23,7 @@ class PushNotificationService {
 
   static const _channelId = 'taref_announcements';
   static const _channelName = 'TaREF announcements';
+  static const _startupPromptKey = 'push_startup_prompted';
   final FlutterLocalNotificationsPlugin _localNotifications =
       FlutterLocalNotificationsPlugin();
   StreamSubscription<RemoteMessage>? _foregroundSubscription;
@@ -29,6 +31,9 @@ class PushNotificationService {
   StreamSubscription<String>? _tokenSubscription;
   AuthSession? _activeSession;
   bool _initialized = false;
+  bool _startupPromptInProgress = false;
+  String? _lastOpenedMessage;
+  DateTime? _lastOpenedAt;
 
   bool get isAvailable => _initialized;
 
@@ -46,7 +51,18 @@ class PushNotificationService {
     );
     await _localNotifications.initialize(
       settings: initializationSettings,
-      onDidReceiveNotificationResponse: (_) => _openInbox(),
+      onDidReceiveNotificationResponse: (response) {
+        final payload = response.payload;
+        if (payload == null || payload.isEmpty) {
+          _open(const {});
+          return;
+        }
+        try {
+          _open((jsonDecode(payload) as Map).cast<String, dynamic>());
+        } catch (_) {
+          _open({'notification_id': payload});
+        }
+      },
     );
 
     const channel = AndroidNotificationChannel(
@@ -65,7 +81,7 @@ class PushNotificationService {
       _showForegroundNotification,
     );
     _openedSubscription = FirebaseMessaging.onMessageOpenedApp.listen(
-      (_) => _openInbox(),
+      (message) => _open(message.data),
     );
     _tokenSubscription = FirebaseMessaging.instance.onTokenRefresh.listen((
       token,
@@ -87,7 +103,7 @@ class PushNotificationService {
     if (!_initialized) return;
     final message = await FirebaseMessaging.instance.getInitialMessage();
     if (message == null) return;
-    WidgetsBinding.instance.addPostFrameCallback((_) => _openInbox());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _open(message.data));
   }
 
   Future<bool> isEnabled(AuthSession session) async {
@@ -95,6 +111,32 @@ class PushNotificationService {
     final preferences = await _preferences();
     return preferences.get(_preferenceKey(session), defaultValue: false)
         as bool;
+  }
+
+  Future<void> requestOnceAfterStartup(AuthSession session) async {
+    if (!_initialized ||
+        !session.isLoggedIn ||
+        !session.isVerified ||
+        _startupPromptInProgress) {
+      return;
+    }
+    _startupPromptInProgress = true;
+    try {
+      final preferences = await _preferences();
+      if (preferences.get(_startupPromptKey, defaultValue: false) == true) {
+        return;
+      }
+      if (await isEnabled(session)) {
+        await preferences.put(_startupPromptKey, true);
+        return;
+      }
+      await preferences.put(_startupPromptKey, true);
+      await enable(session);
+    } catch (error) {
+      debugPrint('Push registration can be retried from Inbox: $error');
+    } finally {
+      _startupPromptInProgress = false;
+    }
   }
 
   Future<bool> enable(AuthSession session) async {
@@ -199,7 +241,7 @@ class PushNotificationService {
       id: message.messageId.hashCode,
       title: notification.title,
       body: notification.body,
-      payload: message.data['notification_id']?.toString(),
+      payload: jsonEncode(message.data),
       notificationDetails: const NotificationDetails(
         android: AndroidNotificationDetails(
           _channelId,
@@ -267,8 +309,19 @@ class PushNotificationService {
               as bool? ??
           false);
 
-  void _openInbox() {
-    notificationsNavigatorKey.currentState?.pushNamed('/notifications');
+  void _open(Map<String, dynamic> data) {
+    final key = data['message_id']?.toString().trim().isNotEmpty == true
+        ? data['message_id'].toString()
+        : data['notification_id']?.toString() ?? jsonEncode(data);
+    final now = DateTime.now();
+    if (_lastOpenedMessage == key &&
+        _lastOpenedAt != null &&
+        now.difference(_lastOpenedAt!) < const Duration(seconds: 2)) {
+      return;
+    }
+    _lastOpenedMessage = key;
+    _lastOpenedAt = now;
+    unawaited(NotificationNavigation.open(notificationsNavigatorKey, data));
   }
 }
 

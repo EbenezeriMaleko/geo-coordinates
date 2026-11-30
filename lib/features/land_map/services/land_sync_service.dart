@@ -107,6 +107,10 @@ class LandSyncService {
           if (point.band != null) 'band': point.band,
           if (point.hemisphere != null) 'hemisphere': point.hemisphere,
           if (point.label != null) 'label': point.label,
+          if (point.accuracyMeters != null)
+            'accuracy_meters': point.accuracyMeters,
+          if (point.accuracySource != null)
+            'accuracy_source': point.accuracySource,
         }..removeWhere((key, value) => value == null),
       );
     }
@@ -527,6 +531,8 @@ class LandSyncService {
         return _latLngToServerCoordinate(
           LatLng(entry['lat'] as double, entry['lng'] as double),
           label: entry['label'] as String?,
+          accuracyMeters: (entry['accuracy_meters'] as num?)?.toDouble(),
+          accuracySource: entry['accuracy_source']?.toString(),
           ellipsoid: ellipsoid,
         );
       }).toList(),
@@ -616,6 +622,8 @@ class LandSyncService {
   LandCoordinateRequest _latLngToServerCoordinate(
     LatLng point, {
     String? label,
+    double? accuracyMeters,
+    String? accuracySource,
     required ReferenceEllipsoid ellipsoid,
   }) {
     final zone = _utmZone(point.latitude, point.longitude);
@@ -641,6 +649,8 @@ class LandSyncService {
       easting: easting,
       northing: northing,
       label: _trimOrNull(label),
+      accuracyMeters: accuracyMeters,
+      accuracySource: accuracyMeters == null ? null : accuracySource,
     );
   }
 

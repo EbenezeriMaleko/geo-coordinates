@@ -1,13 +1,48 @@
-import '../widget/plan_access_lock.dart';
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../core/network/api_client.dart';
 import '../auth/providers/auth_provider.dart';
 import '../subscriptions/entitlement_provider.dart';
-import 'workspace_provider.dart';
-import 'workspace_page_style.dart';
+import '../widget/plan_access_lock.dart';
 import 'job_review_history.dart';
+import 'workspace_page_style.dart';
+import 'workspace_provider.dart';
+
+const _unavailableReviewReasons = {
+  'feature_unavailable',
+  'feature_not_configured',
+  'unknown_feature',
+};
+
+bool reviewRoleEligible({
+  required bool manager,
+  required bool canSubmit,
+  required dynamic permissions,
+}) {
+  if (manager || canSubmit) return true;
+  if (permissions is! Map) return false;
+  return const [
+    'can_submit',
+    'can_reopen',
+    'can_decide',
+  ].any((key) => permissions[key] == true);
+}
+
+bool reviewPlanRestricted(
+  FeatureDecision? decision, {
+  required bool roleEligible,
+}) =>
+    roleEligible &&
+    decision?.allowed == false &&
+    decision?.reason != 'company_role_forbidden' &&
+    !_unavailableReviewReasons.contains(decision?.reason);
+
+bool reviewServiceUnavailable(FeatureDecision? decision) =>
+    decision?.allowed == false &&
+    _unavailableReviewReasons.contains(decision?.reason);
 
 final jobReviewProvider = FutureProvider.autoDispose
     .family<Map<String, dynamic>?, int>((ref, job) async {
@@ -148,9 +183,10 @@ class _JobReviewPageState extends ConsumerState<JobReviewPage> {
     final id = (widget.job['id'] as num).toInt();
     final review = ref.watch(jobReviewProvider(id));
     final access = ref.watch(entitlementProvider);
+    final reviewDecision = access.asData?.value['company.review_workflow'];
     final allowed =
         widget.writable &&
-        access.asData?.value['company.review_workflow']?.allowed == true &&
+        reviewDecision?.allowed == true &&
         widget.company == ref.watch(workspaceProvider).activeCompanyId;
     final actor = ref.watch(authSessionProvider).user?.id;
     return PopScope(
@@ -199,6 +235,19 @@ class _JobReviewPageState extends ConsumerState<JobReviewPage> {
               final state = data?['state']?.toString();
               final self =
                   data?['submitted_by']?.toString() == actor?.toString();
+              final permissions = data?['permissions'];
+              final roleEligible = reviewRoleEligible(
+                manager: widget.manager,
+                canSubmit: widget.canSubmit,
+                permissions: permissions,
+              );
+              final planRestricted = reviewPlanRestricted(
+                reviewDecision,
+                roleEligible: roleEligible,
+              );
+              final serviceUnavailable = reviewServiceUnavailable(
+                reviewDecision,
+              );
               return ListView(
                 padding: const EdgeInsets.all(20),
                 children: [
@@ -268,15 +317,15 @@ class _JobReviewPageState extends ConsumerState<JobReviewPage> {
                     Text(data!['review_note'].toString()),
                     const SizedBox(height: 20),
                   ],
-                  if (access
-                          .asData
-                          ?.value['company.review_workflow']
-                          ?.allowed ==
-                      false)
+                  if (planRestricted)
                     TextButton.icon(
                       onPressed: () => openPlansAccess(context),
                       icon: const Icon(Icons.lock_outline, size: 20),
                       label: const Text('Review access — Plans & Access'),
+                    ),
+                  if (serviceUnavailable)
+                    const Text(
+                      'The review workflow is not available on this server. Refresh to check again.',
                     ),
                   if (access.hasError)
                     const Text(
@@ -293,8 +342,8 @@ class _JobReviewPageState extends ConsumerState<JobReviewPage> {
                       ),
                     ),
                   if (allowed &&
-                      data?['permissions'] is Map &&
-                      data!['permissions']['can_submit'] == true &&
+                      permissions is Map &&
+                      permissions['can_submit'] == true &&
                       !reopened &&
                       widget.job['status'] == 'completed' &&
                       (state == null || state == 'correcting'))
@@ -304,8 +353,8 @@ class _JobReviewPageState extends ConsumerState<JobReviewPage> {
                       label: const Text('Submit for review'),
                     ),
                   if (allowed &&
-                      data?['permissions'] is Map &&
-                      data!['permissions']['can_reopen'] == true &&
+                      permissions is Map &&
+                      permissions['can_reopen'] == true &&
                       state == 'changes_requested')
                     FilledButton.icon(
                       icon: const Icon(Icons.edit_note),
@@ -324,11 +373,11 @@ class _JobReviewPageState extends ConsumerState<JobReviewPage> {
                       'Another company manager must review this submission.',
                     ),
                   if (allowed &&
-                      data?['permissions'] is Map &&
-                      data!['permissions']['can_decide'] == true &&
+                      permissions is Map &&
+                      permissions['can_decide'] == true &&
                       state == 'submitted' &&
                       !self &&
-                      data['submitted_by'] != null) ...[
+                      data?['submitted_by'] != null) ...[
                     TextField(
                       controller: note,
                       enabled: !busy,

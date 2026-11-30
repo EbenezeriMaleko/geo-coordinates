@@ -40,6 +40,8 @@ import 'record_export_page.dart';
 import 'parcel_pdf_page.dart';
 import 'record_sharing_page.dart';
 import 'record_custom_fields_page.dart';
+import 'record_custom_fields_summary.dart';
+import 'record_self_check_page.dart';
 import '../../widget/record_detail_value.dart';
 import '../../widget/saved_location_widgets.dart';
 import '../../widget/settings_sheet.dart';
@@ -112,6 +114,7 @@ class SavedLocationsPage extends ConsumerStatefulWidget {
   final VoidCallback? onToolbarStateChanged;
   final bool showEmbeddedToolbar;
   final SavedLocationsToolbarController? toolbarController;
+  final String? initialRecordId;
 
   const SavedLocationsPage({
     super.key,
@@ -120,6 +123,7 @@ class SavedLocationsPage extends ConsumerStatefulWidget {
     this.toolbarController,
     this.showEmbeddedToolbar = true,
     this.isActive = false,
+    this.initialRecordId,
   });
 
   @override
@@ -152,8 +156,8 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
   ProviderSubscription<AuthSession>? _authSubscription;
   ProviderSubscription<WorkspaceState>? _workspaceSubscription;
 
-  Color get _accent => ref.read(workspaceProvider).activeCompanyId != null
-      ? const Color(0xFF001F3F)
+  Color get _accent => Theme.of(context).brightness == Brightness.dark
+      ? Theme.of(context).colorScheme.primary
       : const Color(0xFF001F3F);
 
   @override
@@ -182,6 +186,10 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
     Future.microtask(_fetchRemoteData);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && widget.isActive) _considerSurveyInvitation();
+      final recordId = widget.initialRecordId?.trim();
+      if (mounted && recordId != null && recordId.isNotEmpty) {
+        _openCloudDetailsById(recordId, fallbackName: 'Land record');
+      }
     });
   }
 
@@ -453,7 +461,11 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
     final baseTheme = Theme.of(context);
     return Theme(
       data: baseTheme.copyWith(
-        colorScheme: baseTheme.colorScheme.copyWith(primary: _accent),
+        colorScheme: baseTheme.colorScheme.copyWith(
+          primary: baseTheme.brightness == Brightness.dark
+              ? baseTheme.colorScheme.primary
+              : _accent,
+        ),
       ),
       child: Builder(
         builder: (context) => Scaffold(
@@ -536,18 +548,22 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
                     width: double.infinity,
                     padding: const EdgeInsets.fromLTRB(14, 12, 10, 10),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEAF1F7),
+                      color: Theme.of(context).colorScheme.primaryContainer,
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFCFDDEB)),
+                      border: Border.all(
+                        color: Theme.of(context).colorScheme.outlineVariant,
+                      ),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            const HugeIcon(
+                            HugeIcon(
                               icon: HugeIcons.strokeRoundedMessage01,
-                              color: Color(0xFF001F3F),
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onPrimaryContainer,
                               size: 20,
                             ),
                             const SizedBox(width: 8),
@@ -555,7 +571,9 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
                               child: Text(
                                 l10n.t('Help us improve TaREF'),
                                 style: TextStyle(
-                                  color: Color(0xFF001F3F),
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onPrimaryContainer,
                                   fontSize: 14,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -577,7 +595,9 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
                             'Tell us what is working and what is difficult. It takes about a minute.',
                           ),
                           style: TextStyle(
-                            color: Color(0xFF374151),
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onPrimaryContainer,
                             fontSize: 12,
                             height: 1.3,
                           ),
@@ -897,7 +917,11 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
                                   params: {'count': '$latestRemoteLandsLimit'},
                                 ),
                                 style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(color: Colors.black45),
+                                    ?.copyWith(
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
+                                    ),
                               ),
                             ),
                           Expanded(
@@ -1005,14 +1029,14 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
               heroTag: 'manual_coords_fab',
               onPressed: _showManualCoordinateEntry,
               backgroundColor: _accent,
-              icon: const HugeIcon(
+              icon: HugeIcon(
                 icon: HugeIcons.strokeRoundedLocationAdd01,
-                color: Colors.white,
+                color: Theme.of(context).colorScheme.onPrimary,
               ),
               label: Text(
                 l10n.t('Add manually'),
-                style: const TextStyle(
-                  color: Colors.white,
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onPrimary,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -1383,13 +1407,17 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
       builder: (sheetContext) => Theme(
         data: Theme.of(context).copyWith(
-          colorScheme: Theme.of(context).colorScheme.copyWith(primary: _accent),
+          colorScheme: Theme.of(context).colorScheme.copyWith(
+            primary: Theme.of(context).brightness == Brightness.dark
+                ? Theme.of(context).colorScheme.primary
+                : _accent,
+          ),
         ),
         child: SheetFrame(
           accent: _accent,
@@ -1443,7 +1471,7 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -1511,7 +1539,7 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -1568,9 +1596,15 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
                   });
                 },
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                child: Divider(height: 1, color: Color(0xFFE8ECF0)),
+              Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 8,
+                ),
+                child: Divider(
+                  height: 1,
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
               ),
               SavedActionRow(
                 accent: _accent,
@@ -1822,16 +1856,21 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(dialogContext).colorScheme.surface,
         title: Text(
           dialogContext.l10n.t('Set group for selected'),
-          style: TextStyle(fontSize: 18, color: Color(0xFF111827)),
+          style: TextStyle(
+            fontSize: 18,
+            color: Theme.of(dialogContext).colorScheme.onSurface,
+          ),
         ),
         content: TextField(
           controller: controller,
           decoration: InputDecoration(
             labelText: dialogContext.l10n.t('Group name'),
-            labelStyle: TextStyle(color: Colors.grey.shade600),
+            labelStyle: TextStyle(
+              color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
+            ),
             border: OutlineInputBorder(),
           ),
         ),
@@ -1885,7 +1924,7 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -2179,7 +2218,12 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
 
     ref
         .read(landMapProvider.notifier)
-        .loadSavedFieldPoints(points, fieldId: id, fieldName: name);
+        .loadSavedFieldPoints(
+          points,
+          pointAccuracies: _extractPointAccuracies(item, points.length),
+          fieldId: id,
+          fieldName: name,
+        );
     widget.onOpenMapRequested?.call();
   }
 
@@ -2276,6 +2320,8 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
               'lat': p.y,
               'lng': p.x,
               if (p.label != null) 'label': p.label,
+              if (p.accuracyMeters != null) 'accuracy_meters': p.accuracyMeters,
+              if (p.accuracySource != null) 'accuracy_source': p.accuracySource,
             },
           )
           .toList();
@@ -2483,6 +2529,20 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
       }
     }
     return points;
+  }
+
+  List<double?> _extractPointAccuracies(
+    Map<String, dynamic> item,
+    int pointsCount,
+  ) {
+    final rawPoints = (item['points'] as List?) ?? const [];
+    return List<double?>.generate(pointsCount, (index) {
+      if (index >= rawPoints.length || rawPoints[index] is! Map) return null;
+      final raw = rawPoints[index]['accuracy_meters'];
+      return raw is num
+          ? raw.toDouble()
+          : double.tryParse(raw?.toString() ?? '');
+    });
   }
 
   List<String> _extractPointLabels(Map<String, dynamic> item, int pointsCount) {
@@ -3991,9 +4051,9 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
         minChildSize: 0.5,
         maxChildSize: 0.95,
         builder: (context, scrollController) => Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: Column(
             children: [
@@ -4079,7 +4139,7 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.titleLarge?.copyWith(
                               fontWeight: FontWeight.w800,
-                              color: Colors.black87,
+                              color: theme.colorScheme.onSurface,
                               fontSize: 18,
                             ),
                           ),
@@ -4088,10 +4148,10 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                     ),
                     IconButton(
                       tooltip: context.l10n.t('Cancel'),
-                      icon: const HugeIcon(
+                      icon: HugeIcon(
                         icon: HugeIcons.strokeRoundedCancel01,
                         size: 20,
-                        color: Colors.black45,
+                        color: theme.colorScheme.onSurfaceVariant,
                       ),
                       onPressed: () => Navigator.of(context).pop(),
                     ),
@@ -4126,7 +4186,7 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                         ),
                       )
                     : ColoredBox(
-                        color: const Color(0xFFF7F7F8),
+                        color: theme.colorScheme.surfaceContainerHighest,
                         child: ListView(
                           controller: scrollController,
                           padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
@@ -4185,8 +4245,17 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                               points: points,
                             ),
                             const SizedBox(height: 12),
+                            if (isCloudSynced) ...[
+                              RecordCustomFieldsSummary(
+                                company: _companyAtOpen,
+                                record: widget.isCloud
+                                    ? widget.cloudItem!.id
+                                    : widget.localItem!['cloudId'].toString(),
+                              ),
+                              const SizedBox(height: 12),
+                            ],
                             // Points card
-                            if (_companyAtOpen != null && isCloudSynced)
+                            if (_companyAtOpen != null && isCloudSynced) ...[
                               RecordOrganizationSection(
                                 company: _companyAtOpen,
                                 record: widget.isCloud
@@ -4197,6 +4266,8 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                                     : widget.localItem!['canManage'] != false,
                                 onChanged: widget.onRemoteChanged,
                               ),
+                              const SizedBox(height: 12),
+                            ],
                             if (points.isNotEmpty)
                               _buildPointsCard(context, points),
                             const SizedBox(height: 12),
@@ -4332,9 +4403,9 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE8ECF0)),
+        border: Border.all(color: Theme.of(context).colorScheme.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -4467,9 +4538,9 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE8ECF0)),
+        border: Border.all(color: theme.colorScheme.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -4517,6 +4588,22 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
               }
             }
 
+            double? accuracy;
+            if (widget.isCloud &&
+                cloudDetail != null &&
+                index < cloudDetail.points.length) {
+              accuracy = cloudDetail.points[index].accuracyMeters;
+            } else if (!widget.isCloud) {
+              final rawPoints =
+                  (widget.localItem!['points'] as List?) ?? const [];
+              if (index < rawPoints.length && rawPoints[index] is Map) {
+                final value = rawPoints[index]['accuracy_meters'];
+                accuracy = value is num
+                    ? value.toDouble()
+                    : double.tryParse(value?.toString() ?? '');
+              }
+            }
+
             final type = widget.isCloud
                 ? widget.cloudItem!.type
                 : (widget.localItem!['entityType']?.toString() ??
@@ -4555,10 +4642,10 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                         if (label != '${index + 1}')
                           Text(
                             label,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13,
                               fontWeight: FontWeight.w600,
-                              color: Colors.black87,
+                              color: theme.colorScheme.onSurface,
                             ),
                           ),
                         Text(
@@ -4567,6 +4654,40 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                             fontSize: 12,
                             color: Colors.grey.shade600,
                           ),
+                        ),
+                        const SizedBox(height: 2),
+                        Row(
+                          children: [
+                            HugeIcon(
+                              icon: accuracy == null
+                                  ? HugeIcons.strokeRoundedInformationCircle
+                                  : HugeIcons.strokeRoundedGps01,
+                              size: 12,
+                              color: accuracy == null
+                                  ? Colors.grey.shade400
+                                  : theme.colorScheme.primary,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              accuracy == null
+                                  ? context.l10n.t('Accuracy not recorded')
+                                  : context.l10n.t(
+                                      'GPS accuracy: {accuracy} m',
+                                      params: {
+                                        'accuracy': accuracy.toStringAsFixed(1),
+                                      },
+                                    ),
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: accuracy == null
+                                    ? FontWeight.w400
+                                    : FontWeight.w600,
+                                color: accuracy == null
+                                    ? Colors.grey.shade400
+                                    : theme.colorScheme.primary,
+                              ),
+                            ),
+                          ],
                         ),
                         // Always show easting/northing computed from lat/lng
                         Builder(
@@ -4624,14 +4745,38 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
     final theme = Theme.of(context);
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: theme.colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE8ECF0)),
+        border: Border.all(color: theme.colorScheme.outline),
       ),
       child: Column(
         children: [
           SheetSectionLabel(context.l10n.t('Actions')),
           // Go to map — always shown
+          if (widget.isCloud ||
+              (widget.localItem?['cloudId']?.toString().isNotEmpty ?? false))
+            _ActionRow(
+              icon: HugeIcons.strokeRoundedCheckmarkCircle02,
+              label: 'Self-check results',
+              color: theme.colorScheme.primary,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => RecordSelfCheckPage(
+                    company: _companyAtOpen,
+                    record: widget.isCloud
+                        ? widget.cloudItem!.id
+                        : widget.localItem!['cloudId'].toString(),
+                    pointLabels: {
+                      if (_cloudDetail != null)
+                        for (final point in _cloudDetail!.points)
+                          if (point.id != null &&
+                              point.label?.trim().isNotEmpty == true)
+                            point.id!: point.label!.trim(),
+                    },
+                  ),
+                ),
+              ),
+            ),
           if (widget.isCloud ||
               (widget.localItem?['cloudId']?.toString().isNotEmpty ?? false))
             _ActionRow(
@@ -4835,7 +4980,29 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
               Navigator.of(context).pop();
               ref
                   .read(landMapProvider.notifier)
-                  .loadSavedFieldPoints(points, fieldId: id, fieldName: name);
+                  .loadSavedFieldPoints(
+                    points,
+                    pointAccuracies: widget.isCloud
+                        ? (_cloudDetail?.points
+                                  .map((point) => point.accuracyMeters)
+                                  .toList() ??
+                              const [])
+                        : List<double?>.generate(points.length, (index) {
+                            final rawPoints =
+                                (widget.localItem!['points'] as List?) ??
+                                const [];
+                            if (index >= rawPoints.length ||
+                                rawPoints[index] is! Map) {
+                              return null;
+                            }
+                            final raw = rawPoints[index]['accuracy_meters'];
+                            return raw is num
+                                ? raw.toDouble()
+                                : double.tryParse(raw?.toString() ?? '');
+                          }),
+                    fieldId: id,
+                    fieldName: name,
+                  );
               widget.onOpenMapRequested?.call();
             },
           ),
@@ -5468,8 +5635,9 @@ class _ManualCoordinateEntrySheetState
   @override
   Widget build(BuildContext context) {
     final baseTheme = Theme.of(context);
-    final accent = ref.watch(workspaceProvider).activeCompanyId != null
-        ? const Color(0xFF001F3F)
+    final colors = baseTheme.colorScheme;
+    final accent = baseTheme.brightness == Brightness.dark
+        ? colors.primary
         : const Color(0xFF001F3F);
     final theme = baseTheme.copyWith(
       colorScheme: baseTheme.colorScheme.copyWith(primary: accent),
@@ -5481,9 +5649,9 @@ class _ManualCoordinateEntrySheetState
       data: theme,
       child: Builder(
         builder: (context) => Container(
-          decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+          decoration: BoxDecoration(
+            color: colors.surface,
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -5493,7 +5661,7 @@ class _ManualCoordinateEntrySheetState
                 width: 38,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD5DCE5),
+                  color: colors.outlineVariant,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -5501,7 +5669,7 @@ class _ManualCoordinateEntrySheetState
               Container(
                 padding: const EdgeInsets.fromLTRB(20, 14, 16, 14),
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: colors.surface,
                   borderRadius: const BorderRadius.vertical(
                     top: Radius.circular(24),
                   ),
@@ -5532,7 +5700,7 @@ class _ManualCoordinateEntrySheetState
                             l10n.t('Add location manually'),
                             style: theme.textTheme.titleMedium?.copyWith(
                               fontWeight: FontWeight.w800,
-                              color: const Color(0xFF111827),
+                              color: colors.onSurface,
                             ),
                           ),
                           Text(
@@ -5540,7 +5708,7 @@ class _ManualCoordinateEntrySheetState
                               'Enter coordinates in your preferred format',
                             ),
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: Colors.grey.shade500,
+                              color: colors.onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -5548,9 +5716,9 @@ class _ManualCoordinateEntrySheetState
                     ),
                     IconButton(
                       tooltip: l10n.t('Cancel'),
-                      icon: const HugeIcon(
+                      icon: HugeIcon(
                         icon: HugeIcons.strokeRoundedCancel01,
-                        color: Colors.black45,
+                        color: colors.onSurfaceVariant,
                         size: 20,
                       ),
                       onPressed: () => Navigator.of(context).pop(),
@@ -5980,19 +6148,19 @@ class _ManualCoordinateEntrySheetState
                               backgroundColor: Theme.of(
                                 context,
                               ).colorScheme.primary,
-                              foregroundColor: Colors.white,
+                              foregroundColor: colors.onPrimary,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
                               elevation: 0,
                             ),
                             child: _isSaving
-                                ? const SizedBox(
+                                ? SizedBox(
                                     width: 22,
                                     height: 22,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2.5,
-                                      color: Colors.white,
+                                      color: colors.onPrimary,
                                     ),
                                   )
                                 : Text(
@@ -6027,10 +6195,10 @@ class _SectionHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Text(
       title.toUpperCase(),
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 11.5,
         fontWeight: FontWeight.w700,
-        color: Colors.black45,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
         letterSpacing: 0.6,
       ),
     );
@@ -6052,6 +6220,7 @@ class _RecordTypeChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
@@ -6059,9 +6228,7 @@ class _RecordTypeChip extends StatelessWidget {
           duration: const Duration(milliseconds: 200),
           padding: const EdgeInsets.symmetric(vertical: 9),
           decoration: BoxDecoration(
-            color: selected
-                ? Theme.of(context).colorScheme.primary
-                : Colors.transparent,
+            color: selected ? colors.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(14),
           ),
           child: Column(
@@ -6070,7 +6237,7 @@ class _RecordTypeChip extends StatelessWidget {
               HugeIcon(
                 icon: icon,
                 size: 16,
-                color: selected ? Colors.white : Colors.grey.shade600,
+                color: selected ? colors.onPrimary : colors.onSurfaceVariant,
               ),
               const SizedBox(height: 3),
               Text(
@@ -6078,7 +6245,7 @@ class _RecordTypeChip extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: selected ? Colors.white : Colors.grey.shade600,
+                  color: selected ? colors.onPrimary : colors.onSurfaceVariant,
                 ),
               ),
             ],
@@ -6110,15 +6277,16 @@ class _Field extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: Color(0xFF374151),
+            color: colors.onSurface,
           ),
         ),
         const SizedBox(height: 6),
@@ -6129,7 +6297,7 @@ class _Field extends StatelessWidget {
           maxLines: maxLines,
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13),
+            hintStyle: TextStyle(color: colors.onSurfaceVariant, fontSize: 13),
             prefixIcon: Padding(
               padding: const EdgeInsets.all(10),
               child: SheetLeadingIcon(
@@ -6138,14 +6306,14 @@ class _Field extends StatelessWidget {
               ),
             ),
             filled: true,
-            fillColor: const Color(0xFFF7F7F8),
+            fillColor: colors.surfaceContainerLow,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Color(0xFFE8ECF0)),
+              borderSide: BorderSide(color: colors.outlineVariant),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: Color(0xFFE8ECF0)),
+              borderSide: BorderSide(color: colors.outlineVariant),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(12),
@@ -6181,12 +6349,13 @@ class _LatLngInputSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
+        color: colors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: colors.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -6236,7 +6405,7 @@ class _LatLngInputSection extends StatelessWidget {
               label: Text(context.l10n.t('Add point')),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Colors.white,
+                foregroundColor: colors.onPrimary,
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -6274,12 +6443,13 @@ class _UtmInputSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.grey.shade50,
+        color: colors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: Colors.grey.shade200),
+        border: Border.all(color: colors.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -6339,16 +6509,16 @@ class _UtmInputSection extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
-                        color: Color(0xFF374151),
+                        color: colors.onSurface,
                       ),
                     ),
                     const SizedBox(height: 6),
                     Container(
                       padding: const EdgeInsets.all(3),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: colors.surface,
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: Colors.grey.shade200),
+                        border: Border.all(color: colors.outlineVariant),
                       ),
                       child: Row(
                         children: ['N', 'S'].map((h) {
@@ -6374,8 +6544,8 @@ class _UtmInputSection extends StatelessWidget {
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
                                     color: selected
-                                        ? Colors.white
-                                        : Colors.grey.shade600,
+                                        ? colors.onPrimary
+                                        : colors.onSurfaceVariant,
                                   ),
                                 ),
                               ),
@@ -6407,7 +6577,7 @@ class _UtmInputSection extends StatelessWidget {
               label: Text(context.l10n.t('Add point')),
               style: ElevatedButton.styleFrom(
                 backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Colors.white,
+                foregroundColor: colors.onPrimary,
                 padding: const EdgeInsets.symmetric(vertical: 12),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
@@ -6438,15 +6608,16 @@ class _CompactField extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w600,
-            color: Color(0xFF374151),
+            color: colors.onSurface,
           ),
         ),
         const SizedBox(height: 5),
@@ -6457,17 +6628,17 @@ class _CompactField extends StatelessWidget {
           style: const TextStyle(fontSize: 13),
           decoration: InputDecoration(
             hintText: hint,
-            hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 12),
+            hintStyle: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
             filled: true,
-            fillColor: Colors.white,
+            fillColor: colors.surface,
             isDense: true,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: Color(0xFFE8ECF0)),
+              borderSide: BorderSide(color: colors.outlineVariant),
             ),
             enabledBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
-              borderSide: const BorderSide(color: Color(0xFFE8ECF0)),
+              borderSide: BorderSide(color: colors.outlineVariant),
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),

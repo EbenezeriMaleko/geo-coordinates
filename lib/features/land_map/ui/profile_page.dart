@@ -53,7 +53,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     final verified = session.isLoggedIn && session.isVerified;
     final platformAdmin = session.user?.role == 'admin';
     final isCompany = workspace.activeCompanyId != null;
-    final accent = _accentFor(isCompany);
+    final accent = baseTheme.brightness == Brightness.dark
+        ? baseTheme.colorScheme.primary
+        : _accentFor(isCompany);
 
     // Wrapping the page in this Theme makes every child use one accent color.
     return Theme(
@@ -207,9 +209,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     required VoidCallback onTap,
   }) {
     // Same accent as the page, not the app theme primary.
-    final accent = _accentFor(
-      ref.read(workspaceProvider).activeCompanyId != null,
-    );
+    final scheme = Theme.of(context).colorScheme;
+    final accent = Theme.of(context).brightness == Brightness.dark
+        ? scheme.primary
+        : _accentFor(ref.read(workspaceProvider).activeCompanyId != null);
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
       leading: Container(
@@ -218,7 +221,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         decoration: BoxDecoration(
           color: selected
               ? accent.withValues(alpha: 0.1)
-              : const Color(0xFFF1F4F7),
+              : scheme.surfaceContainerHighest,
           borderRadius: BorderRadius.circular(12),
         ),
         child: HugeIcon(
@@ -226,13 +229,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           icon: title == context.l10n.t('Personal workspace')
               ? HugeIcons.strokeRoundedUser
               : HugeIcons.strokeRoundedBuilding03,
-          color: selected ? accent : const Color(0xFF526579),
+          color: selected ? accent : scheme.onSurfaceVariant,
         ),
       ),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
       subtitle: Text(
         subtitle,
-        style: const TextStyle(fontSize: 12, color: Colors.black54),
+        style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
       ),
       trailing: selected
           ? HugeIcon(
@@ -249,7 +252,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     ref.read(workspaceProvider.notifier).refresh();
     if (!mounted) return;
 
-    await showAppSheet<void>(
+    await showPreferenceSheet<void>(
       context,
       (sheetContext) => Consumer(
         builder: (context, ref, _) {
@@ -377,14 +380,15 @@ class _ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
+    final scheme = Theme.of(context).colorScheme;
+    final accent = scheme.primary;
     final user = session.user;
     final name = user?.name.trim() ?? '';
     final email = user?.email.trim() ?? '';
     final signedIn = session.isLoggedIn;
 
     return Container(
-      color: Colors.white,
+      color: scheme.surface,
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 28, 20, 22),
       child: Column(
@@ -420,7 +424,7 @@ class _ProfileHeader extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: accent,
                       shape: BoxShape.circle,
-                      border: Border.all(color: Colors.white, width: 2),
+                      border: Border.all(color: scheme.surface, width: 2),
                     ),
                     child: const Icon(
                       Icons.edit_rounded,
@@ -436,10 +440,10 @@ class _ProfileHeader extends StatelessWidget {
           Text(
             signedIn ? (name.isNotEmpty ? name : email) : 'Not signed in',
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 17,
               fontWeight: FontWeight.w700,
-              color: Colors.black87,
+              color: scheme.onSurface,
             ),
           ),
           const SizedBox(height: 3),
@@ -448,7 +452,7 @@ class _ProfileHeader extends StatelessWidget {
                 ? (name.isNotEmpty ? email : 'Signed in')
                 : 'Tap the picture to sign in and sync your data',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 12.5, color: Colors.black54),
+            style: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
           ),
           if (workspaceLabel != null) ...[
             const SizedBox(height: 14),

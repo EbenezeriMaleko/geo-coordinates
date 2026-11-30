@@ -37,6 +37,8 @@ class _ParcelPdfPageState extends ConsumerState<ParcelPdfPage> {
   String? policyError;
   bool loading = true;
   bool busy = false;
+  int downloadReceived = 0;
+  int? downloadTotal;
   String? error;
   String? message;
   bool get current =>
@@ -255,6 +257,10 @@ class _ParcelPdfPageState extends ConsumerState<ParcelPdfPage> {
       busy = true;
       error = null;
       message = null;
+      if (file == null) {
+        downloadReceived = 0;
+        downloadTotal = null;
+      }
     });
     try {
       if (file == null) {
@@ -264,6 +270,15 @@ class _ParcelPdfPageState extends ConsumerState<ParcelPdfPage> {
           widget.company,
           report!.revision!,
           isCurrent: () => current,
+          onProgress: (received, total) {
+            if (!current) return;
+            final completed = total != null && received >= total;
+            if (!completed && received - downloadReceived < 64 * 1024) return;
+            setState(() {
+              downloadReceived = received;
+              downloadTotal = total;
+            });
+          },
         );
         if (!current) return;
         file = result;
@@ -433,6 +448,26 @@ class _ParcelPdfPageState extends ConsumerState<ParcelPdfPage> {
                           ),
                           if (report?.available == true) ...[
                             const SizedBox(height: 20),
+                            if (busy && file == null) ...[
+                              LinearProgressIndicator(
+                                value:
+                                    downloadTotal != null && downloadTotal! > 0
+                                    ? (downloadReceived / downloadTotal!).clamp(
+                                        0.0,
+                                        1.0,
+                                      )
+                                    : null,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                downloadTotal != null && downloadTotal! > 0
+                                    ? 'Downloading ${(downloadReceived * 100 / downloadTotal!).clamp(0, 100).round()}%'
+                                    : 'Downloading saved PDF...',
+                                textAlign: TextAlign.center,
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                              const SizedBox(height: 12),
+                            ],
                             Builder(
                               builder: (buttonContext) => FilledButton.icon(
                                 onPressed: busy
@@ -455,7 +490,9 @@ class _ParcelPdfPageState extends ConsumerState<ParcelPdfPage> {
                                       ),
                                 label: Text(
                                   busy
-                                      ? 'Preparing...'
+                                      ? file == null
+                                            ? 'Downloading...'
+                                            : 'Preparing...'
                                       : file == null
                                       ? 'Download & share PDF'
                                       : 'Share PDF',
@@ -507,7 +544,7 @@ class _ParcelPdfPageState extends ConsumerState<ParcelPdfPage> {
                             if (!policy!.available) ...[
                               const SizedBox(height: 12),
                               Text(
-                                'Report generation is unavailable.',
+                                'Report generation is not enabled on this server. Existing saved PDFs can still be downloaded.',
                                 style: Theme.of(context).textTheme.bodySmall
                                     ?.copyWith(
                                       color: Theme.of(
@@ -528,7 +565,7 @@ class _ParcelPdfPageState extends ConsumerState<ParcelPdfPage> {
                                     ),
                               ),
                             ],
-                            ...[
+                            if (policy!.available) ...[
                               const SizedBox(height: 20),
                               Text(
                                 'REPORT LOGO',
@@ -601,29 +638,37 @@ class _ParcelPdfPageState extends ConsumerState<ParcelPdfPage> {
                                 ),
                             ],
                             const SizedBox(height: 20),
-                            PlanAccessLock(
-                              locked:
-                                  !busy &&
-                                  (!policy!.available || !policy!.allowed),
-                              child: OutlinedButton.icon(
-                                onPressed:
-                                    busy ||
-                                        !policy!.available ||
-                                        !policy!.allowed
-                                    ? null
-                                    : generate,
+                            if (!policy!.available)
+                              OutlinedButton.icon(
+                                onPressed: null,
                                 icon: const HugeIcon(
                                   icon: HugeIcons.strokeRoundedPdf01,
                                   size: 20,
                                 ),
-                                label: Text(
-                                  report?.available == true
-                                      ? 'Generate updated PDF'
-                                      : 'Generate PDF',
+                                label: const Text(
+                                  'Generation unavailable',
                                   textAlign: TextAlign.center,
                                 ),
+                              )
+                            else
+                              PlanAccessLock(
+                                locked: !busy && !policy!.allowed,
+                                child: OutlinedButton.icon(
+                                  onPressed: busy || !policy!.allowed
+                                      ? null
+                                      : generate,
+                                  icon: const HugeIcon(
+                                    icon: HugeIcons.strokeRoundedPdf01,
+                                    size: 20,
+                                  ),
+                                  label: Text(
+                                    report?.available == true
+                                        ? 'Generate updated PDF'
+                                        : 'Generate PDF',
+                                    textAlign: TextAlign.center,
+                                  ),
+                                ),
                               ),
-                            ),
                           ],
                         ),
                       ),

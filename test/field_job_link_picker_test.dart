@@ -101,4 +101,42 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('project choices use dark theme surfaces and text', (
+    tester,
+  ) async {
+    final theme = ThemeData.dark();
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          workspaceProvider.overrideWith(_Company.new),
+          jobLinkOptionsProvider.overrideWith(
+            (ref, query) async => {
+              'data': [
+                {'id': 1, 'name': 'Survey project'},
+              ],
+              'last_page': 1,
+            },
+          ),
+        ],
+        child: MaterialApp(
+          theme: theme,
+          home: const FieldJobLinkPicker(company: 1, project: true),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    final card = tester.widget<Material>(
+      find
+          .ancestor(
+            of: find.text('Survey project'),
+            matching: find.byType(Material),
+          )
+          .first,
+    );
+    final label = tester.widget<Text>(find.text('Survey project'));
+    expect(card.color, theme.colorScheme.surface);
+    expect(label.style?.color, theme.colorScheme.onSurface);
+    expect(tester.takeException(), isNull);
+  });
 }

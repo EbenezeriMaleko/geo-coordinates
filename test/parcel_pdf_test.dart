@@ -12,6 +12,7 @@ import 'package:taref_gps/features/auth/models/auth_models.dart';
 import 'package:taref_gps/features/auth/providers/auth_provider.dart';
 import 'package:taref_gps/features/land_map/services/parcel_pdf_service.dart';
 import 'package:taref_gps/features/land_map/ui/parcel_pdf_page.dart';
+import 'package:taref_gps/features/widget/plan_access_lock.dart';
 import 'package:taref_gps/features/workspaces/workspace_provider.dart';
 
 class _Session extends AuthSessionNotifier {
@@ -39,6 +40,9 @@ class _Pdf extends ParcelPdfService {
   bool exists = true;
   bool edits = false;
   bool stale = false;
+  bool reportAvailable = true;
+  bool reportAllowed = true;
+  bool customLogo = true;
   int downloads = 0;
   int shares = 0;
   int generations = 0;
@@ -52,10 +56,10 @@ class _Pdf extends ParcelPdfService {
     String record,
     int? company, {
     bool Function()? isCurrent,
-  }) async => const ParcelReportPolicy(
-    available: true,
-    allowed: true,
-    customLogo: true,
+  }) async => ParcelReportPolicy(
+    available: reportAvailable,
+    allowed: reportAllowed,
+    customLogo: customLogo,
     used: 0,
     limit: 10,
   );
@@ -91,8 +95,11 @@ class _Pdf extends ParcelPdfService {
     int? company,
     String revision, {
     bool Function()? isCurrent,
+    void Function(int received, int? total)? onProgress,
   }) async {
     downloads++;
+    onProgress?.call(7, 14);
+    onProgress?.call(14, 14);
     return delay == null ? file() : delay!.future;
   }
 
@@ -245,6 +252,7 @@ void main() {
       addTearDown(() => ApiClient.setActiveCompanyId(null));
       final service = ParcelPdfService();
       final requests = <http.Request>[];
+      final progress = <({int received, int? total})>[];
       await http.runWithClient(
         () async {
           final metadata = await service.details('synthetic', '7', null);
@@ -254,6 +262,8 @@ void main() {
             '7',
             42,
             metadata.revision!,
+            onProgress: (received, total) =>
+                progress.add((received: received, total: total)),
           );
           expect(file.name, 'parcel_7.pdf');
           expect(file.stale, isTrue);
@@ -291,6 +301,9 @@ void main() {
         }),
       );
       expect(requests, hasLength(2));
+      expect(progress.first.received, 0);
+      expect(progress.last.received, ascii.encode('%PDF-1.4 saved').length);
+      expect(progress.last.total, progress.last.received);
     },
   );
 
@@ -359,6 +372,38 @@ void main() {
       findsNothing,
     );
     expect(service.downloads, 0);
+  });
+
+  testWidgets('server-disabled generation is not presented as a plan lock', (
+    tester,
+  ) async {
+    final service = _Pdf()
+      ..exists = false
+      ..reportAvailable = false
+      ..reportAllowed = false
+      ..customLogo = false;
+    await tester.pumpWidget(page(service));
+    await tester.pumpAndSettle();
+    expect(find.text('Generation unavailable'), findsOneWidget);
+    expect(find.byType(PlanAccessLock), findsNothing);
+    expect(find.textContaining('not enabled on this server'), findsOneWidget);
+  });
+
+  testWidgets('report allowance denial retains the Plans and Access lock', (
+    tester,
+  ) async {
+    final service = _Pdf()
+      ..exists = false
+      ..reportAllowed = false;
+    await tester.pumpWidget(page(service));
+    await tester.pumpAndSettle();
+    expect(find.text('Generate PDF'), findsOneWidget);
+    expect(
+      tester
+          .widgetList<PlanAccessLock>(find.byType(PlanAccessLock))
+          .where((lock) => lock.locked),
+      hasLength(1),
+    );
   });
 
   testWidgets(

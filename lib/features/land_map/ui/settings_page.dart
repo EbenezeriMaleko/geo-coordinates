@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/locale_provider.dart';
+import '../../../core/theme/theme_mode_provider.dart';
 import '../models/coordinate_format.dart';
 import '../models/geodetic_datum.dart';
 import '../models/reference_ellipsoid.dart';
@@ -49,7 +50,11 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   /// Sheets open above this page's Theme, so they take the accent explicitly.
   Color get _accent => ref.read(workspaceProvider).activeCompanyId != null
-      ? _companyAccent
+      ? Theme.of(context).brightness == Brightness.dark
+            ? Theme.of(context).colorScheme.primary
+            : _companyAccent
+      : Theme.of(context).brightness == Brightness.dark
+      ? Theme.of(context).colorScheme.primary
       : _personalAccent;
 
   @override
@@ -61,8 +66,12 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final selectedEllipsoid = ref.watch(referenceEllipsoidProvider);
     final selectedDatum = ref.watch(selectedDatumProvider);
     final isCompany = ref.watch(workspaceProvider).activeCompanyId != null;
-    final accent = isCompany ? _companyAccent : _personalAccent;
     final baseTheme = Theme.of(context);
+    final accent = baseTheme.brightness == Brightness.dark
+        ? baseTheme.colorScheme.primary
+        : isCompany
+        ? _companyAccent
+        : _personalAccent;
     final l10n = context.l10n;
     final unitLabel = selectedUnit == DistanceUnit.feet ? 'Feet' : 'Meters';
 
@@ -83,6 +92,16 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   title: l10n.t('Language'),
                   subtitle: _languageLabel(ref.watch(localeProvider), l10n),
                   onTap: _showLanguageSelector,
+                ),
+                ProfileTile(
+                  icon: HugeIcons.strokeRoundedMoon02,
+                  title: 'Appearance',
+                  subtitle: switch (ref.watch(themeModeProvider)) {
+                    ThemeMode.light => 'Light',
+                    ThemeMode.dark => 'Dark',
+                    ThemeMode.system => 'System default',
+                  },
+                  onTap: _showAppearanceSelector,
                 ),
                 ProfileTile(
                   icon: HugeIcons.strokeRoundedRuler,
@@ -233,6 +252,47 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     return l10n.t('English');
   }
 
+  void _showAppearanceSelector() {
+    final current = ref.read(themeModeProvider);
+    final accent = Theme.of(context).colorScheme.primary;
+    showPreferenceSheet<void>(
+      context,
+      (sheetContext) => SheetFrame(
+        accent: accent,
+        icon: HugeIcons.strokeRoundedMoon02,
+        title: 'Appearance',
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final mode in ThemeMode.values)
+              SheetOptionTile(
+                accent: accent,
+                leading: SheetLeadingIcon(
+                  icon: mode == ThemeMode.system
+                      ? HugeIcons.strokeRoundedSmartPhone01
+                      : mode == ThemeMode.light
+                      ? HugeIcons.strokeRoundedSun01
+                      : HugeIcons.strokeRoundedMoon02,
+                  accent: accent,
+                  selected: mode == current,
+                ),
+                title: switch (mode) {
+                  ThemeMode.system => 'System default',
+                  ThemeMode.light => 'Light',
+                  ThemeMode.dark => 'Dark',
+                },
+                selected: mode == current,
+                onTap: () async {
+                  await ref.read(themeModeProvider.notifier).setMode(mode);
+                  if (sheetContext.mounted) Navigator.pop(sheetContext);
+                },
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   // ── Language ──────────────────────────────────────────────────
 
   void _showLanguageSelector() {
@@ -245,7 +305,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
       if (mounted && sheetContext.mounted) Navigator.pop(sheetContext);
     }
 
-    showAppSheet<void>(
+    showPreferenceSheet<void>(
       context,
       (sheetContext) => SheetFrame(
         accent: accent,
@@ -309,7 +369,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
   void _showVersionDetails() {
     final l10n = context.l10n;
     final accent = _accent;
-    showAppSheet<void>(
+    showPreferenceSheet<void>(
       context,
       (sheetContext) => SheetFrame(
         accent: accent,
@@ -363,10 +423,10 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                               'This comes from the installed app metadata.',
                             ),
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
                         height: 1.4,
-                        color: Colors.black54,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
@@ -383,7 +443,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
 
   Future<void> _clearCache() async {
     final l10n = context.l10n;
-    final confirmed = await showAppSheet<bool>(
+    final confirmed = await showPreferenceSheet<bool>(
       context,
       (_) => ConfirmSheet(
         accent: _accent,
@@ -534,7 +594,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final current = ref.read(coordinateFormatProvider);
     final l10n = context.l10n;
     final accent = _accent;
-    showAppSheet<void>(
+    showPreferenceSheet<void>(
       context,
       (sheetContext) => SheetFrame(
         accent: accent,
@@ -571,7 +631,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final current = ref.read(distanceUnitProvider);
     final l10n = context.l10n;
     final accent = _accent;
-    showAppSheet<void>(
+    showPreferenceSheet<void>(
       context,
       (sheetContext) => SheetFrame(
         accent: accent,
@@ -652,7 +712,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
         )
         .toList();
 
-    showAppSheet<void>(context, (sheetContext) {
+    showPreferenceSheet<void>(context, (sheetContext) {
       final l10n = sheetContext.l10n;
       final wgsSelected =
           currentDatum == null && currentEllipsoid == ReferenceEllipsoid.wgs84;
@@ -840,7 +900,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     final current = ref.read(compassNorthTypeProvider);
     final l10n = context.l10n;
     final accent = _accent;
-    showAppSheet<void>(
+    showPreferenceSheet<void>(
       context,
       (sheetContext) => SheetFrame(
         accent: accent,
@@ -1014,6 +1074,7 @@ class _ContactDialogState extends State<_ContactDialog> {
   @override
   Widget build(BuildContext context) {
     final accent = widget.accent;
+    final colors = Theme.of(context).colorScheme;
 
     OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
@@ -1022,7 +1083,7 @@ class _ContactDialogState extends State<_ContactDialog> {
 
     return Dialog(
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      backgroundColor: Colors.white,
+      backgroundColor: colors.surface,
       surfaceTintColor: Colors.transparent,
       insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 40),
       child: SingleChildScrollView(
@@ -1055,18 +1116,18 @@ class _ContactDialogState extends State<_ContactDialog> {
                     children: [
                       Text(
                         context.l10n.t('Send feedback'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w800,
-                          color: Colors.black87,
+                          color: colors.onSurface,
                         ),
                       ),
                       const SizedBox(height: 2),
                       Text(
                         context.l10n.t('We read every message'),
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
-                          color: Colors.black54,
+                          color: colors.onSurfaceVariant,
                         ),
                       ),
                     ],
@@ -1074,9 +1135,9 @@ class _ContactDialogState extends State<_ContactDialog> {
                 ),
                 IconButton(
                   onPressed: () => Navigator.of(context).pop(),
-                  icon: const HugeIcon(
+                  icon: HugeIcon(
                     icon: HugeIcons.strokeRoundedCancel01,
-                    color: Colors.black45,
+                    color: colors.onSurfaceVariant,
                     size: 20,
                   ),
                 ),
@@ -1096,15 +1157,15 @@ class _ContactDialogState extends State<_ContactDialog> {
                 hintText: context.l10n.t(
                   'Tell us what\'s on your mind — a bug, suggestion, or question…',
                 ),
-                hintStyle: const TextStyle(
-                  color: Colors.black38,
+                hintStyle: TextStyle(
+                  color: colors.onSurfaceVariant,
                   fontSize: 13.5,
                   height: 1.5,
                 ),
                 filled: true,
-                fillColor: const Color(0xFFF7F7F8),
-                border: border(const Color(0xFFE8ECF0)),
-                enabledBorder: border(const Color(0xFFE8ECF0)),
+                fillColor: colors.surfaceContainerLow,
+                border: border(colors.outlineVariant),
+                enabledBorder: border(colors.outlineVariant),
                 focusedBorder: border(accent, 1.6),
                 contentPadding: const EdgeInsets.all(14),
               ),
@@ -1119,23 +1180,24 @@ class _ContactDialogState extends State<_ContactDialog> {
                 onPressed: _isSending ? null : _send,
                 style: FilledButton.styleFrom(
                   backgroundColor: accent,
+                  foregroundColor: colors.onPrimary,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
                 icon: _isSending
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: colors.onPrimary,
                         ),
                       )
-                    : const HugeIcon(
+                    : HugeIcon(
                         icon: HugeIcons.strokeRoundedSent,
-                        color: Colors.white,
+                        color: colors.onPrimary,
                         size: 18,
                       ),
                 label: Text(

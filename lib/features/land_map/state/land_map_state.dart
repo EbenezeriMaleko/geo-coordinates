@@ -25,6 +25,7 @@ class LandMapState {
   final double? speedMps;
   final DateTime? locationTimestamp;
   final List<LatLng> points;
+  final List<double?> pointAccuracies;
   final DisplayCoordinate? displayCurrent;
   final List<DisplayCoordinate> displayPoints;
   final bool isSaving;
@@ -39,6 +40,7 @@ class LandMapState {
     required this.speedMps,
     required this.locationTimestamp,
     required this.points,
+    required this.pointAccuracies,
     required this.displayCurrent,
     required this.displayPoints,
     required this.isSaving,
@@ -54,6 +56,7 @@ class LandMapState {
     speedMps: null,
     locationTimestamp: null,
     points: [],
+    pointAccuracies: [],
     displayCurrent: null,
     displayPoints: [],
     isSaving: false,
@@ -69,6 +72,7 @@ class LandMapState {
     double? speedMps,
     DateTime? locationTimestamp,
     List<LatLng>? points,
+    List<double?>? pointAccuracies,
     DisplayCoordinate? displayCurrent,
     List<DisplayCoordinate>? displayPoints,
     bool? isSaving,
@@ -86,6 +90,7 @@ class LandMapState {
       speedMps: speedMps ?? this.speedMps,
       locationTimestamp: locationTimestamp ?? this.locationTimestamp,
       points: points ?? this.points,
+      pointAccuracies: pointAccuracies ?? this.pointAccuracies,
       displayCurrent: clearDisplayCurrent
           ? null
           : (displayCurrent ?? this.displayCurrent),
