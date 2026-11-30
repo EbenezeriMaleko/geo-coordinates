@@ -251,23 +251,25 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
                 ),
               ),
               const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: isCurrent
-                      ? accent.withValues(alpha: 0.10)
-                      : const Color(0xFFF1F3F5),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  isCurrent ? 'Current device' : 'Other session',
-                  style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: isCurrent ? accent : Colors.black54,
+              Flexible(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isCurrent
+                        ? accent.withValues(alpha: 0.10)
+                        : const Color(0xFFF1F3F5),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    isCurrent ? 'Current device' : 'Other session',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: isCurrent ? accent : Colors.black54,
+                    ),
                   ),
                 ),
               ),
@@ -393,7 +395,9 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
         appBar: AppBar(
           leading: IconButton(
             tooltip: 'Back',
-            onPressed: busy == null ? () => Navigator.of(context).maybePop() : null,
+            onPressed: busy == null
+                ? () => Navigator.of(context).maybePop()
+                : null,
             icon: const HugeIcon(
               icon: HugeIcons.strokeRoundedArrowLeft01,
               color: Colors.black87,
@@ -475,8 +479,7 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
                             child: RefreshIndicator(
                               onRefresh: refresh,
                               child: ListView(
-                                physics:
-                                    const AlwaysScrollableScrollPhysics(),
+                                physics: const AlwaysScrollableScrollPhysics(),
                                 padding: const EdgeInsets.fromLTRB(
                                   16,
                                   16,

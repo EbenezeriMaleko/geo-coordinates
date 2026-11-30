@@ -866,11 +866,11 @@ class _MyLocationPageState extends ConsumerState<MyLocationPage>
       image.dispose();
       rendered.dispose();
       picture.dispose();
-      if (data == null) return source.copy(destination.path);
+      if (data == null) return await source.copy(destination.path);
       await destination.writeAsBytes(data.buffer.asUint8List(), flush: true);
       return destination;
     } catch (_) {
-      return source.copy(destination.path);
+      return await source.copy(destination.path);
     }
   }
 
@@ -885,7 +885,7 @@ class _MyLocationPageState extends ConsumerState<MyLocationPage>
       overlayCard = await _createVideoOverlayCard(capture: capture);
       if (overlayCard == null || !await overlayCard.exists()) {
         _debugLog('Video overlay card missing. Using original video.');
-        return source.copy(destination.path);
+        return await source.copy(destination.path);
       }
       final command =
           '-y '
@@ -906,7 +906,7 @@ class _MyLocationPageState extends ConsumerState<MyLocationPage>
       _debugLog('FFmpeg return code: ${rc?.getValue()}');
       if (ReturnCode.isSuccess(rc) && await tempOutput.exists()) {
         if (await destination.exists()) await destination.delete();
-        return tempOutput.rename(destination.path);
+        return await tempOutput.rename(destination.path);
       }
     } catch (_) {
     } finally {
@@ -919,7 +919,7 @@ class _MyLocationPageState extends ConsumerState<MyLocationPage>
         if (await tempOutput.exists()) await tempOutput.delete();
       } catch (_) {}
     }
-    return source.copy(destination.path);
+    return await source.copy(destination.path);
   }
 
   Future<File?> _createVideoOverlayCard({

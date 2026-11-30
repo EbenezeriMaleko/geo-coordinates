@@ -173,6 +173,11 @@ void main() {
     );
     await tester.enterText(find.byType(TextFormField).at(1), 'invalid');
     await submit(tester);
+    await tester.scrollUntilVisible(
+      find.text('The email must be a valid email address.'),
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(
       find.text('The email must be a valid email address.'),
       findsOneWidget,

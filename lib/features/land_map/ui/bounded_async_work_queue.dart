@@ -6,15 +6,31 @@ class BoundedAsyncWorkQueue {
     : assert(maxConcurrent > 0);
 
   final int maxConcurrent;
-  final Queue<Future<void> Function()> _pending = Queue();
+  final Queue<_QueuedWork> _pending = Queue();
   int _active = 0;
 
-  void add(Future<void> Function() work) {
-    _pending.add(work);
+  void add(Future<void> Function() work, {Object? key}) {
+    _pending.add(_QueuedWork(key, work));
     _pump();
   }
 
   void clearPending() => _pending.clear();
+
+  Set<Object> retainPending(Set<Object> keys) {
+    final removed = <Object>{};
+    final retained = Queue<_QueuedWork>();
+    while (_pending.isNotEmpty) {
+      final work = _pending.removeFirst();
+      final key = work.key;
+      if (key != null && keys.contains(key)) {
+        retained.add(work);
+      } else if (key != null) {
+        removed.add(key);
+      }
+    }
+    _pending.addAll(retained);
+    return removed;
+  }
 
   void _pump() {
     while (_active < maxConcurrent && _pending.isNotEmpty) {
@@ -24,9 +40,9 @@ class BoundedAsyncWorkQueue {
     }
   }
 
-  Future<void> _run(Future<void> Function() work) async {
+  Future<void> _run(_QueuedWork queuedWork) async {
     try {
-      await work();
+      await queuedWork.execute();
     } catch (_) {
       // One failed marker render must not block the remaining queue.
     } finally {
@@ -34,4 +50,11 @@ class BoundedAsyncWorkQueue {
       _pump();
     }
   }
+}
+
+class _QueuedWork {
+  const _QueuedWork(this.key, this.execute);
+
+  final Object? key;
+  final Future<void> Function() execute;
 }

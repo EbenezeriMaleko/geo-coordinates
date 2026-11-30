@@ -68,6 +68,12 @@ Widget form(CompanyInviteService service, {ValueChanged<String?>? onResult}) =>
       overrides: [
         authSessionProvider.overrideWith(_Session.new),
         workspaceProvider.overrideWith(_Company.new),
+        workspaceCapabilitiesProvider.overrideWith(
+          (ref) async => WorkspaceCapabilities(
+            permissions: {'members.manage': true},
+            authoritative: true,
+          ),
+        ),
         companyInviteServiceProvider.overrideWithValue(service),
         entitlementProvider.overrideWith(
           (ref) async => {

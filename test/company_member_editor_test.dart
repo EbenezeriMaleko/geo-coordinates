@@ -52,6 +52,12 @@ Widget editor(
   overrides: [
     authSessionProvider.overrideWith(_Session.new),
     workspaceProvider.overrideWith(_Company.new),
+    workspaceCapabilitiesProvider.overrideWith(
+      (ref) async => WorkspaceCapabilities(
+        permissions: {'members.manage': true},
+        authoritative: true,
+      ),
+    ),
     companyMemberServiceProvider.overrideWithValue(service),
     companyInviteRolesProvider.overrideWith((ref, company) async => roles),
     entitlementProvider.overrideWith(

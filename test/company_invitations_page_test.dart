@@ -80,7 +80,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(service.accepted, isTrue);
       expect(_Workspace.refreshes, 1);
-      expect(find.text('No pending invitations.'), findsOneWidget);
+      expect(find.text('No pending invitations'), findsOneWidget);
       final context = tester.element(find.byType(CompanyInvitationsPage));
       expect(
         ProviderScope.containerOf(
@@ -124,7 +124,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(service.accepted, isFalse);
     expect(_Workspace.refreshes, 0);
-    expect(find.text('No pending invitations.'), findsOneWidget);
+    expect(find.text('No pending invitations'), findsOneWidget);
   });
 
   testWidgets(

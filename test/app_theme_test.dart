@@ -36,15 +36,12 @@ void main() {
     tester,
   ) async {
     GoogleFonts.config.allowRuntimeFetching = false;
+    final style = GoogleFonts.inter(fontWeight: FontWeight.w700);
+    await tester.runAsync(() => GoogleFonts.pendingFonts());
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.light,
-        home: Scaffold(
-          body: Text(
-            'Bundled Inter',
-            style: GoogleFonts.inter(fontWeight: FontWeight.w700),
-          ),
-        ),
+        home: Scaffold(body: Text('Bundled Inter', style: style)),
       ),
     );
     await tester.pumpAndSettle();

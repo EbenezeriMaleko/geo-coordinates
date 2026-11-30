@@ -1,7 +1,5 @@
 import 'dart:async';
 import 'dart:ui' as ui;
-import 'dart:async';
-import 'dart:collection';
 
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as google;
@@ -20,17 +18,36 @@ typedef GoogleMarkerIconRenderer =
 
 /// Renders marker artwork in logical pixels and caches it for the map session.
 class GoogleMarkerIcons {
-  GoogleMarkerIcons({int maxEntries = 384, int maxConcurrentRenders = 4})
-    : _cache = LruCache(maxEntries),
-      _renders = BoundedAsyncWorkQueue(maxConcurrent: maxConcurrentRenders);
+  GoogleMarkerIcons({
+    int maxCachedIcons = 384,
+    int maxConcurrentRenders = 2,
+    GoogleMarkerIconRenderer? renderer,
+  }) : _cache = LruCache(maxCachedIcons),
+       _renders = BoundedAsyncWorkQueue(maxConcurrent: maxConcurrentRenders),
+       _renderer = renderer;
 
   final LruCache<String, google.BitmapDescriptor> _cache;
   final BoundedAsyncWorkQueue _renders;
+  final GoogleMarkerIconRenderer? _renderer;
   final Set<String> _pending = {};
+  final Set<String> _frameKeys = {};
+  Set<String> _visibleKeys = {};
+  bool _frameOpen = false;
   Timer? _readyTimer;
   VoidCallback? _onReady;
   int _generation = 0;
   bool _disposed = false;
+
+  void beginFrame() {
+    _frameKeys.clear();
+    _frameOpen = true;
+  }
+
+  void endFrame() {
+    _visibleKeys = Set.of(_frameKeys);
+    _frameOpen = false;
+    _pending.removeAll(_renders.retainPending(_visibleKeys));
+  }
 
   google.BitmapDescriptor get({
     required GoogleMarkerIconKind kind,
@@ -40,21 +57,27 @@ class GoogleMarkerIcons {
   }) {
     if (_disposed) return google.BitmapDescriptor.defaultMarker;
     final key = '${kind.name}:${color.toARGB32()}:$text';
+    if (_frameOpen) {
+      _frameKeys.add(key);
+    } else {
+      _visibleKeys.add(key);
+    }
     final cached = _cache.get(key);
     if (cached != null) return cached;
     if (_pending.add(key)) {
       final generation = _generation;
       _renders.add(() async {
         try {
-          final icon = await _render(kind, text, color);
+          final icon = await (_renderer ?? _render)(kind, text, color);
           if (_disposed || generation != _generation) return;
           _pending.remove(key);
+          if (!_visibleKeys.contains(key)) return;
           _cache.put(key, icon);
           _scheduleReady(onReady);
         } catch (_) {
           if (generation == _generation) _pending.remove(key);
         }
-      });
+      }, key: key);
     }
     return google.BitmapDescriptor.defaultMarker;
   }
@@ -67,6 +90,9 @@ class GoogleMarkerIcons {
     _readyTimer?.cancel();
     _readyTimer = null;
     _onReady = null;
+    _frameKeys.clear();
+    _visibleKeys.clear();
+    _frameOpen = false;
   }
 
   void dispose() {
@@ -76,7 +102,7 @@ class GoogleMarkerIcons {
 
   void _scheduleReady(VoidCallback callback) {
     _onReady = callback;
-    _readyTimer ??= Timer(const Duration(milliseconds: 50), () {
+    _readyTimer ??= Timer(const Duration(milliseconds: 32), () {
       _readyTimer = null;
       final ready = _onReady;
       _onReady = null;

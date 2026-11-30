@@ -15,7 +15,6 @@ const Color _accent = Color(0xFF001F3F); // company accent
 const Color _pageBackground = Color(0xFFF7F7F8);
 const Color _cardBorder = Color(0xFFE8ECF0);
 const Color _fieldFill = Color(0xFFF7F7F8);
-const Color _greySoft = Color(0xFFF1F3F5);
 
 class FieldJobService {
   Future<void> save(

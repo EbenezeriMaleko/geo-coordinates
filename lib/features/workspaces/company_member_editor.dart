@@ -160,6 +160,7 @@ class _CompanyMemberEditorState extends ConsumerState<CompanyMemberEditor> {
   Widget build(BuildContext context) {
     ref.watch(authSessionProvider);
     ref.watch(workspaceProvider);
+    ref.watch(workspaceCapabilitiesProvider);
     final allowed = available;
     final options = allowed
         ? ref.watch(companyInviteRolesProvider(widget.company))

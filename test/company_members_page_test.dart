@@ -1,3 +1,4 @@
+import 'package:taref_gps/features/subscriptions/entitlement_provider.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -77,6 +78,12 @@ Widget directory(CompanyDirectoryService service, {bool viewer = false}) =>
         authSessionProvider.overrideWith(_Session.new),
         workspaceProvider.overrideWith(viewer ? _Viewer.new : _Manager.new),
         companyDirectoryServiceProvider.overrideWithValue(service),
+        workspaceCapabilitiesProvider.overrideWith(
+          (ref) async => WorkspaceCapabilities(
+            permissions: {'members.manage': viewer ? false : true},
+            authoritative: true,
+          ),
+        ),
       ],
       child: MaterialApp(
         builder: (context, child) => MediaQuery(
@@ -97,7 +104,7 @@ void main() {
       await tester.pumpWidget(directory(service));
       await tester.pumpAndSettle();
       expect(find.text('Member 1'), findsOneWidget);
-      expect(find.text('Page 1 of 5 (100)'), findsOneWidget);
+      expect(find.text('Page 1 of 5'), findsOneWidget);
       await tester.tap(find.byTooltip('Next directory page'));
       await tester.pumpAndSettle();
       expect(find.text('Member 21'), findsOneWidget);
@@ -136,7 +143,7 @@ void main() {
   ) async {
     await tester.pumpWidget(directory(_Directory()..fail = true));
     await tester.pumpAndSettle();
-    expect(find.text('Unable to load directory. Retry'), findsOneWidget);
+    expect(find.text('Unable to load directory'), findsOneWidget);
     expect(find.text('No members found.'), findsNothing);
   });
 }

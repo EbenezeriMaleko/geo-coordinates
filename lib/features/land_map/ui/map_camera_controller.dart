@@ -55,6 +55,11 @@ class MapCameraController {
     _pendingMove = false;
   }
 
+  void cancelPendingMoves() {
+    _googleMoves.clearPending();
+    _pendingMove = false;
+  }
+
   void move(LatLng point, double zoom) {
     if (!_usingGoogle) {
       flutterMap.move(point, zoom);

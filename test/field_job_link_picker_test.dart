@@ -97,7 +97,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.text('No matching items.'), findsOneWidget);
+      expect(find.text('No matching items'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );

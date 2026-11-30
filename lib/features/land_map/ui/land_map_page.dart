@@ -3093,6 +3093,16 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
         ),
     ];
 
+    final googleMarkers = _useGoogleMap
+        ? _buildGoogleMarkers(markers)
+        : const <google.Marker>{};
+    final googlePolygonSet = _useGoogleMap
+        ? _googleGeometry.polygons(polygons)
+        : const <google.Polygon>{};
+    final googlePolylineSet = _useGoogleMap
+        ? _googleGeometry.polylines(polylines)
+        : const <google.Polyline>{};
+
     return Theme(
       data: baseTheme.copyWith(
         colorScheme: baseTheme.colorScheme.copyWith(primary: accent),
@@ -3116,8 +3126,8 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                   MapType.hybrid => google.MapType.hybrid,
                 },
                 markers: googleMarkers,
-                polygons: googlePolygons(polygons),
-                polylines: googlePolylines(polylines),
+                polygons: googlePolygonSet,
+                polylines: googlePolylineSet,
                 onMapCreated: (controller) {
                   if (!mounted || !_useGoogleMap) return;
                   final position = google.CameraPosition(

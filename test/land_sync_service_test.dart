@@ -14,7 +14,7 @@ void main() {
   setUp(() async {
     hiveDirectory = await Directory.systemTemp.createTemp('land_sync_test_');
     Hive.init(hiveDirectory.path);
-    box = await Hive.openBox<dynamic>('landbox_test');
+    box = await Hive.openBox<dynamic>('landbox');
   });
 
   tearDown(() async {
