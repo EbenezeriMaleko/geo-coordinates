@@ -27,6 +27,7 @@ import '../state/settings_provider.dart';
 import 'package:flutter_map_cache/flutter_map_cache.dart';
 import '../services/map_tile_cache.dart';
 import '../services/measurement_formatter.dart';
+import '../services/record_place_resolver.dart';
 import 'latest_value_throttle.dart';
 import 'map_camera_controller.dart';
 import 'google_map_geometry.dart';
@@ -266,6 +267,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   double? _providerZoom;
   double _providerRotation = 0;
   final TextEditingController _placeController = TextEditingController();
+  final TextEditingController _nameController = TextEditingController();
   final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _descriptionController = TextEditingController();
   final TextEditingController _claimantNameController = TextEditingController();
@@ -530,6 +532,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     }
     _placeController.dispose();
+    _nameController.dispose();
     _phoneController.dispose();
     _descriptionController.dispose();
     _claimantNameController.dispose();
@@ -907,7 +910,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
 
   Future<void> _addMarkerAt(LatLng point) async {
     if (_isMarkerSaving) return;
-    final draft = await _promptMarkerDetails();
+    final draft = await _promptMarkerDetails(point);
     if (draft == null) return;
     setState(() => _isMarkerSaving = true);
     try {
@@ -921,6 +924,8 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
         'entityType': 'point',
         'type': 'point',
         'name': draft.name,
+        'place': draft.place,
+        'description': draft.description,
         if (label.isNotEmpty) 'label': label,
         if (label.isNotEmpty) 'labels': [label],
         'referenceEllipsoid': ellipsoid.name,
@@ -976,14 +981,20 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
     await _addMarkerAt(current);
   }
 
-  Future<_MarkerDraft?> _promptMarkerDetails() async {
+  Future<_MarkerDraft?> _promptMarkerDetails(LatLng point) async {
+    final resolvedPlace = await ref.read(recordPlaceResolverProvider).resolve([
+      point,
+    ]);
+    if (!mounted) return null;
     final nameController = TextEditingController();
     final labelController = TextEditingController();
+    final placeController = TextEditingController(text: resolvedPlace ?? '');
+    final descriptionController = TextEditingController();
     try {
       return await showModalBottomSheet<_MarkerDraft>(
         context: context,
         isScrollControlled: true,
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
@@ -1025,6 +1036,8 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                   ),
                 ),
                 const SizedBox(height: 20),
+                _requiredSheetLabel(sheetContext, 'Name'),
+                const SizedBox(height: 8),
                 TextField(
                   controller: nameController,
                   autofocus: true,
@@ -1041,17 +1054,45 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                   ),
                 ),
                 const SizedBox(height: 12),
+                _requiredSheetLabel(sheetContext, 'Description'),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: placeController,
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.next,
+                  decoration: _sheetInputDecoration(
+                    hint: sheetContext.l10n.t(
+                      'Place resolved from coordinates',
+                    ),
+                    icon: HugeIcons.strokeRoundedMapsLocation01,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextField(
+                  controller: descriptionController,
+                  minLines: 2,
+                  maxLines: 3,
+                  textInputAction: TextInputAction.next,
+                  decoration: _sheetInputDecoration(
+                    hint: sheetContext.l10n.t('Description *'),
+                    icon: HugeIcons.strokeRoundedNote01,
+                  ),
+                ),
+                const SizedBox(height: 12),
                 TextField(
                   controller: labelController,
                   textCapitalization: TextCapitalization.characters,
                   textInputAction: TextInputAction.done,
                   onSubmitted: (_) {
                     final name = nameController.text.trim();
-                    if (name.isEmpty) return;
+                    final description = descriptionController.text.trim();
+                    if (name.isEmpty || description.isEmpty) return;
                     Navigator.of(sheetContext).pop(
                       _MarkerDraft(
                         name: name,
                         label: labelController.text.trim(),
+                        place: placeController.text.trim(),
+                        description: description,
                       ),
                     );
                   },
@@ -1080,11 +1121,20 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                       child: ElevatedButton(
                         onPressed: () {
                           final name = nameController.text.trim();
-                          if (name.isNotEmpty) {
+                          final description = descriptionController.text.trim();
+                          if (name.isNotEmpty && description.isNotEmpty) {
                             Navigator.of(sheetContext).pop(
                               _MarkerDraft(
                                 name: name,
                                 label: labelController.text.trim(),
+                                place: placeController.text.trim(),
+                                description: description,
+                              ),
+                            );
+                          } else {
+                            _snack(
+                              sheetContext.l10n.t(
+                                'Name and description are required.',
                               ),
                             );
                           }
@@ -1114,6 +1164,8 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
       WidgetsBinding.instance.addPostFrameCallback((_) {
         nameController.dispose();
         labelController.dispose();
+        placeController.dispose();
+        descriptionController.dispose();
       });
     }
   }
@@ -2529,11 +2581,8 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
             existing['claimant_phone']?.toString() ?? '';
         _plotNumberController.text = existing['plot_number']?.toString() ?? '';
         _landUseController.text = existing['land_use']?.toString() ?? '';
-        _placeController.text =
-            (existing['place']?.toString() ??
-                    existing['name']?.toString() ??
-                    '')
-                .trim();
+        _placeController.text = (existing['place']?.toString() ?? '').trim();
+        _nameController.text = (existing['name']?.toString() ?? '').trim();
         _phoneController.text = (existing['phone']?.toString() ?? '').trim();
         _descriptionController.text =
             (existing['description']?.toString() ?? '').trim();
@@ -2543,7 +2592,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
 
     if (_placeController.text.trim().isEmpty &&
         currentState.activeFieldName != null) {
-      _placeController.text = currentState.activeFieldName!.trim();
+      _nameController.text = currentState.activeFieldName!.trim();
     }
     if (_phoneController.text.trim().isEmpty) {
       _phoneController.text =
@@ -2596,6 +2645,21 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
       fontSize: 13,
       fontWeight: FontWeight.w600,
       color: const Color(0xFF374151),
+    );
+  }
+
+  Widget _requiredSheetLabel(BuildContext context, String label) {
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(text: context.l10n.t(label)),
+          const TextSpan(
+            text: ' *',
+            style: TextStyle(color: Color(0xFFDC2626)),
+          ),
+        ],
+      ),
+      style: _sheetLabelStyle(),
     );
   }
 
@@ -3972,6 +4036,12 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   Future<void> _showFieldDialog() async {
     final current = ref.read(landMapProvider);
     _prepareFieldFormControllers(current);
+    if (_placeController.text.trim().isEmpty) {
+      _placeController.text =
+          await ref.read(recordPlaceResolverProvider).resolve(current.points) ??
+          '';
+    }
+    if (!mounted) return;
     final initialLabels = _loadFieldPointLabels(
       current.activeFieldId,
       current.points.length,
@@ -4003,7 +4073,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
       final savedMessage = await showModalBottomSheet<String>(
         context: context,
         isScrollControlled: true,
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
@@ -4139,8 +4209,19 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                   ),
                                 ),
                                 const SizedBox(height: 20),
+                                _requiredSheetLabel(context, 'Name'),
+                                const SizedBox(height: 8),
+                                TextField(
+                                  controller: _nameController,
+                                  textInputAction: TextInputAction.next,
+                                  decoration: _sheetInputDecoration(
+                                    hint: l10n.t('Enter record name'),
+                                    icon: HugeIcons.strokeRoundedTag01,
+                                  ),
+                                ),
+                                const SizedBox(height: 16),
                                 Text(
-                                  l10n.t('Place *'),
+                                  l10n.t('Place'),
                                   style: _sheetLabelStyle(),
                                 ),
                                 const SizedBox(height: 8),
@@ -4168,10 +4249,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                   ),
                                 ),
                                 const SizedBox(height: 16),
-                                Text(
-                                  l10n.t('Description (optional)'),
-                                  style: _sheetLabelStyle(),
-                                ),
+                                _requiredSheetLabel(context, 'Description'),
                                 const SizedBox(height: 8),
                                 TextField(
                                   controller: _descriptionController,
@@ -4444,6 +4522,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                                     final enteredPlace =
                                                         _placeController.text
                                                             .trim();
+                                                    final enteredName =
+                                                        _nameController.text
+                                                            .trim();
                                                     final enteredPhone =
                                                         _phoneController.text
                                                             .trim();
@@ -4457,14 +4538,16 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                                           pointsCount,
                                                         );
 
-                                                    if (enteredPlace.isEmpty) {
+                                                    if (enteredName.isEmpty ||
+                                                        enteredDescription
+                                                            .isEmpty) {
                                                       if (!sheetStateContext
                                                           .mounted) {
                                                         return;
                                                       }
                                                       setSheetState(() {
                                                         fieldSheetMessage = l10n.t(
-                                                          'Place is required.',
+                                                          'Name and description are required.',
                                                         );
                                                         fieldSheetIsError =
                                                             true;
@@ -4472,11 +4555,8 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                                       return;
                                                     }
 
-                                                    final effectiveName =
-                                                        enteredPlace;
-
                                                     final err = await notifier.saveOffline(
-                                                      name: effectiveName,
+                                                      name: enteredName,
                                                       place: enteredPlace,
                                                       phone: enteredPhone,
                                                       description:
@@ -4577,6 +4657,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
         },
       );
       if (savedMessage != null && mounted) {
+        _nameController.clear();
         _placeController.clear();
         _phoneController.clear();
         _descriptionController.clear();
@@ -4589,8 +4670,13 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
     }
   }
 
-  void _showDistanceDialog() {
+  Future<void> _showDistanceDialog() async {
+    _nameController.clear();
     _placeController.clear();
+    _placeController.text =
+        await ref.read(recordPlaceResolverProvider).resolve(_distancePoints) ??
+        '';
+    if (!mounted) return;
     _phoneController.text =
         _optionalTrim(Hive.box('landbox').get('submit_phone')?.toString()) ??
         '';
@@ -4600,7 +4686,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -4647,6 +4733,16 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                     ),
                   ),
                   const SizedBox(height: 18),
+                  _requiredSheetLabel(context, 'Name'),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: _nameController,
+                    decoration: _sheetInputDecoration(
+                      hint: l10n.t('Enter record name'),
+                      icon: HugeIcons.strokeRoundedTag01,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
                   Text(l10n.t('Place'), style: _sheetLabelStyle()),
                   const SizedBox(height: 8),
                   TextField(
@@ -4668,7 +4764,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                     ),
                   ),
                   const SizedBox(height: 14),
-                  Text(l10n.t('Description'), style: _sheetLabelStyle()),
+                  _requiredSheetLabel(context, 'Description'),
                   const SizedBox(height: 8),
                   TextField(
                     controller: _descriptionController,
@@ -4810,23 +4906,29 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                       features: const ['land.create_and_save'],
                       child: ElevatedButton(
                         onPressed: () async {
+                          final name = _nameController.text.trim();
                           final place = _placeController.text.trim();
-                          if (place.isEmpty) {
+                          final description = _descriptionController.text
+                              .trim();
+                          if (name.isEmpty || description.isEmpty) {
                             ScaffoldMessenger.of(sheetContext).showSnackBar(
                               SnackBar(
-                                content: Text(l10n.t('Place is required.')),
+                                content: Text(
+                                  l10n.t('Name and description are required.'),
+                                ),
                               ),
                             );
                             return;
                           }
 
                           await _saveDistanceRecord(
-                            name: place,
+                            name: name,
                             place: place,
                             phone: _phoneController.text.trim(),
-                            description: _descriptionController.text.trim(),
+                            description: description,
                           );
                           if (!sheetContext.mounted) return;
+                          _nameController.clear();
                           _placeController.clear();
                           _phoneController.clear();
                           _descriptionController.clear();
@@ -5493,8 +5595,15 @@ class _PlacedMarker {
 class _MarkerDraft {
   final String name;
   final String label;
+  final String place;
+  final String description;
 
-  const _MarkerDraft({required this.name, required this.label});
+  const _MarkerDraft({
+    required this.name,
+    required this.label,
+    required this.place,
+    required this.description,
+  });
 }
 
 class CompassWidget extends StatefulWidget {
@@ -5758,7 +5867,7 @@ class _BottomActionBarState extends State<_BottomActionBar>
     final selected = await showModalBottomSheet<AreaDisplayUnit>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),

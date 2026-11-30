@@ -9,12 +9,6 @@ import '../widget/app_backarrow.dart'; // adjust to your file name/path
 import 'workspace_page_style.dart';
 import 'workspace_provider.dart';
 
-const Color _accent = Color(0xFF001F3F); // company accent
-const Color _pageBackground = Color(0xFFF7F7F8);
-const Color _cardBorder = Color(0xFFE8ECF0);
-const Color _fieldFill = Color(0xFFF7F7F8);
-const Color _greySoft = Color(0xFFF1F3F5);
-
 typedef JobLinkQuery = ({
   bool project,
   bool team,
@@ -100,10 +94,11 @@ class _FieldJobLinkPickerState extends ConsumerState<FieldJobLinkPicker> {
 
   Widget _itemCard(Map item, int company) {
     final archived = item['archived_at'] != null;
+    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -117,7 +112,7 @@ class _FieldJobLinkPickerState extends ConsumerState<FieldJobLinkPicker> {
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: _cardBorder),
+              border: Border.all(color: colors.outlineVariant),
             ),
             child: Row(
               children: [
@@ -125,13 +120,15 @@ class _FieldJobLinkPickerState extends ConsumerState<FieldJobLinkPicker> {
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: _accent.withValues(alpha: archived ? 0.05 : 0.10),
+                    color: colors.primary.withValues(
+                      alpha: archived ? 0.05 : 0.10,
+                    ),
                     borderRadius: BorderRadius.circular(13),
                   ),
                   alignment: Alignment.center,
                   child: HugeIcon(
                     icon: _icon,
-                    color: archived ? Colors.black38 : _accent,
+                    color: archived ? colors.onSurfaceVariant : colors.primary,
                     size: 22,
                   ),
                 ),
@@ -147,7 +144,9 @@ class _FieldJobLinkPickerState extends ConsumerState<FieldJobLinkPicker> {
                         style: TextStyle(
                           fontSize: 14.5,
                           fontWeight: FontWeight.w700,
-                          color: archived ? Colors.black54 : Colors.black87,
+                          color: archived
+                              ? colors.onSurfaceVariant
+                              : colors.onSurface,
                         ),
                       ),
                       if (archived) ...[
@@ -158,15 +157,15 @@ class _FieldJobLinkPickerState extends ConsumerState<FieldJobLinkPicker> {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: _greySoft,
+                            color: colors.surfaceContainerHighest,
                             borderRadius: BorderRadius.circular(20),
                           ),
-                          child: const Text(
+                          child: Text(
                             'Archived',
                             style: TextStyle(
                               fontSize: 11.5,
                               fontWeight: FontWeight.w700,
-                              color: Colors.black54,
+                              color: colors.onSurfaceVariant,
                             ),
                           ),
                         ),
@@ -174,10 +173,10 @@ class _FieldJobLinkPickerState extends ConsumerState<FieldJobLinkPicker> {
                     ],
                   ),
                 ),
-                const Icon(
+                Icon(
                   Icons.chevron_right_rounded,
                   size: 22,
-                  color: Colors.black26,
+                  color: colors.onSurfaceVariant,
                 ),
               ],
             ),
@@ -195,23 +194,25 @@ class _FieldJobLinkPickerState extends ConsumerState<FieldJobLinkPicker> {
           width: 72,
           height: 72,
           decoration: BoxDecoration(
-            color: _accent.withValues(alpha: 0.08),
+            color: Theme.of(
+              context,
+            ).colorScheme.primary.withValues(alpha: 0.08),
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
           child: HugeIcon(
             icon: search.isNotEmpty ? HugeIcons.strokeRoundedSearch01 : _icon,
-            color: _accent,
+            color: Theme.of(context).colorScheme.primary,
             size: 32,
           ),
         ),
         const SizedBox(height: 16),
-        const Text(
+        Text(
           'No matching items',
           style: TextStyle(
             fontSize: 15.5,
             fontWeight: FontWeight.w700,
-            color: Colors.black87,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
       ],
@@ -219,10 +220,11 @@ class _FieldJobLinkPickerState extends ConsumerState<FieldJobLinkPicker> {
   );
 
   Widget _pager(int last) {
+    final colors = Theme.of(context).colorScheme;
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: _cardBorder)),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border(top: BorderSide(color: colors.outlineVariant)),
       ),
       child: SafeArea(
         top: false,
@@ -234,28 +236,28 @@ class _FieldJobLinkPickerState extends ConsumerState<FieldJobLinkPicker> {
               IconButton(
                 tooltip: 'Previous page',
                 onPressed: page > 1 ? () => setState(() => page--) : null,
-                icon: const HugeIcon(
+                icon: HugeIcon(
                   icon: HugeIcons.strokeRoundedArrowLeft01,
-                  color: Colors.black87,
+                  color: colors.onSurface,
                   size: 22,
                 ),
               ),
               Flexible(
                 child: Text(
                   'Page $page of $last',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: Colors.black87,
+                    color: colors.onSurface,
                   ),
                 ),
               ),
               IconButton(
                 tooltip: 'Next page',
                 onPressed: page < last ? () => setState(() => page++) : null,
-                icon: const HugeIcon(
+                icon: HugeIcon(
                   icon: HugeIcons.strokeRoundedArrowRight01,
-                  color: Colors.black87,
+                  color: colors.onSurface,
                   size: 22,
                 ),
               ),
@@ -270,6 +272,7 @@ class _FieldJobLinkPickerState extends ConsumerState<FieldJobLinkPicker> {
   Widget build(BuildContext context) {
     final workspace = ref.watch(workspaceProvider);
     final baseTheme = Theme.of(context);
+    final colors = baseTheme.colorScheme;
     final available =
         workspace.activeCompanyId == widget.company && !workspace.isLoading;
     final query = (
@@ -282,184 +285,176 @@ class _FieldJobLinkPickerState extends ConsumerState<FieldJobLinkPicker> {
     );
     final options = available ? ref.watch(jobLinkOptionsProvider(query)) : null;
 
-    return Theme(
-      data: baseTheme.copyWith(
-        colorScheme: baseTheme.colorScheme.copyWith(primary: _accent),
-      ),
-      child: WorkspaceScaffold(
-        company: true,
-        appBar: AppBar(
-          backgroundColor: Colors.white,
-          surfaceTintColor: Colors.transparent,
-          scrolledUnderElevation: 0,
-          elevation: 0,
-          leading: const AppBackButton(),
-          title: Text(
-            widget.team
-                ? 'Select team'
-                : widget.project
-                ? 'Select project'
-                : 'Select record',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-          ),
-          centerTitle: true,
+    return WorkspaceScaffold(
+      company: true,
+      appBar: AppBar(
+        backgroundColor: colors.surface,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        elevation: 0,
+        leading: const AppBackButton(),
+        title: Text(
+          widget.team
+              ? 'Select team'
+              : widget.project
+              ? 'Select project'
+              : 'Select record',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
         ),
-        body: ColoredBox(
-          color: _pageBackground,
-          child: SafeArea(
-            child: Column(
-              children: [
-                Container(
-                  color: Colors.white,
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
-                  child: TextField(
-                    enabled: available,
-                    decoration: InputDecoration(
-                      hintText: 'Search $_noun',
-                      hintStyle: const TextStyle(
-                        fontSize: 14,
-                        color: Colors.black45,
-                      ),
-                      filled: true,
-                      fillColor: _fieldFill,
-                      contentPadding: const EdgeInsets.symmetric(vertical: 14),
-                      prefixIcon: const Padding(
-                        padding: EdgeInsets.all(14),
-                        child: HugeIcon(
-                          icon: HugeIcons.strokeRoundedSearch01,
-                          color: Colors.black45,
-                          size: 20,
-                        ),
-                      ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: _cardBorder),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: _cardBorder),
-                      ),
-                      disabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(color: _cardBorder),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: const BorderSide(
-                          color: _accent,
-                          width: 1.6,
-                        ),
+        centerTitle: true,
+      ),
+      body: ColoredBox(
+        color: baseTheme.scaffoldBackgroundColor,
+        child: SafeArea(
+          child: Column(
+            children: [
+              Container(
+                color: colors.surface,
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                child: TextField(
+                  enabled: available,
+                  decoration: InputDecoration(
+                    hintText: 'Search $_noun',
+                    hintStyle: TextStyle(
+                      fontSize: 14,
+                      color: colors.onSurfaceVariant,
+                    ),
+                    filled: true,
+                    fillColor: colors.surfaceContainerLow,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 14),
+                    prefixIcon: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: HugeIcon(
+                        icon: HugeIcons.strokeRoundedSearch01,
+                        color: colors.onSurfaceVariant,
+                        size: 20,
                       ),
                     ),
-                    onChanged: (value) {
-                      debounce?.cancel();
-                      debounce = Timer(const Duration(milliseconds: 350), () {
-                        if (mounted) {
-                          setState(() {
-                            search = value.trim();
-                            page = 1;
-                          });
-                        }
-                      });
-                    },
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: colors.outlineVariant),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: colors.outlineVariant),
+                    ),
+                    disabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: colors.outlineVariant),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      borderSide: BorderSide(color: colors.primary, width: 1.6),
+                    ),
                   ),
+                  onChanged: (value) {
+                    debounce?.cancel();
+                    debounce = Timer(const Duration(milliseconds: 350), () {
+                      if (mounted) {
+                        setState(() {
+                          search = value.trim();
+                          page = 1;
+                        });
+                      }
+                    });
+                  },
                 ),
-                const Divider(height: 1, color: _cardBorder),
-                Expanded(
-                  child: options == null
-                      ? const Center(
+              ),
+              Divider(height: 1, color: colors.outlineVariant),
+              Expanded(
+                child: options == null
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(32),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              HugeIcon(
+                                icon: HugeIcons.strokeRoundedShield01,
+                                color: colors.onSurfaceVariant,
+                                size: 40,
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                'Workspace changed. Reopen the selector.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontSize: 13.5,
+                                  height: 1.45,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      )
+                    : options.when(
+                        loading: () =>
+                            const Center(child: CircularProgressIndicator()),
+                        error: (_, _) => Center(
                           child: Padding(
-                            padding: EdgeInsets.all(32),
+                            padding: const EdgeInsets.all(24),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 HugeIcon(
-                                  icon: HugeIcons.strokeRoundedShield01,
-                                  color: Colors.black26,
+                                  icon: HugeIcons.strokeRoundedWifiOff01,
+                                  color: colors.onSurfaceVariant,
                                   size: 40,
                                 ),
-                                SizedBox(height: 12),
-                                Text(
-                                  'Workspace changed. Reopen the selector.',
-                                  textAlign: TextAlign.center,
+                                const SizedBox(height: 12),
+                                const Text(
+                                  'Unable to load choices',
                                   style: TextStyle(
-                                    fontSize: 13.5,
-                                    height: 1.45,
-                                    color: Colors.black54,
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
                                   ),
+                                ),
+                                const SizedBox(height: 12),
+                                FilledButton.tonal(
+                                  onPressed: () => ref.invalidate(
+                                    jobLinkOptionsProvider(query),
+                                  ),
+                                  child: const Text('Retry'),
                                 ),
                               ],
                             ),
                           ),
-                        )
-                      : options.when(
-                          loading: () =>
-                              const Center(child: CircularProgressIndicator()),
-                          error: (_, _) => Center(
-                            child: Padding(
-                              padding: const EdgeInsets.all(24),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const HugeIcon(
-                                    icon: HugeIcons.strokeRoundedWifiOff01,
-                                    color: Colors.black26,
-                                    size: 40,
-                                  ),
-                                  const SizedBox(height: 12),
-                                  const Text(
-                                    'Unable to load choices',
-                                    style: TextStyle(
-                                      fontSize: 15,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                  FilledButton.tonal(
-                                    onPressed: () => ref.invalidate(
-                                      jobLinkOptionsProvider(query),
-                                    ),
-                                    child: const Text('Retry'),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          data: (data) {
-                            final items = (data['data'] as List? ?? [])
-                                .whereType<Map>()
-                                .toList();
-                            final last =
-                                (data['last_page'] as num?)?.toInt() ?? 1;
-                            return Column(
-                              children: [
-                                Expanded(
-                                  child: ListView(
-                                    padding: const EdgeInsets.fromLTRB(
-                                      16,
-                                      14,
-                                      16,
-                                      24,
-                                    ),
-                                    children: [
-                                      if (items.isEmpty)
-                                        _emptyState()
-                                      else
-                                        for (final item in items)
-                                          _itemCard(item, widget.company),
-                                    ],
-                                  ),
-                                ),
-                                if (last > 1) _pager(last),
-                              ],
-                            );
-                          },
                         ),
-                ),
-              ],
-            ),
+                        data: (data) {
+                          final items = (data['data'] as List? ?? [])
+                              .whereType<Map>()
+                              .toList();
+                          final last =
+                              (data['last_page'] as num?)?.toInt() ?? 1;
+                          return Column(
+                            children: [
+                              Expanded(
+                                child: ListView(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    14,
+                                    16,
+                                    24,
+                                  ),
+                                  children: [
+                                    if (items.isEmpty)
+                                      _emptyState()
+                                    else
+                                      for (final item in items)
+                                        _itemCard(item, widget.company),
+                                  ],
+                                ),
+                              ),
+                              if (last > 1) _pager(last),
+                            ],
+                          );
+                        },
+                      ),
+              ),
+            ],
           ),
         ),
       ),

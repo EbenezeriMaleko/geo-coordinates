@@ -166,7 +166,11 @@ class LandMapNotifier extends Notifier<LandMapState> {
       return 'GPS accuracy is poor (${acc.toStringAsFixed(0)}m). Wait or move to open area.';
     }
 
-    return _appendPointIfValid(current, minDistanceMeters: 2);
+    return _appendPointIfValid(
+      current,
+      minDistanceMeters: 2,
+      accuracyMeters: acc,
+    );
   }
 
   String? addPointAt(LatLng point, {double minDistanceMeters = 2}) {
@@ -188,27 +192,39 @@ class LandMapNotifier extends Notifier<LandMapState> {
       altitudeMeters: position.altitude,
       locationTimestamp: position.timestamp,
     );
-    return _appendPointIfValid(point, minDistanceMeters: minDistanceMeters);
+    return _appendPointIfValid(
+      point,
+      minDistanceMeters: minDistanceMeters,
+      accuracyMeters: position.accuracy,
+    );
   }
 
   void undoLastPoint() {
     if (state.points.isEmpty) return;
     final newPoints = [...state.points]..removeLast();
-    state = state.copyWith(points: newPoints);
+    final newAccuracies = [...state.pointAccuracies];
+    if (newAccuracies.isNotEmpty) newAccuracies.removeLast();
+    state = state.copyWith(points: newPoints, pointAccuracies: newAccuracies);
   }
 
   void clearPoints() {
-    state = state.copyWith(points: []);
+    state = state.copyWith(points: [], pointAccuracies: []);
   }
 
   void loadSavedFieldPoints(
     List<LatLng> points, {
+    List<double?> pointAccuracies = const [],
     String? fieldId,
     String? fieldName,
   }) {
     if (points.isEmpty) return;
     state = state.copyWith(
       points: [...points],
+      pointAccuracies: List<double?>.generate(
+        points.length,
+        (index) =>
+            index < pointAccuracies.length ? pointAccuracies[index] : null,
+      ),
       activeFieldId: fieldId,
       activeFieldName: fieldName,
     );
@@ -221,6 +237,7 @@ class LandMapNotifier extends Notifier<LandMapState> {
   String? _appendPointIfValid(
     LatLng point, {
     required double minDistanceMeters,
+    double? accuracyMeters,
   }) {
     final points = state.points;
     if (points.isNotEmpty) {
@@ -237,7 +254,8 @@ class LandMapNotifier extends Notifier<LandMapState> {
     }
 
     final newPoints = [...points, point];
-    state = state.copyWith(points: newPoints);
+    final newAccuracies = [...state.pointAccuracies, accuracyMeters];
+    state = state.copyWith(points: newPoints, pointAccuracies: newAccuracies);
     return null;
   }
 
@@ -252,6 +270,11 @@ class LandMapNotifier extends Notifier<LandMapState> {
     String? landUse,
     List<String>? pointLabels,
   }) async {
+    final nameValue = name.trim();
+    final descriptionValue = description?.trim() ?? '';
+    if (nameValue.isEmpty) return 'Name is required.';
+    if (descriptionValue.isEmpty) return 'Description is required.';
+
     if (state.points.length < 3) {
       return 'Add at least 3 points to form a land boundary.';
     }
@@ -264,7 +287,6 @@ class LandMapNotifier extends Notifier<LandMapState> {
       final repo = ref.read(landRepoProvider);
       final placeValue = place?.trim() ?? '';
       final phoneValue = phone?.trim() ?? '';
-      final descriptionValue = description?.trim() ?? '';
       final companyDetails = WorkspaceContext.activeCompanyId == null
           ? <String, dynamic>{}
           : <String, dynamic>{
@@ -286,6 +308,11 @@ class LandMapNotifier extends Notifier<LandMapState> {
               'lat': e.value.latitude,
               'lng': e.value.longitude,
               'label': normalizedLabels[e.key],
+              if (e.key < state.pointAccuracies.length &&
+                  state.pointAccuracies[e.key] != null) ...{
+                'accuracy_meters': state.pointAccuracies[e.key],
+                'accuracy_source': 'device_location',
+              },
             },
           )
           .toList();
@@ -295,9 +322,6 @@ class LandMapNotifier extends Notifier<LandMapState> {
         if (existing == null) {
           return 'Field no longer exists.';
         }
-        final displayName = name.isEmpty
-            ? (existing['name']?.toString() ?? 'Land ${now.toIso8601String()}')
-            : name;
         final updated = WorkspaceContext.stampRecord({
           ...existing,
           // activeFieldId may be the server ID when opened from the cloud
@@ -305,7 +329,7 @@ class LandMapNotifier extends Notifier<LandMapState> {
           'id': existing['id'] ?? state.activeFieldId,
           'entityType': 'polygon',
           'type': 'polygon',
-          'name': displayName,
+          'name': nameValue,
           'updatedAt': now.toIso8601String(),
           'syncStatus': 'pending',
           'points': pointsPayload,
@@ -322,21 +346,14 @@ class LandMapNotifier extends Notifier<LandMapState> {
         } else {
           updated.remove('phone');
         }
-        if (descriptionValue.isNotEmpty) {
-          updated['description'] = descriptionValue;
-        } else {
-          updated.remove('description');
-        }
+        updated['description'] = descriptionValue;
         await repo.updateLand(state.activeFieldId!, updated);
       } else {
-        final displayName = name.isEmpty
-            ? 'Land ${now.toIso8601String()}'
-            : name;
         final payload = WorkspaceContext.stampRecord({
           'id': id,
           'entityType': 'polygon',
           'type': 'polygon',
-          'name': displayName,
+          'name': nameValue,
           'createdAt': now.toIso8601String(),
           'syncStatus': 'pending',
           'points': pointsPayload,
@@ -349,13 +366,15 @@ class LandMapNotifier extends Notifier<LandMapState> {
         if (phoneValue.isNotEmpty) {
           payload['phone'] = phoneValue;
         }
-        if (descriptionValue.isNotEmpty) {
-          payload['description'] = descriptionValue;
-        }
+        payload['description'] = descriptionValue;
         await repo.saveLand(payload);
       }
 
-      state = state.copyWith(points: [], clearActiveField: true);
+      state = state.copyWith(
+        points: [],
+        pointAccuracies: [],
+        clearActiveField: true,
+      );
       return null;
     } catch (_) {
       return 'Failed to save offline.';

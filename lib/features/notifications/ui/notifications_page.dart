@@ -8,6 +8,7 @@ import '../../../core/network/api_client.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../widget/app_backarrow.dart'; // adjust to your file name/path
 import '../services/push_notification_service.dart';
+import '../services/notification_navigation.dart';
 
 class NotificationsPage extends ConsumerStatefulWidget {
   const NotificationsPage({super.key});
@@ -17,9 +18,6 @@ class NotificationsPage extends ConsumerStatefulWidget {
 }
 
 class _NotificationsPageState extends ConsumerState<NotificationsPage> {
-  static const Color _pageBackground = Color(0xFFF7F7F8);
-  static const Color _cardBorder = Color(0xFFE8ECF0);
-
   final List<_InboxItem> _items = [];
   bool _loading = true;
   bool _loadingMore = false;
@@ -195,15 +193,16 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   }
 
   Widget _pushCard() {
-    final accent = Theme.of(context).colorScheme.primary;
+    final scheme = Theme.of(context).colorScheme;
+    final accent = scheme.primary;
     final available = PushNotificationService.instance.isAvailable;
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 16, 16, 4),
       padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: scheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _cardBorder),
+        border: Border.all(color: scheme.outline),
       ),
       child: Row(
         children: [
@@ -226,12 +225,12 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'Mobile push notifications',
                   style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: FontWeight.w600,
-                    color: Colors.black87,
+                    color: scheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -239,9 +238,9 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                   available
                       ? 'Optional alerts on this device'
                       : 'Push delivery is not configured for this app build',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
-                    color: Colors.black54,
+                    color: scheme.onSurfaceVariant,
                     height: 1.3,
                   ),
                 ),
@@ -251,7 +250,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
           Switch.adaptive(
             value: _pushEnabled,
             onChanged: available ? _setPushEnabled : null,
-            activeColor: accent,
+            activeThumbColor: accent,
           ),
         ],
       ),
@@ -259,16 +258,17 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   }
 
   Widget _notificationCard(_InboxItem item) {
-    final accent = Theme.of(context).colorScheme.primary;
+    final scheme = Theme.of(context).colorScheme;
+    final accent = scheme.primary;
     final unread = item.readAt == null;
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: scheme.surface,
         borderRadius: BorderRadius.circular(16),
         border: Border.all(
-          color: unread ? accent.withValues(alpha: 0.35) : _cardBorder,
+          color: unread ? accent.withValues(alpha: 0.35) : scheme.outline,
           width: unread ? 1.3 : 1,
         ),
       ),
@@ -276,7 +276,14 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () => _markRead(item),
+          onTap: () async {
+            await _markRead(item);
+            if (!mounted) return;
+            await NotificationNavigation.open(
+              notificationsNavigatorKey,
+              item.data,
+            );
+          },
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Row(
@@ -288,13 +295,13 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                   decoration: BoxDecoration(
                     color: unread
                         ? accent.withValues(alpha: 0.10)
-                        : const Color(0xFFF1F3F5),
+                        : scheme.surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   alignment: Alignment.center,
                   child: HugeIcon(
                     icon: HugeIcons.strokeRoundedMegaphone01,
-                    color: unread ? accent : Colors.black45,
+                    color: unread ? accent : scheme.onSurfaceVariant,
                     size: 20,
                   ),
                 ),
@@ -310,9 +317,10 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                               item.title,
                               style: TextStyle(
                                 fontSize: 14.5,
-                                fontWeight:
-                                    unread ? FontWeight.w700 : FontWeight.w500,
-                                color: Colors.black87,
+                                fontWeight: unread
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                                color: scheme.onSurface,
                               ),
                             ),
                           ),
@@ -333,10 +341,10 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                         const SizedBox(height: 4),
                         Text(
                           item.body,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
                             height: 1.4,
-                            color: Colors.black54,
+                            color: scheme.onSurfaceVariant,
                           ),
                         ),
                       ],
@@ -430,9 +438,9 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     final accent = Theme.of(context).colorScheme.primary;
 
     return Scaffold(
-      backgroundColor: _pageBackground,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: Theme.of(context).colorScheme.surface,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         elevation: 0,
@@ -447,8 +455,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
             if (unread > 0) ...[
               const SizedBox(width: 8),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
                   color: accent,
                   borderRadius: BorderRadius.circular(10),
@@ -470,18 +477,18 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
             IconButton(
               tooltip: 'Mark all as read',
               onPressed: _markAllRead,
-              icon: const HugeIcon(
+              icon: HugeIcon(
                 icon: HugeIcons.strokeRoundedCheckmarkCircle02,
-                color: Colors.black87,
+                color: Theme.of(context).colorScheme.onSurface,
                 size: 22,
               ),
             ),
           IconButton(
             tooltip: 'Refresh',
             onPressed: _loading ? null : () => _load(),
-            icon: const HugeIcon(
+            icon: HugeIcon(
               icon: HugeIcons.strokeRoundedRefresh,
-              color: Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
               size: 22,
             ),
           ),
@@ -504,6 +511,7 @@ class _InboxItem {
   final String body;
   final DateTime createdAt;
   String? readAt;
+  final Map<String, dynamic> data;
 
   _InboxItem({
     required this.id,
@@ -511,6 +519,7 @@ class _InboxItem {
     required this.body,
     required this.createdAt,
     required this.readAt,
+    required this.data,
   });
 
   factory _InboxItem.fromJson(Map<String, dynamic> json) {
@@ -519,6 +528,7 @@ class _InboxItem {
       id: json['id']?.toString() ?? '',
       title: data['title']?.toString() ?? 'TaREF GPS update',
       body: data['body']?.toString() ?? '',
+      data: data,
       createdAt:
           DateTime.tryParse(json['created_at']?.toString() ?? '') ??
           DateTime.now(),
@@ -540,12 +550,19 @@ class _StatusView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          HugeIcon(icon: icon, color: Colors.black26, size: 40),
+          HugeIcon(
+            icon: icon,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            size: 40,
+          ),
           const SizedBox(height: 12),
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 14, color: Colors.black54),
+            style: TextStyle(
+              fontSize: 14,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           if (action != null) ...[const SizedBox(height: 12), action!],
         ],

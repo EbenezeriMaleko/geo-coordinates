@@ -1,4 +1,8 @@
+import 'dart:convert';
 import 'dart:io';
+
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 import 'package:hive/hive.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,6 +19,7 @@ import 'package:taref_gps/features/workspaces/workspace_provider.dart';
 import 'package:taref_gps/core/localization/app_localizations.dart';
 import 'package:taref_gps/features/land_map/ui/saved_locations_page.dart';
 import 'package:taref_gps/features/workspaces/field_job_link_picker.dart';
+import 'package:taref_gps/features/widget/plan_access_lock.dart';
 
 class _Session extends AuthSessionNotifier {
   @override
@@ -66,6 +71,25 @@ class _Cloud extends LandCloudService {
 }
 
 void main() {
+  test('record assignment writes only the selected relationship', () async {
+    final requests = <http.Request>[];
+    final service = RecordAssignmentService();
+    await http.runWithClient(
+      () async {
+        await service.save('token', '42', team: false, id: 8);
+        await service.save('token', '42', team: true, id: null);
+      },
+      () => MockClient((request) async {
+        requests.add(request);
+        return http.Response('{}', 200);
+      }),
+    );
+
+    expect(requests, hasLength(2));
+    expect(jsonDecode(requests[0].body), {'company_project_id': 8});
+    expect(jsonDecode(requests[1].body), {'company_team_id': null});
+  });
+
   for (final authorized in [true, false]) {
     testWidgets(
       'assignment controls respect organization permission: $authorized',
@@ -118,10 +142,127 @@ void main() {
           find.byTooltip('Assign team'),
           authorized ? findsOneWidget : findsNothing,
         );
+        if (!authorized) {
+          expect(find.byType(PlanAccessLock), findsNothing);
+        }
         expect(tester.takeException(), isNull);
       },
     );
   }
+
+  testWidgets('record manager sees plan lock for unavailable assignments', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authSessionProvider.overrideWith(_Session.new),
+          workspaceProvider.overrideWith(_Workspace.new),
+          workspacePermissionsProvider.overrideWith(
+            (ref) async => {'organization.manage': true},
+          ),
+          entitlementProvider.overrideWith(
+            (ref) async => {
+              'company.projects': const FeatureDecision(
+                allowed: false,
+                name: 'Projects',
+                reason: 'plan_required',
+              ),
+              'company.teams': const FeatureDecision(
+                allowed: false,
+                name: 'Teams',
+                reason: 'plan_required',
+              ),
+              'land.view_and_edit': const FeatureDecision(
+                allowed: true,
+                name: 'Record editing',
+              ),
+            },
+          ),
+          remoteLandDetailProvider.overrideWith(
+            (ref, id) async => LandDetail.fromJson({
+              'id': id,
+              'name': 'Plot',
+              'record_access': {'can_manage': true},
+            }),
+          ),
+          recordAssignmentProvider.overrideWith((ref, query) async => {}),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: RecordOrganizationSection(
+              company: 1,
+              record: '9',
+              canManage: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.byType(PlanAccessLock), findsNWidgets(2));
+    expect(find.byTooltip('Assign project'), findsNothing);
+    expect(find.byTooltip('Assign team'), findsNothing);
+  });
+
+  testWidgets('record details show assigned project and archived team', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authSessionProvider.overrideWith(_Session.new),
+          workspaceProvider.overrideWith(_Workspace.new),
+          workspacePermissionsProvider.overrideWith(
+            (ref) async => {'organization.manage': false},
+          ),
+          entitlementProvider.overrideWith(
+            (ref) async => {
+              for (final key in [
+                'company.projects',
+                'company.teams',
+                'land.view_and_edit',
+              ])
+                key: FeatureDecision(allowed: true, name: key),
+            },
+          ),
+          remoteLandDetailProvider.overrideWith(
+            (ref, id) async => LandDetail.fromJson({
+              'id': id,
+              'name': 'Plot',
+              'record_access': {'can_manage': true},
+            }),
+          ),
+          recordAssignmentProvider.overrideWith(
+            (ref, query) async => {
+              'company_project_id': 7,
+              'project_name': 'Road survey',
+              'project_archived': false,
+              'company_team_id': 4,
+              'team_name': 'North crew',
+              'team_archived': true,
+            },
+          ),
+        ],
+        child: const MaterialApp(
+          home: Scaffold(
+            body: RecordOrganizationSection(
+              company: 1,
+              record: '9',
+              canManage: true,
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Project and team'), findsOneWidget);
+    expect(find.text('Road survey'), findsOneWidget);
+    expect(find.text('North crew'), findsOneWidget);
+    expect(find.text('Archived team'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets(
     'Library reloads cloud results when a project filter is selected and cleared',

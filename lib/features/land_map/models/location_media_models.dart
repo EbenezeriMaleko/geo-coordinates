@@ -23,7 +23,7 @@ class LocationMediaLocationSummary {
     return LocationMediaLocationSummary(
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? 'Saved location',
-      place: json['place']?.toString(),
+      place: (json['place'] ?? json['place_name'])?.toString(),
       address: json['address']?.toString(),
       description: json['description']?.toString(),
       latitude: double.tryParse(json['latitude']?.toString() ?? ''),
@@ -204,6 +204,7 @@ class PaginatedLocationMedia {
   final int perPage;
   final int currentPage;
   final int lastPage;
+  final List<LocationMediaLocationSummary> locations;
 
   const PaginatedLocationMedia({
     required this.items,
@@ -211,6 +212,7 @@ class PaginatedLocationMedia {
     required this.perPage,
     required this.currentPage,
     required this.lastPage,
+    this.locations = const [],
   });
 
   factory PaginatedLocationMedia.fromJson(Map<String, dynamic> json) {
@@ -227,6 +229,15 @@ class PaginatedLocationMedia {
       perPage: (meta['per_page'] as num?)?.toInt() ?? 10,
       currentPage: (meta['current_page'] as num?)?.toInt() ?? 1,
       lastPage: (meta['last_page'] as num?)?.toInt() ?? 1,
+      locations:
+          (((json['filters'] as Map?)?['locations'] as List?) ?? const [])
+              .whereType<Map>()
+              .map(
+                (location) => LocationMediaLocationSummary.fromJson(
+                  Map<String, dynamic>.from(location),
+                ),
+              )
+              .toList(),
     );
   }
 }

@@ -128,6 +128,7 @@ class ParcelPdfService {
     String action, {
     String? revision,
     bool Function()? isCurrent,
+    void Function(int received, int? total)? onProgress,
   }) async {
     final id = int.tryParse(record);
     if (id == null || id < 1) {
@@ -164,6 +165,7 @@ class ParcelPdfService {
         );
       }
       final bytes = BytesBuilder(copy: false);
+      onProgress?.call(0, response.contentLength);
       await for (final chunk in response.stream.timeout(ApiClient.timeout)) {
         if (isCurrent?.call() == false) {
           throw Exception('Workspace or account changed. Reopen the report.');
@@ -174,6 +176,7 @@ class ParcelPdfService {
           );
         }
         bytes.add(chunk);
+        onProgress?.call(bytes.length, response.contentLength);
       }
       if (isCurrent?.call() == false) {
         throw Exception('Workspace or account changed. Reopen the report.');
@@ -303,7 +306,9 @@ class ParcelPdfService {
           }
           if (body is Map && body['errors'] is Map) {
             for (final errors in (body['errors'] as Map).values) {
-              if (errors is List && errors.isNotEmpty && errors.first is String) {
+              if (errors is List &&
+                  errors.isNotEmpty &&
+                  errors.first is String) {
                 message = errors.first as String;
                 break;
               }
@@ -359,6 +364,7 @@ class ParcelPdfService {
     int? company,
     String revision, {
     bool Function()? isCurrent,
+    void Function(int received, int? total)? onProgress,
   }) async {
     final response = await _get(
       token,
@@ -367,6 +373,7 @@ class ParcelPdfService {
       'download',
       revision: revision,
       isCurrent: isCurrent,
+      onProgress: onProgress,
     );
     final bytes = response.bodyBytes;
     if (response.headers['content-type']

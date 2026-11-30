@@ -18,6 +18,32 @@ Future<T?> showAppSheet<T>(BuildContext context, WidgetBuilder builder) {
   );
 }
 
+Future<T?> showPreferenceSheet<T>(BuildContext context, WidgetBuilder builder) {
+  return showModalBottomSheet<T>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    backgroundColor: Theme.of(context).colorScheme.surface,
+    showDragHandle: false,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (sheetContext) =>
+        _PlainPreferenceStyle(child: Builder(builder: builder)),
+  );
+}
+
+class _PlainPreferenceStyle extends InheritedWidget {
+  const _PlainPreferenceStyle({required super.child});
+
+  static bool enabled(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_PlainPreferenceStyle>() !=
+      null;
+
+  @override
+  bool updateShouldNotify(_PlainPreferenceStyle oldWidget) => false;
+}
+
 /// Drag handle + icon + title (+ subtitle), then [child].
 /// Pass [height] for tall sheets whose [child] is a scrolling list.
 class SheetFrame extends StatelessWidget {
@@ -40,26 +66,41 @@ class SheetFrame extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final plain = _PlainPreferenceStyle.enabled(context);
     final header = Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const SizedBox(height: AppSpacing.xs),
+        if (plain)
+          Center(
+            child: Container(
+              width: 38,
+              height: 4,
+              margin: const EdgeInsets.only(top: 12, bottom: 18),
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.outline,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          )
+        else
+          const SizedBox(height: AppSpacing.xs),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  color: accent.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(AppRadii.large),
+              if (!plain)
+                Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: accent.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(AppRadii.large),
+                  ),
+                  alignment: Alignment.center,
+                  child: HugeIcon(icon: icon, color: accent, size: 22),
                 ),
-                alignment: Alignment.center,
-                child: HugeIcon(icon: icon, color: accent, size: 22),
-              ),
-              const SizedBox(width: AppSpacing.sm),
+              if (!plain) const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -215,23 +256,32 @@ class SheetOptionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final plain = _PlainPreferenceStyle.enabled(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      padding: plain
+          ? const EdgeInsets.symmetric(horizontal: 12)
+          : const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(AppRadii.large),
+          borderRadius: BorderRadius.circular(plain ? 8 : AppRadii.large),
           onTap: onTap,
           child: AnimatedContainer(
             duration: const Duration(milliseconds: 150),
-            padding: const EdgeInsets.all(AppSpacing.sm),
+            padding: plain
+                ? const EdgeInsets.symmetric(horizontal: 8, vertical: 11)
+                : const EdgeInsets.all(AppSpacing.sm),
             decoration: BoxDecoration(
-              color: selected
+              color: plain
+                  ? Colors.transparent
+                  : selected
                   ? accent.withValues(alpha: 0.06)
                   : Colors.transparent,
-              borderRadius: BorderRadius.circular(AppRadii.large),
+              borderRadius: BorderRadius.circular(plain ? 8 : AppRadii.large),
               border: Border.all(
-                color: selected
+                color: plain
+                    ? Colors.transparent
+                    : selected
                     ? accent
                     : Theme.of(context).colorScheme.outline,
                 width: selected ? 1.6 : 1,
@@ -352,7 +402,7 @@ class ConfirmSheet extends StatelessWidget {
               width: 38,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFD5DCE5),
+                color: Theme.of(context).colorScheme.outline,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -371,20 +421,20 @@ class ConfirmSheet extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 19,
                 fontWeight: FontWeight.w800,
-                color: Colors.black87,
+                color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
             const SizedBox(height: 8),
             Text(
               body,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 13.5,
                 height: 1.45,
-                color: Colors.black54,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
             const SizedBox(height: 22),
@@ -415,10 +465,10 @@ class ConfirmSheet extends StatelessWidget {
                 onPressed: () => Navigator.pop(context, false),
                 child: Text(
                   cancelLabel,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: Colors.black54,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),

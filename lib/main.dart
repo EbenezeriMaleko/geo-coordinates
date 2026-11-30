@@ -13,6 +13,7 @@ import 'core/localization/locale_provider.dart';
 import 'features/notifications/services/push_notification_service.dart';
 import 'features/notifications/ui/notifications_page.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/theme_mode_provider.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -52,7 +53,7 @@ class MyApp extends ConsumerWidget {
       ],
       theme: AppTheme.light,
       darkTheme: AppTheme.dark,
-      themeMode: ThemeMode.system,
+      themeMode: ref.watch(themeModeProvider),
       home: const SplashPage(),
       routes: {'/notifications': (_) => const NotificationsPage()},
     );

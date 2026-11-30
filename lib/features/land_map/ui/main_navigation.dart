@@ -51,9 +51,7 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
       SavedLocationsToolbarController();
 
   static const double _bottomNavHeight = 70;
-  static const Color _bottomNavBackground = Colors.white;
   static const Color _selectedColor = Color(0xFF001F3F);
-  static const Color _unselectedColor = Color(0xFF7C7C7C);
   static const Duration _syncInterval = Duration(seconds: 60);
 
   bool get _recordWorkspaceAllowed {
@@ -77,10 +75,20 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
           ).read(authSessionProvider),
         ),
       );
+      unawaited(PushNotificationService.instance.handleInitialMessage());
+      unawaited(_requestStartupNotifications());
       unawaited(_requestStartupLocationPermission());
       _runBackgroundSync();
       _syncTimer = Timer.periodic(_syncInterval, (_) => _runBackgroundSync());
     });
+  }
+
+  Future<void> _requestStartupNotifications() async {
+    await Future<void>.delayed(const Duration(seconds: 8));
+    if (!mounted) return;
+    await PushNotificationService.instance.requestOnceAfterStartup(
+      ref.read(authSessionProvider),
+    );
   }
 
   Future<void> _requestStartupLocationPermission() async {
@@ -592,6 +600,9 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
   Widget build(BuildContext context) {
     ref.listen(authSessionProvider, (previous, next) {
       unawaited(PushNotificationService.instance.syncSession(next));
+      if (next.isVerified && previous?.isVerified != true) {
+        unawaited(_requestStartupNotifications());
+      }
     });
     final l10n = context.l10n;
     final session = ref.watch(authSessionProvider);
@@ -604,9 +615,13 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
     final visibleIndex = !recordWorkspaceAllowed && _currentIndex <= 2
         ? 3
         : _currentIndex;
-    final selectedColor = companyWorkspace
+    final scheme = Theme.of(context).colorScheme;
+    final selectedColor = Theme.of(context).brightness == Brightness.dark
+        ? scheme.primary
+        : companyWorkspace
         ? const Color(0xFF001F3F)
         : _selectedColor;
+    final unselectedColor = scheme.onSurfaceVariant;
     final bottomInset =
         _bottomNavHeight + 12 + MediaQuery.of(context).padding.bottom;
     final pages = [
@@ -635,7 +650,7 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
     ];
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: visibleIndex == 4
           ? AppBar(
               automaticallyImplyLeading: false,
@@ -647,14 +662,14 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
                     : companyWorkspace
                     ? 'Company settings'
                     : 'Settings',
-                style: const TextStyle(
-                  color: Colors.black87,
+                style: TextStyle(
+                  color: scheme.onSurface,
                   fontWeight: FontWeight.w700,
                   fontSize: 18,
                 ),
               ),
               actions: _buildAppBarActions(),
-              backgroundColor: Colors.white,
+              backgroundColor: scheme.surface,
               elevation: 0,
             )
           : null,
@@ -670,7 +685,7 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
               top: 6,
               bottom: 6 + MediaQuery.of(context).padding.bottom,
             ),
-            color: _bottomNavBackground,
+            color: scheme.surface,
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -681,7 +696,7 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
                     icon: HugeIcons.strokeRoundedGlobe02,
                     isSelected: visibleIndex == 0,
                     selectedColor: selectedColor,
-                    unselectedColor: _unselectedColor,
+                    unselectedColor: unselectedColor,
                     onTap: () => _navigateToPage(0),
                   ),
                   _BottomNavItem(
@@ -690,7 +705,7 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
                     icon: HugeIcons.strokeRoundedLocation01,
                     isSelected: visibleIndex == 1,
                     selectedColor: selectedColor,
-                    unselectedColor: _unselectedColor,
+                    unselectedColor: unselectedColor,
                     onTap: () => _navigateToPage(1),
                   ),
                   _BottomNavItem(
@@ -699,7 +714,7 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
                     icon: HugeIcons.strokeRoundedLibrary,
                     isSelected: visibleIndex == 2,
                     selectedColor: selectedColor,
-                    unselectedColor: _unselectedColor,
+                    unselectedColor: unselectedColor,
                     onTap: () => _navigateToPage(2),
                   ),
                 ],
@@ -709,7 +724,7 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
                   icon: HugeIcons.strokeRoundedUser,
                   isSelected: visibleIndex == 3,
                   selectedColor: selectedColor,
-                  unselectedColor: _unselectedColor,
+                  unselectedColor: unselectedColor,
                   onTap: () => _navigateToPage(3),
                 ),
                 _BottomNavItem(
@@ -718,7 +733,7 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
                   icon: HugeIcons.strokeRoundedSettings02,
                   isSelected: visibleIndex == 4,
                   selectedColor: selectedColor,
-                  unselectedColor: _unselectedColor,
+                  unselectedColor: unselectedColor,
                   onTap: () => _navigateToPage(4),
                 ),
               ],
