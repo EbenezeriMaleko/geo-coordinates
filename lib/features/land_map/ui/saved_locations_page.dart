@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import '../../../core/widgets/app_layout.dart';
 import '../../../core/widgets/app_feedback.dart';
+import '../../../core/widgets/app_action_sheet.dart';
 import '../../../core/theme/app_tokens.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -233,6 +234,7 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
     setState(() => _isManuallySyncing = true);
     try {
       final box = Hive.box('landbox');
+      final syncStartedAt = DateTime.now();
       final result = await LandSyncService(
         box,
       ).syncPendingLands(limit: max(1, box.length));
@@ -245,6 +247,32 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
       if (!mounted ||
           companyId != ref.read(workspaceProvider).activeCompanyId ||
           token != box.get('auth_token')) {
+        return;
+      }
+      final waitingForSpace =
+          result.failed > 0 &&
+          box.values.any((value) {
+            if (value is! Map) return false;
+            final record = Map<String, dynamic>.from(value);
+            final attemptedAt = DateTime.tryParse(
+              record['lastSyncAttemptAt']?.toString() ?? '',
+            );
+            return WorkspaceContext.belongsToActiveWorkspace(record) &&
+                record['syncBlockedReason'] == 'waiting_for_space' &&
+                attemptedAt != null &&
+                !attemptedAt.isBefore(syncStartedAt);
+          });
+      if (waitingForSpace) {
+        await showAppActionSheet(
+          context,
+          title: 'Cloud record limit reached',
+          message:
+              'Your records are saved on this device. Cloud sync will resume when your workspace has room or your plan is upgraded.',
+          actionLabel: 'See plans',
+          onAction: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const PlansAccessPage()),
+          ),
+        );
         return;
       }
       final message = result.attempted == 0
@@ -472,9 +500,9 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: Column(
             children: [
-              if (widget.showEmbeddedToolbar && _selectionMode)
+              if (widget.showEmbeddedToolbar)
                 Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
                   child: Row(
                     children: [
                       if (_selectionMode)
@@ -486,7 +514,15 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
                           style: Theme.of(context).textTheme.titleSmall
                               ?.copyWith(fontWeight: FontWeight.w700),
                         ),
-                      const Spacer(),
+                      if (!_selectionMode)
+                        Expanded(
+                          child: Text(
+                            l10n.t('Library'),
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                        ),
+                      if (_selectionMode) const Spacer(),
                       if (_selectionMode)
                         IconButton(
                           onPressed: _selectedIds.isEmpty
@@ -530,12 +566,51 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
                           tooltip: l10n.t('Exit selection'),
                         ),
                       if (!_selectionMode) ...[
-                        IconButton(
-                          onPressed: _showPageMenu,
+                        IconButton.outlined(
+                          onPressed: _showSortSheet,
+                          style: IconButton.styleFrom(
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.surface,
+                            side: BorderSide(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.outlineVariant,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          color: _sort != _SavedSort.newest
+                              ? Theme.of(context).colorScheme.primary
+                              : null,
                           icon: const HugeIcon(
-                            icon: HugeIcons.strokeRoundedMoreVertical,
+                            icon: HugeIcons.strokeRoundedSorting05,
                             size: 20,
                           ),
+                          tooltip: l10n.t('Sort'),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton.outlined(
+                          onPressed: _showPageMenu,
+                          style: IconButton.styleFrom(
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.surface,
+                            side: BorderSide(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.outlineVariant,
+                            ),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                          ),
+                          icon: const HugeIcon(
+                            icon: HugeIcons.strokeRoundedMore,
+                            size: 20,
+                          ),
+                          tooltip: l10n.t('More'),
                         ),
                       ],
                     ],
@@ -617,10 +692,8 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
                 padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
                 child: SavedSearchHeader(
                   controller: _searchController,
-                  hintText: l10n.t('Search saved locations'),
+                  hintText: l10n.t('Search name, place or coordinates'),
                   clearTooltip: l10n.t('Clear'),
-                  menuTooltip: l10n.t('More'),
-                  onMenu: _showPageMenu,
                   onChanged: (value) {
                     setState(() => _searchQuery = value.trim());
                     if (canUseCloud) _fetchRemoteData();
@@ -632,71 +705,7 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
                   },
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        l10n.t(
-                          workspace.activeCompanyId != null
-                              ? 'Company library'
-                              : 'My library',
-                        ),
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: const Color(0xFF64748B),
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                    if (canUseCloud)
-                      FeatureAccessLock(
-                        features: ['land.sync'],
-                        child: IconButton(
-                          tooltip: l10n.t('Sync pending records'),
-                          onPressed: _isManuallySyncing
-                              ? null
-                              : _syncPendingRecords,
-                          icon: _isManuallySyncing
-                              ? const SizedBox(
-                                  width: 20,
-                                  height: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const HugeIcon(
-                                  icon: HugeIcons.strokeRoundedCloud,
-                                  size: 21,
-                                ),
-                        ),
-                      ),
-                    IconButton(
-                      tooltip: l10n.t('Filter'),
-                      color: _filter != _SavedFilter.all
-                          ? Theme.of(context).colorScheme.primary
-                          : null,
-                      onPressed: _showFilterSheet,
-                      icon: const HugeIcon(
-                        icon: HugeIcons.strokeRoundedFilterHorizontal,
-                        size: 21,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: l10n.t('Sort'),
-                      color: _sort != _SavedSort.newest
-                          ? Theme.of(context).colorScheme.primary
-                          : null,
-                      onPressed: _showSortSheet,
-                      icon: const HugeIcon(
-                        icon: HugeIcons.strokeRoundedSorting05,
-                        size: 21,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               if (_filter != _SavedFilter.all ||
                   _sort != _SavedSort.newest ||
                   _groupFilter != 'All groups')
@@ -737,6 +746,7 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
                 child: ValueListenableBuilder(
                   valueListenable: box.listenable(),
                   builder: (context, Box box, _) {
+                    final colors = Theme.of(context).colorScheme;
                     final localItems = box.values
                         .whereType<Map>()
                         .map((e) => Map<String, dynamic>.from(e))
@@ -776,96 +786,125 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
                       children: [
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                SavedPill(
-                                  accent: _accent,
-                                  label: l10n.t('All'),
-                                  count: items.length,
-                                  selected:
-                                      _contentSection ==
-                                      _SavedContentSection.all,
-                                  onTap: () => setState(
-                                    () => _contentSection =
+                          child: Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.surfaceContainerLow,
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  SavedPill(
+                                    accent: _accent,
+                                    label: l10n.t('All'),
+                                    count: items.length,
+                                    selected:
+                                        _contentSection ==
                                         _SavedContentSection.all,
+                                    onTap: () => setState(
+                                      () => _contentSection =
+                                          _SavedContentSection.all,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 0),
-                                SavedPill(
-                                  accent: _accent,
-                                  label: l10n.t('Points'),
-                                  count: counts.markers,
-                                  selected:
-                                      _contentSection ==
-                                      _SavedContentSection.markers,
-                                  onTap: () => setState(
-                                    () => _contentSection =
-                                        _SavedContentSection.markers,
-                                  ),
-                                ),
-                                const SizedBox(width: 0),
-                                SavedPill(
-                                  accent: _accent,
-                                  label: l10n.t('Area'),
-                                  count: counts.fields,
-                                  selected:
-                                      _contentSection ==
-                                      _SavedContentSection.fields,
-                                  onTap: () => setState(
-                                    () => _contentSection =
+                                  const SizedBox(width: 0),
+                                  SavedPill(
+                                    accent: _accent,
+                                    label: l10n.t('Area'),
+                                    count: counts.fields,
+                                    selected:
+                                        _contentSection ==
                                         _SavedContentSection.fields,
+                                    onTap: () => setState(
+                                      () => _contentSection =
+                                          _SavedContentSection.fields,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 0),
-                                SavedPill(
-                                  accent: _accent,
-                                  label: l10n.t('Route'),
-                                  count: counts.distances,
-                                  selected:
-                                      _contentSection ==
-                                      _SavedContentSection.distances,
-                                  onTap: () => setState(
-                                    () => _contentSection =
+                                  const SizedBox(width: 0),
+                                  SavedPill(
+                                    accent: _accent,
+                                    label: l10n.t('Route'),
+                                    count: counts.distances,
+                                    selected:
+                                        _contentSection ==
                                         _SavedContentSection.distances,
+                                    onTap: () => setState(
+                                      () => _contentSection =
+                                          _SavedContentSection.distances,
+                                    ),
                                   ),
-                                ),
-                              ],
+                                  const SizedBox(width: 0),
+                                  SavedPill(
+                                    accent: _accent,
+                                    label: l10n.t('Points'),
+                                    count: counts.markers,
+                                    selected:
+                                        _contentSection ==
+                                        _SavedContentSection.markers,
+                                    onTap: () => setState(
+                                      () => _contentSection =
+                                          _SavedContentSection.markers,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
                           ),
                         ),
-                        if (groups.any(
-                          (group) =>
-                              group != 'All groups' && group != 'General',
-                        )) ...[
-                          const SizedBox(height: 10),
-                          SizedBox(
-                            height: 40,
-                            child: ListView.separated(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                              ),
-                              scrollDirection: Axis.horizontal,
-                              itemCount: groups.length,
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(width: 8),
-                              itemBuilder: (context, index) {
-                                final group = groups[index];
+                        const SizedBox(height: 10),
+                        SizedBox(
+                          height: 40,
+                          child: ListView.separated(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            scrollDirection: Axis.horizontal,
+                            itemCount: groups.length + (canUseCloud ? 1 : 0),
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 8),
+                            itemBuilder: (context, index) {
+                              if (index == groups.length) {
                                 return ChoiceChip(
-                                  label: Text(
-                                    group == 'General' || group == 'All groups'
-                                        ? l10n.t(group)
-                                        : group,
+                                  label: Text(l10n.t('Cloud')),
+                                  selected: _filter == _SavedFilter.cloudOnly,
+                                  showCheckmark: false,
+                                  selectedColor: _accent,
+                                  backgroundColor: colors.surface,
+                                  labelStyle: TextStyle(
+                                    color: _filter == _SavedFilter.cloudOnly
+                                        ? colors.onPrimary
+                                        : colors.onSurface,
                                   ),
-                                  selected: _groupFilter == group,
-                                  onSelected: (_) =>
-                                      setState(() => _groupFilter = group),
+                                  onSelected: (_) => setState(() {
+                                    _filter = _filter == _SavedFilter.cloudOnly
+                                        ? _SavedFilter.all
+                                        : _SavedFilter.cloudOnly;
+                                  }),
                                 );
-                              },
-                            ),
+                              }
+                              final group = groups[index];
+                              return ChoiceChip(
+                                label: Text(
+                                  group == 'General' || group == 'All groups'
+                                      ? l10n.t(group)
+                                      : group,
+                                ),
+                                selected: _groupFilter == group,
+                                showCheckmark: false,
+                                selectedColor: _accent,
+                                backgroundColor: colors.surface,
+                                labelStyle: TextStyle(
+                                  color: _groupFilter == group
+                                      ? colors.onPrimary
+                                      : colors.onSurface,
+                                ),
+                                onSelected: (_) =>
+                                    setState(() => _groupFilter = group),
+                              );
+                            },
                           ),
-                        ],
+                        ),
                         const SizedBox(height: 8),
                         if (canUseCloud && remoteLandsState.isLoading) ...[
                           const Padding(
@@ -1366,7 +1405,7 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
   }
 
   List<String> _groupOptions(List<Map<String, dynamic>> items) {
-    final options = <String>{'All groups'};
+    final options = <String>{'All groups', 'General'};
     for (final item in items) {
       options.add(_groupOf(item));
     }
@@ -1555,6 +1594,29 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              SavedActionRow(
+                accent: _accent,
+                icon: HugeIcons.strokeRoundedFilterHorizontal,
+                label: sheetContext.l10n.t('Filter'),
+                onTap: () {
+                  Navigator.pop(sheetContext);
+                  _showFilterSheet();
+                },
+              ),
+              if (ref.read(authSessionProvider).isLoggedIn &&
+                  ref.read(authSessionProvider).isVerified)
+                FeatureAccessLock(
+                  features: const ['land.sync'],
+                  child: SavedActionRow(
+                    accent: _accent,
+                    icon: HugeIcons.strokeRoundedCloud,
+                    label: sheetContext.l10n.t('Sync pending records'),
+                    onTap: () {
+                      Navigator.pop(sheetContext);
+                      if (!_isManuallySyncing) _syncPendingRecords();
+                    },
+                  ),
+                ),
               if (ref.read(authSessionProvider).isLoggedIn &&
                   ref.read(authSessionProvider).isVerified)
                 SavedActionRow(
@@ -2069,7 +2131,7 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
                 if (item['canManage'] != false)
                   const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                    child: Divider(height: 1, color: Color(0xFFE8ECF0)),
+                    child: Divider(height: 1),
                   ),
                 if (item['canManage'] != false)
                   SavedActionRow(
@@ -3690,7 +3752,7 @@ class _EditRemoteLandSheetState extends ConsumerState<_EditRemoteLandSheet> {
         child: Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: Theme.of(context).colorScheme.surface,
             borderRadius: BorderRadius.circular(22),
           ),
           child: SingleChildScrollView(
@@ -3705,7 +3767,7 @@ class _EditRemoteLandSheetState extends ConsumerState<_EditRemoteLandSheet> {
                       width: 44,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
+                        color: Theme.of(context).colorScheme.outlineVariant,
                         borderRadius: BorderRadius.circular(999),
                       ),
                     ),
@@ -3790,12 +3852,12 @@ class _EditRemoteLandSheetState extends ConsumerState<_EditRemoteLandSheet> {
                     child: ElevatedButton(
                       onPressed: _isSaving ? null : _submit,
                       child: _isSaving
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 22,
                               height: 22,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2.5,
-                                color: Colors.white,
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                             )
                           : Text(context.l10n.t('Save changes')),
@@ -3991,11 +4053,15 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
   Color _typeBadgeColor(String type) {
     switch (type.toLowerCase()) {
       case 'polygon':
-        return const Color(0xFF001F3F);
+        return Theme.of(context).brightness == Brightness.dark
+            ? Theme.of(context).colorScheme.primary
+            : const Color(0xFF001F3F);
       case 'polyline':
         return const Color(0xFFF59E0B);
       case 'point':
-        return const Color(0xFF001F3F);
+        return Theme.of(context).brightness == Brightness.dark
+            ? Theme.of(context).colorScheme.primary
+            : const Color(0xFF001F3F);
       default:
         return Colors.grey;
     }
@@ -4063,7 +4129,7 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                 height: 4,
                 margin: const EdgeInsets.only(top: 12, bottom: 8),
                 decoration: BoxDecoration(
-                  color: Colors.grey.shade300,
+                  color: theme.colorScheme.outlineVariant,
                   borderRadius: BorderRadius.circular(999),
                 ),
               ),
@@ -4415,7 +4481,7 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
               HugeIcon(
                 icon: HugeIcons.strokeRoundedInformationCircle,
                 size: 16,
-                color: Colors.grey.shade500,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               const SizedBox(width: 6),
               Text(
@@ -4423,7 +4489,7 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: Colors.grey.shade600,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -4550,7 +4616,7 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
               HugeIcon(
                 icon: HugeIcons.strokeRoundedLocation01,
                 size: 16,
-                color: Colors.grey.shade500,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
               const SizedBox(width: 6),
               Text(
@@ -4561,7 +4627,7 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                 style: TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
-                  color: Colors.grey.shade600,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ],
@@ -4652,7 +4718,7 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                           '${p.latitude.toStringAsFixed(6)}, ${p.longitude.toStringAsFixed(6)}',
                           style: TextStyle(
                             fontSize: 12,
-                            color: Colors.grey.shade600,
+                            color: theme.colorScheme.onSurfaceVariant,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -4664,7 +4730,7 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                                   : HugeIcons.strokeRoundedGps01,
                               size: 12,
                               color: accuracy == null
-                                  ? Colors.grey.shade400
+                                  ? theme.colorScheme.onSurfaceVariant
                                   : theme.colorScheme.primary,
                             ),
                             const SizedBox(width: 4),
@@ -4683,7 +4749,7 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                                     ? FontWeight.w400
                                     : FontWeight.w600,
                                 color: accuracy == null
-                                    ? Colors.grey.shade400
+                                    ? theme.colorScheme.onSurfaceVariant
                                     : theme.colorScheme.primary,
                               ),
                             ),
@@ -4707,7 +4773,7 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                               '${context.l10n.t('E')} ${utm.easting.toStringAsFixed(2)}  ${context.l10n.t('N')} ${utm.northing.toStringAsFixed(2)}  ${context.l10n.t('Zone')} ${utm.zoneNumber}${utm.zoneLetter}',
                               style: TextStyle(
                                 fontSize: 10,
-                                color: Colors.grey.shade400,
+                                color: theme.colorScheme.onSurfaceVariant,
                               ),
                             );
                           },
@@ -5225,7 +5291,7 @@ class _ActionRow extends StatelessWidget {
             HugeIcon(
               icon: HugeIcons.strokeRoundedArrowRight01,
               size: 18,
-              color: Colors.grey.shade400,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ],
         ),
@@ -5776,7 +5842,7 @@ class _ManualCoordinateEntrySheetState
                       Container(
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
+                          color: colors.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
@@ -5820,7 +5886,7 @@ class _ManualCoordinateEntrySheetState
                             ),
                             style: TextStyle(
                               fontSize: 11,
-                              color: Colors.grey.shade500,
+                              color: colors.onSurfaceVariant,
                             ),
                           ),
                         ),
@@ -5835,7 +5901,7 @@ class _ManualCoordinateEntrySheetState
                           'Choose your preferred coordinate format to add points one by one.',
                         ),
                         style: theme.textTheme.bodySmall?.copyWith(
-                          color: Colors.grey.shade500,
+                          color: colors.onSurfaceVariant,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -5844,7 +5910,7 @@ class _ManualCoordinateEntrySheetState
                       Container(
                         padding: const EdgeInsets.all(4),
                         decoration: BoxDecoration(
-                          color: Colors.grey.shade100,
+                          color: colors.surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Row(
@@ -5873,8 +5939,8 @@ class _ManualCoordinateEntrySheetState
                                         size: 16,
                                         color:
                                             _inputMode == _CoordInputMode.latLng
-                                            ? Colors.white
-                                            : Colors.grey.shade600,
+                                            ? colors.onPrimary
+                                            : colors.onSurfaceVariant,
                                       ),
                                       const SizedBox(width: 6),
                                       Text(
@@ -5885,8 +5951,8 @@ class _ManualCoordinateEntrySheetState
                                           color:
                                               _inputMode ==
                                                   _CoordInputMode.latLng
-                                              ? Colors.white
-                                              : Colors.grey.shade600,
+                                              ? colors.onPrimary
+                                              : colors.onSurfaceVariant,
                                         ),
                                       ),
                                     ],
@@ -5917,8 +5983,8 @@ class _ManualCoordinateEntrySheetState
                                         icon: HugeIcons.strokeRoundedGrid,
                                         size: 16,
                                         color: _inputMode == _CoordInputMode.utm
-                                            ? Colors.white
-                                            : Colors.grey.shade600,
+                                            ? colors.onPrimary
+                                            : colors.onSurfaceVariant,
                                       ),
                                       const SizedBox(width: 6),
                                       Text(
@@ -5928,8 +5994,8 @@ class _ManualCoordinateEntrySheetState
                                           fontWeight: FontWeight.w700,
                                           color:
                                               _inputMode == _CoordInputMode.utm
-                                              ? Colors.white
-                                              : Colors.grey.shade600,
+                                              ? colors.onPrimary
+                                              : colors.onSurfaceVariant,
                                         ),
                                       ),
                                     ],
@@ -5979,13 +6045,13 @@ class _ManualCoordinateEntrySheetState
                           ),
                           decoration: BoxDecoration(
                             color: _feedbackIsError
-                                ? Colors.red.shade50
-                                : Colors.green.shade50,
+                                ? colors.errorContainer
+                                : colors.tertiaryContainer,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               color: _feedbackIsError
-                                  ? Colors.red.shade200
-                                  : Colors.green.shade200,
+                                  ? colors.error.withValues(alpha: 0.35)
+                                  : colors.tertiary.withValues(alpha: 0.35),
                             ),
                           ),
                           child: Row(
@@ -5996,8 +6062,8 @@ class _ManualCoordinateEntrySheetState
                                     : Icons.check_circle_outline,
                                 size: 16,
                                 color: _feedbackIsError
-                                    ? Colors.red.shade700
-                                    : Colors.green.shade700,
+                                    ? colors.onErrorContainer
+                                    : colors.onTertiaryContainer,
                               ),
                               const SizedBox(width: 8),
                               Expanded(
@@ -6007,8 +6073,8 @@ class _ManualCoordinateEntrySheetState
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
                                     color: _feedbackIsError
-                                        ? Colors.red.shade800
-                                        : Colors.green.shade800,
+                                        ? colors.onErrorContainer
+                                        : colors.onTertiaryContainer,
                                   ),
                                 ),
                               ),
@@ -6027,9 +6093,9 @@ class _ManualCoordinateEntrySheetState
                         const SizedBox(height: 8),
                         Container(
                           decoration: BoxDecoration(
-                            color: Colors.grey.shade50,
+                            color: colors.surfaceContainerLow,
                             borderRadius: BorderRadius.circular(14),
-                            border: Border.all(color: Colors.grey.shade200),
+                            border: Border.all(color: colors.outlineVariant),
                           ),
                           child: Column(
                             children: _points.asMap().entries.map((entry) {
@@ -6054,7 +6120,7 @@ class _ManualCoordinateEntrySheetState
                                             ).colorScheme.primary,
                                             shape: BoxShape.circle,
                                             border: Border.all(
-                                              color: Colors.white,
+                                              color: colors.surface,
                                               width: 1.5,
                                             ),
                                           ),
@@ -6080,17 +6146,18 @@ class _ManualCoordinateEntrySheetState
                                               if (point.label != '${index + 1}')
                                                 Text(
                                                   point.label,
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     fontSize: 12,
                                                     fontWeight: FontWeight.w700,
-                                                    color: Color(0xFF111827),
+                                                    color: colors.onSurface,
                                                   ),
                                                 ),
                                               Text(
                                                 '${point.lat.toStringAsFixed(6)}, ${point.lng.toStringAsFixed(6)}',
                                                 style: TextStyle(
                                                   fontSize: 11,
-                                                  color: Colors.grey.shade600,
+                                                  color:
+                                                      colors.onSurfaceVariant,
                                                 ),
                                               ),
                                               if (point.easting != null &&
@@ -6099,7 +6166,8 @@ class _ManualCoordinateEntrySheetState
                                                   '${l10n.t('E')} ${point.easting!.toStringAsFixed(2)}  ${l10n.t('N')} ${point.northing!.toStringAsFixed(2)}  ${l10n.t('Zone')} ${point.zone ?? '—'}${point.band ?? ''}',
                                                   style: TextStyle(
                                                     fontSize: 10,
-                                                    color: Colors.grey.shade400,
+                                                    color:
+                                                        colors.onSurfaceVariant,
                                                   ),
                                                 ),
                                             ],
@@ -6125,7 +6193,7 @@ class _ManualCoordinateEntrySheetState
                                   if (!isLast)
                                     Divider(
                                       height: 1,
-                                      color: Colors.grey.shade200,
+                                      color: colors.outlineVariant,
                                     ),
                                 ],
                               );

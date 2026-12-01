@@ -12,7 +12,6 @@ import '../../subscriptions/entitlement_provider.dart';
 import '../../workspaces/company_create_page.dart';
 import '../../workspaces/company_invitations_page.dart';
 import '../../workspaces/company_members_page.dart';
-import '../../workspaces/field_jobs_page.dart';
 import '../../workspaces/organization_page.dart';
 import '../../workspaces/shared_data_page.dart';
 import '../../workspaces/workspace_provider.dart';
@@ -155,15 +154,16 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     ),
                   ProfileTile(
                     icon: HugeIcons.strokeRoundedFolder01,
-                    title: 'Projects & Teams',
-                    subtitle: 'Company projects and team members',
+                    title: 'Projects & Jobs',
+                    subtitle: 'Projects and field assignments',
                     onTap: () => _push(const OrganizationPage()),
                   ),
                   ProfileTile(
-                    icon: HugeIcons.strokeRoundedTask01,
-                    title: 'Field jobs',
-                    subtitle: 'Company assignments and progress',
-                    onTap: () => _push(const FieldJobsPage()),
+                    icon: HugeIcons.strokeRoundedUserGroup,
+                    title: 'Teams',
+                    subtitle: 'Company teams and members',
+                    onTap: () =>
+                        _push(const OrganizationPage(initialKind: 'teams')),
                   ),
                   ProfileTile(
                     icon: HugeIcons.strokeRoundedLink01,
@@ -426,10 +426,10 @@ class _ProfileHeader extends StatelessWidget {
                       shape: BoxShape.circle,
                       border: Border.all(color: scheme.surface, width: 2),
                     ),
-                    child: const HugeIcon(
+                    child: HugeIcon(
                       icon: HugeIcons.strokeRoundedPencilEdit02,
                       size: 13,
-                      color: Colors.white,
+                      color: scheme.onPrimary,
                     ),
                   ),
                 ),

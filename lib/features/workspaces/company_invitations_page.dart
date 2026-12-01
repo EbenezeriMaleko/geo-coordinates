@@ -8,11 +8,6 @@ import '../widget/app_backarrow.dart'; // adjust to your file name/path
 import 'workspace_page_style.dart';
 import 'workspace_provider.dart';
 
-const Color _personalAccent = Color(0xFF001F3F);
-const Color _companyAccent = Color(0xFF001F3F);
-const Color _pageBackground = Color(0xFFF7F7F8);
-const Color _cardBorder = Color(0xFFE8ECF0);
-const Color _amber = Color(0xFFB26A00);
 
 class CompanyInvitationService {
   Future<List<Map<String, dynamic>>> pending(String token) async {
@@ -92,13 +87,13 @@ class _CompanyInvitationsPageState
         context: context,
         useSafeArea: true,
         isScrollControlled: true,
-        backgroundColor: Colors.white,
-        shape: const RoundedRectangleBorder(
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
         ),
         builder: (_) => _RespondSheet(
           accept: accept,
-          accent: isCompany ? _companyAccent : _personalAccent,
+          accent: isCompany ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.primary,
           company: company,
           roleLabel: companyRoleLabel(invitation['role']?.toString()),
         ),
@@ -159,8 +154,8 @@ class _CompanyInvitationsPageState
     final color = isError ? scheme.error : scheme.primary;
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
+      margin: EdgeInsets.only(bottom: 12),
+      padding: EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(14),
@@ -169,7 +164,7 @@ class _CompanyInvitationsPageState
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           HugeIcon(icon: icon, color: color, size: 20),
-          const SizedBox(width: 10),
+          SizedBox(width: 10),
           Expanded(
             child: Text(
               text,
@@ -177,7 +172,7 @@ class _CompanyInvitationsPageState
                 fontSize: 13,
                 height: 1.35,
                 fontWeight: FontWeight.w500,
-                color: isError ? scheme.error : Colors.black87,
+                color: isError ? scheme.error : Theme.of(context).colorScheme.onSurface,
               ),
             ),
           ),
@@ -194,11 +189,11 @@ class _CompanyInvitationsPageState
   }
 
   Widget _infoRow(dynamic icon, String text, {Color? color}) {
-    final c = color ?? Colors.black54;
+    final c = color ?? Theme.of(context).colorScheme.onSurfaceVariant;
     return Row(
       children: [
         HugeIcon(icon: icon, color: c, size: 16),
-        const SizedBox(width: 8),
+        SizedBox(width: 8),
         Expanded(
           child: Text(text, style: TextStyle(fontSize: 12.5, color: c)),
         ),
@@ -233,19 +228,19 @@ class _CompanyInvitationsPageState
         expiryColor = scheme.error;
       } else if (days <= 3) {
         expiryText = 'Expires soon · $date';
-        expiryColor = _amber;
+        expiryColor = Theme.of(context).colorScheme.onTertiaryContainer;
       } else {
         expiryText = 'Expires $date';
       }
     }
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(16),
+      margin: EdgeInsets.only(bottom: 12),
+      padding: EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _cardBorder),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -269,7 +264,7 @@ class _CompanyInvitationsPageState
                   ),
                 ),
               ),
-              const SizedBox(width: 14),
+              SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -278,15 +273,15 @@ class _CompanyInvitationsPageState
                       company,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 15.5,
                         fontWeight: FontWeight.w700,
-                        color: Colors.black87,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    SizedBox(height: 6),
                     Container(
-                      padding: const EdgeInsets.symmetric(
+                      padding: EdgeInsets.symmetric(
                         horizontal: 9,
                         vertical: 3,
                       ),
@@ -309,20 +304,20 @@ class _CompanyInvitationsPageState
             ],
           ),
           if (inviter != null || expiryText != null) ...[
-            const SizedBox(height: 14),
-            const Divider(height: 1, color: Color(0xFFEEF1F4)),
-            const SizedBox(height: 12),
+            SizedBox(height: 14),
+            Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant),
+            SizedBox(height: 12),
           ],
           if (inviter != null)
             _infoRow(HugeIcons.strokeRoundedUser, 'Invited by $inviter'),
-          if (inviter != null && expiryText != null) const SizedBox(height: 8),
+          if (inviter != null && expiryText != null) SizedBox(height: 8),
           if (expiryText != null)
             _infoRow(
               HugeIcons.strokeRoundedCalendar03,
               expiryText,
               color: expiryColor,
             ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           Row(
             children: [
               Expanded(
@@ -333,12 +328,12 @@ class _CompanyInvitationsPageState
                     side: BorderSide(
                       color: scheme.error.withValues(alpha: 0.4),
                     ),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    padding: EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Decline',
                     style: TextStyle(
                       fontSize: 13.5,
@@ -347,34 +342,34 @@ class _CompanyInvitationsPageState
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
+              SizedBox(width: 10),
               Expanded(
                 flex: 2,
                 child: FilledButton.icon(
                   onPressed: anyBusy ? null : () => respond(item, true),
                   style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    padding: EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
                   icon: isBusy
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 16,
                           height: 16,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: Theme.of(context).colorScheme.onPrimary,
                           ),
                         )
                       : HugeIcon(
                           icon: HugeIcons.strokeRoundedTick02,
-                          color: anyBusy ? Colors.black38 : Colors.white,
+                          color: anyBusy ? Theme.of(context).colorScheme.onSurfaceVariant : Theme.of(context).colorScheme.onPrimary,
                           size: 18,
                         ),
                   label: Text(
                     isBusy ? 'Saving...' : 'Accept invitation',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 13.5,
                       fontWeight: FontWeight.w600,
                     ),
@@ -392,7 +387,7 @@ class _CompanyInvitationsPageState
   Widget build(BuildContext context) {
     final invitations = ref.watch(companyInvitationsProvider);
     final isCompany = ref.watch(workspaceProvider).activeCompanyId != null;
-    final accent = isCompany ? _companyAccent : _personalAccent;
+    final accent = isCompany ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.primary;
     final baseTheme = Theme.of(context);
 
     Future<void> refresh() async {
@@ -411,12 +406,11 @@ class _CompanyInvitationsPageState
         child: WorkspaceScaffold(
           company: isCompany,
           appBar: AppBar(
-            backgroundColor: Colors.white,
             surfaceTintColor: Colors.transparent,
             scrolledUnderElevation: 0,
             elevation: 0,
-            leading: const AppBackButton(),
-            title: const Text(
+            leading: AppBackButton(),
+            title: Text(
               'Company invitations',
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
             ),
@@ -425,42 +419,42 @@ class _CompanyInvitationsPageState
               IconButton(
                 tooltip: 'Refresh invitations',
                 onPressed: busy == null ? refresh : null,
-                icon: const HugeIcon(
+                icon: HugeIcon(
                   icon: HugeIcons.strokeRoundedRefresh,
-                  color: Colors.black87,
+                  color: Theme.of(context).colorScheme.onSurface,
                   size: 22,
                 ),
               ),
-              const SizedBox(width: 4),
+              SizedBox(width: 4),
             ],
           ),
           body: ColoredBox(
-            color: _pageBackground,
+            color: Theme.of(context).scaffoldBackgroundColor,
             child: invitations.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
+              loading: () => Center(child: CircularProgressIndicator()),
               error: (_, _) => Center(
                 child: Padding(
-                  padding: const EdgeInsets.all(24),
+                  padding: EdgeInsets.all(24),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const HugeIcon(
+                      HugeIcon(
                         icon: HugeIcons.strokeRoundedWifiOff01,
-                        color: Colors.black26,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         size: 40,
                       ),
-                      const SizedBox(height: 12),
-                      const Text(
+                      SizedBox(height: 12),
+                      Text(
                         'Unable to load invitations',
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
-                      const SizedBox(height: 12),
+                      SizedBox(height: 12),
                       FilledButton.tonal(
                         onPressed: refresh,
-                        child: const Text('Retry'),
+                        child: Text('Retry'),
                       ),
                     ],
                   ),
@@ -469,8 +463,8 @@ class _CompanyInvitationsPageState
               data: (items) => RefreshIndicator(
                 onRefresh: refresh,
                 child: ListView(
-                  physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                  physics: AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.fromLTRB(16, 16, 16, 32),
                   children: [
                     if (error != null)
                       _notice(
@@ -480,7 +474,7 @@ class _CompanyInvitationsPageState
                       ),
                     if (items.isEmpty)
                       Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 64),
+                        padding: EdgeInsets.symmetric(vertical: 64),
                         child: Column(
                           children: [
                             Container(
@@ -497,23 +491,23 @@ class _CompanyInvitationsPageState
                                 size: 32,
                               ),
                             ),
-                            const SizedBox(height: 16),
-                            const Text(
+                            SizedBox(height: 16),
+                            Text(
                               'No pending invitations',
                               style: TextStyle(
                                 fontSize: 15.5,
                                 fontWeight: FontWeight.w700,
-                                color: Colors.black87,
+                                color: Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
-                            const SizedBox(height: 6),
-                            const Text(
+                            SizedBox(height: 6),
+                            Text(
                               'When a company invites you, it will appear here.',
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 fontSize: 13,
                                 height: 1.4,
-                                color: Colors.black54,
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
                               ),
                             ),
                           ],
@@ -562,7 +556,7 @@ class _RespondSheet extends StatelessWidget {
       top: false,
       child: SingleChildScrollView(
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+          padding: EdgeInsets.fromLTRB(20, 10, 20, 16),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -570,11 +564,11 @@ class _RespondSheet extends StatelessWidget {
                 width: 38,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD5DCE5),
+                  color: Theme.of(context).colorScheme.outlineVariant,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
-              const SizedBox(height: 20),
+              SizedBox(height: 20),
               Container(
                 width: 56,
                 height: 56,
@@ -591,60 +585,60 @@ class _RespondSheet extends StatelessWidget {
                   size: 26,
                 ),
               ),
-              const SizedBox(height: 14),
+              SizedBox(height: 14),
               Text(
                 accept ? 'Join $company?' : 'Decline invitation?',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 19,
                   fontWeight: FontWeight.w800,
-                  color: Colors.black87,
+                  color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               Text(
                 accept
                     ? 'You will join as $roleLabel. Your active workspace will stay unchanged.'
                     : 'You will not join $company. A manager can invite you again later.',
                 textAlign: TextAlign.center,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 13.5,
                   height: 1.45,
-                  color: Colors.black54,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
-              const SizedBox(height: 22),
+              SizedBox(height: 22),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton(
                   onPressed: () => Navigator.pop(context, true),
                   style: FilledButton.styleFrom(
                     backgroundColor: color,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    padding: EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
                   child: Text(
                     accept ? 'Accept invitation' : 'Decline invitation',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
               ),
-              const SizedBox(height: 6),
+              SizedBox(height: 6),
               SizedBox(
                 width: double.infinity,
                 child: TextButton(
                   onPressed: () => Navigator.pop(context, false),
-                  child: const Text(
+                  child: Text(
                     'Cancel',
                     style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: Colors.black54,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),

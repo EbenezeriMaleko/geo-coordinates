@@ -267,6 +267,10 @@ void main() {
   testWidgets(
     'Library reloads cloud results when a project filter is selected and cleared',
     (tester) async {
+      tester.view.physicalSize = const Size(360, 780);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
       final directory = Directory.systemTemp.createTempSync(
         'library_organization_',
       );
@@ -301,6 +305,23 @@ void main() {
           ),
         ),
       );
+      await tester.pumpAndSettle();
+      expect(find.text('Library'), findsOneWidget);
+      expect(find.byTooltip('Sort'), findsOneWidget);
+      expect(find.byTooltip('More'), findsOneWidget);
+      expect(find.text('All groups'), findsOneWidget);
+      expect(find.text('General'), findsOneWidget);
+      await tester.tap(find.byTooltip('Sort'));
+      await tester.pumpAndSettle();
+      expect(find.text('Oldest first'), findsOneWidget);
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('More'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Filter').last);
+      await tester.pumpAndSettle();
+      expect(find.text('3+ points only'), findsOneWidget);
+      tester.state<NavigatorState>(find.byType(Navigator)).pop();
       await tester.pumpAndSettle();
       await tester.tap(find.text('All projects'));
       await tester.pumpAndSettle();

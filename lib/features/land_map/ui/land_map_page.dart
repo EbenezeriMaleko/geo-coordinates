@@ -18,6 +18,7 @@ import 'package:taref_gps/features/land_map/services/routing_service.dart';
 import 'package:uuid/uuid.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../models/coordinate_format.dart';
 import '../services/coordinate_converter.dart';
@@ -34,6 +35,7 @@ import 'google_map_geometry.dart';
 import 'polygon_label_layout.dart';
 import 'google_map_surface.dart';
 import 'google_marker_icons.dart';
+import 'navigation_trip_overlay.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../workspaces/workspace_context.dart';
 import '../../workspaces/workspace_provider.dart';
@@ -126,7 +128,7 @@ class _MapLocationRequiredDialogState extends State<_MapLocationRequiredDialog>
           child: Container(
             padding: const EdgeInsets.fromLTRB(28, 32, 28, 24),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: theme.colorScheme.surface,
               borderRadius: BorderRadius.circular(24),
               boxShadow: [
                 BoxShadow(
@@ -170,7 +172,7 @@ class _MapLocationRequiredDialogState extends State<_MapLocationRequiredDialog>
                   l10n.t(body),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: Colors.black54,
+                    color: theme.colorScheme.onSurfaceVariant,
                     height: 1.5,
                   ),
                 ),
@@ -185,7 +187,7 @@ class _MapLocationRequiredDialogState extends State<_MapLocationRequiredDialog>
                         : widget.onRetry,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: primary,
-                      foregroundColor: Colors.white,
+                      foregroundColor: theme.colorScheme.onPrimary,
                       padding: const EdgeInsets.symmetric(vertical: 15),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
@@ -209,7 +211,7 @@ class _MapLocationRequiredDialogState extends State<_MapLocationRequiredDialog>
                       onPressed: () => Navigator.of(context).pop(),
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 13),
-                        foregroundColor: Colors.black54,
+                        foregroundColor: theme.colorScheme.onSurfaceVariant,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
@@ -452,6 +454,28 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
         cos(fromLat) * sin(toLat) -
         sin(fromLat) * cos(toLat) * cos(toLng - fromLng);
     return (atan2(y, x) * 180.0 / pi + 360.0) % 360.0;
+  }
+
+  String _compassDirection(double bearing) {
+    const directions = [
+      'N',
+      'NNE',
+      'NE',
+      'ENE',
+      'E',
+      'ESE',
+      'SE',
+      'SSE',
+      'S',
+      'SSW',
+      'SW',
+      'WSW',
+      'W',
+      'WNW',
+      'NW',
+      'NNW',
+    ];
+    return directions[((bearing + 11.25) ~/ 22.5) % directions.length];
   }
 
   /// Computes corrected heading based on user's north type setting.
@@ -1117,7 +1141,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
+                      color: Theme.of(sheetContext).colorScheme.outlineVariant,
                       borderRadius: BorderRadius.circular(999),
                     ),
                   ),
@@ -1125,10 +1149,10 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                 const SizedBox(height: 16),
                 Text(
                   sheetContext.l10n.t('Save location'),
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.poppins(
                     fontSize: 20,
                     fontWeight: FontWeight.w800,
-                    color: const Color(0xFF111827),
+                    color: Theme.of(sheetContext).colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -1136,9 +1160,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                   sheetContext.l10n.t(
                     'Add location name and point label before saving.',
                   ),
-                  style: GoogleFonts.inter(
+                  style: GoogleFonts.poppins(
                     fontSize: 13,
-                    color: Colors.grey.shade600,
+                    color: Theme.of(sheetContext).colorScheme.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -1246,8 +1270,12 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                           }
                         },
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF001F3F),
-                          foregroundColor: Colors.white,
+                          backgroundColor: Theme.of(
+                            sheetContext,
+                          ).colorScheme.primary,
+                          foregroundColor: Theme.of(
+                            sheetContext,
+                          ).colorScheme.onPrimary,
                           padding: const EdgeInsets.symmetric(vertical: 14),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(14),
@@ -1255,7 +1283,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                         ),
                         child: Text(
                           sheetContext.l10n.t('Save'),
-                          style: GoogleFonts.inter(fontWeight: FontWeight.w700),
+                          style: GoogleFonts.poppins(
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
                       ),
                     ),
@@ -1997,6 +2027,21 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   void _clearNavigationTarget() {
     ref.read(landMapProvider.notifier).clearNavigationTarget();
     _clearRoute();
+  }
+
+  Future<void> _openNavigationInGoogleMaps(LatLng destination) async {
+    final uri = Uri.https('www.google.com', '/maps/dir/', {
+      'api': '1',
+      'destination': '${destination.latitude},${destination.longitude}',
+    });
+    try {
+      if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
+          mounted) {
+        _snack(context.l10n.t('Could not open Google Maps.'));
+      }
+    } catch (_) {
+      if (mounted) _snack(context.l10n.t('Could not open Google Maps.'));
+    }
   }
 
   void _clearViewedRecord() {
@@ -2797,10 +2842,10 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   }
 
   TextStyle _sheetLabelStyle() {
-    return GoogleFonts.inter(
+    return GoogleFonts.poppins(
       fontSize: 13,
       fontWeight: FontWeight.w600,
-      color: const Color(0xFF374151),
+      color: Theme.of(context).colorScheme.onSurface,
     );
   }
 
@@ -2819,35 +2864,36 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
     );
   }
 
-  Color get _workspaceAccent =>
-      ref.read(workspaceProvider).activeCompanyId != null
-      ? const Color(0xFF001F3F)
-      : const Color(0xFF001F3F);
+  Color get _workspaceAccent => Theme.of(context).colorScheme.primary;
 
   InputDecoration _sheetInputDecoration({
     required String hint,
     required dynamic icon,
   }) {
+    final colors = Theme.of(context).colorScheme;
     return InputDecoration(
       hintText: hint,
-      hintStyle: GoogleFonts.inter(color: Colors.grey.shade400, fontSize: 14),
+      hintStyle: GoogleFonts.poppins(
+        color: colors.onSurfaceVariant,
+        fontSize: 14,
+      ),
       prefixIcon: SizedBox(
         width: 48,
         child: Center(
           widthFactor: 1,
           heightFactor: 1,
-          child: HugeIcon(icon: icon, color: Colors.grey.shade500, size: 20),
+          child: HugeIcon(icon: icon, color: colors.onSurfaceVariant, size: 20),
         ),
       ),
       filled: true,
-      fillColor: const Color(0xFFF9FAFB),
+      fillColor: colors.surfaceContainerLow,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade200),
+        borderSide: BorderSide(color: colors.outlineVariant),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade200),
+        borderSide: BorderSide(color: colors.outlineVariant),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -2866,18 +2912,22 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   }
 
   InputDecoration _pointLabelDecoration({required String hint}) {
+    final colors = Theme.of(context).colorScheme;
     return InputDecoration(
       hintText: hint,
-      hintStyle: GoogleFonts.inter(color: Colors.grey.shade400, fontSize: 13),
+      hintStyle: GoogleFonts.poppins(
+        color: colors.onSurfaceVariant,
+        fontSize: 13,
+      ),
       filled: true,
-      fillColor: const Color(0xFFF9FAFB),
+      fillColor: colors.surfaceContainerLow,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade200),
+        borderSide: BorderSide(color: colors.outlineVariant),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: Colors.grey.shade200),
+        borderSide: BorderSide(color: colors.outlineVariant),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(12),
@@ -2938,10 +2988,8 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
       final decisions = next.asData?.value;
       if (decisions != null) _applyMapAccess(decisions);
     });
-    final accent = ref.watch(workspaceProvider).activeCompanyId != null
-        ? const Color(0xFF001F3F)
-        : const Color(0xFF001F3F);
     final baseTheme = Theme.of(context);
+    final accent = baseTheme.colorScheme.primary;
     final st = ref.watch(landMapProvider);
     final hasLiveLocationAccess = !_isLocationAccessError(_locationError);
     final coordinateFormat = ref.watch(coordinateFormatProvider);
@@ -2975,6 +3023,47 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
         : navigationCurrent == null
         ? navigationTarget.point
         : _navigationPointForCurrent(navigationCurrent, navigationTarget);
+    final navigationDistanceMeters =
+        navigationTarget == null || navigationCurrent == null
+        ? null
+        : _routePoints.length >= 2
+        ? _remainingRouteDistanceMeters()
+        : _distanceCalculator.as(
+            LengthUnit.Meter,
+            navigationCurrent,
+            navigationTarget.point,
+          );
+    final guidanceBearing =
+        navigationCurrent != null && navigationGuidancePoint != null
+        ? _bearingDegrees(navigationCurrent, navigationGuidancePoint)
+        : null;
+    final routeMinutesRemaining =
+        _currentRoute != null &&
+            navigationDistanceMeters != null &&
+            _currentRoute!.distanceMeters > 0
+        ? (_currentRoute!.durationSeconds *
+                  (navigationDistanceMeters / _currentRoute!.distanceMeters)
+                      .clamp(0.0, 2.0) /
+                  60)
+              .round()
+        : null;
+    final navigationArrival = routeMinutesRemaining == null
+        ? '--'
+        : TimeOfDay.fromDateTime(
+            DateTime.now().add(Duration(minutes: routeMinutesRemaining)),
+          ).format(context);
+    final speedMps = _lastAcceptedNavigationFix?.speed ?? st.speedMps;
+    final speedText = speedMps == null || !speedMps.isFinite || speedMps < 0
+        ? '--'
+        : distanceUnit == DistanceUnit.feet
+        ? '${(speedMps * 2.23694).toStringAsFixed(1)} mph'
+        : '${(speedMps * 3.6).toStringAsFixed(1)} km/h';
+    final accuracyMeters =
+        _lastAcceptedNavigationFix?.accuracy ?? st.accuracyMeters;
+    final accuracyText =
+        accuracyMeters == null || !accuracyMeters.isFinite || accuracyMeters < 0
+        ? '--'
+        : '±${_formatDistance(accuracyMeters, distanceUnit)}';
 
     final fieldSegmentLabels = _showFieldLayer
         ? _buildFieldMeasurements(st.points, distanceUnit, accent)
@@ -3357,7 +3446,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                     vertical: 12,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: baseTheme.colorScheme.surface,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -3383,8 +3472,31 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
               ),
             ),
 
+          if (navigationTarget != null)
+            Positioned(
+              top: 12 + MediaQuery.paddingOf(context).top,
+              left: 14,
+              right: 14,
+              child: NavigationGuidanceCard(
+                destination:
+                    'To ${navigationTarget.label} (${navigationTarget.kind.toLowerCase()})',
+                distance: navigationDistanceMeters == null
+                    ? '--'
+                    : _formatDistance(navigationDistanceMeters, distanceUnit),
+                bearing: guidanceBearing == null
+                    ? '--'
+                    : '${guidanceBearing.round()}° ${_compassDirection(guidanceBearing)}',
+                detail: _isFetchingRoute
+                    ? 'Calculating route...'
+                    : _currentRoute == null
+                    ? 'Straight-line guidance'
+                    : 'Road route · ${routeMinutesRemaining ?? 0} min remaining',
+                onStop: _clearNavigationTarget,
+              ),
+            ),
+
           // GPS Info Card
-          if (!_isFullscreen)
+          if (!_isFullscreen && navigationTarget == null)
             Positioned(
               top: 16 + MediaQuery.of(context).padding.top,
               left: 16,
@@ -3394,7 +3506,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: baseTheme.colorScheme.surface,
                       borderRadius: BorderRadius.circular(12),
                       boxShadow: [
                         BoxShadow(
@@ -3409,9 +3521,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                         Container(
                           padding: const EdgeInsets.all(6),
                           decoration: BoxDecoration(
-                            color: const Color(
-                              0xFF001F3F,
-                            ).withValues(alpha: 0.1),
+                            color: baseTheme.colorScheme.primary.withValues(
+                              alpha: 0.1,
+                            ),
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Center(
@@ -3419,7 +3531,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                               icon: hasLiveLocationAccess
                                   ? HugeIcons.strokeRoundedLocation01
                                   : HugeIcons.strokeRoundedLocationOffline01,
-                              color: const Color(0xFF001F3F),
+                              color: baseTheme.colorScheme.primary,
                               size: 16,
                             ),
                           ),
@@ -3432,10 +3544,10 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                               if (st.current != null && hasLiveLocationAccess)
                                 Text(
                                   utmText ?? context.l10n.t('UTM unavailable'),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w600,
-                                    color: Colors.black87,
+                                    color: baseTheme.colorScheme.onSurface,
                                   ),
                                 ),
                               if (st.current != null && hasLiveLocationAccess)
@@ -3456,7 +3568,8 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                   ),
                                   style: TextStyle(
                                     fontSize: 10,
-                                    color: Colors.grey.shade600,
+                                    color:
+                                        baseTheme.colorScheme.onSurfaceVariant,
                                   ),
                                 ),
                               Text(
@@ -3475,7 +3588,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                       ),
                                 style: TextStyle(
                                   fontSize: 10,
-                                  color: Colors.grey.shade600,
+                                  color: baseTheme.colorScheme.onSurfaceVariant,
                                 ),
                               ),
                             ],
@@ -3488,7 +3601,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFF001F3F),
+                              color: baseTheme.colorScheme.primary,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
@@ -3496,89 +3609,16 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                 '{count} pts',
                                 params: {'count': '${st.points.length}'},
                               ),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: Colors.white,
+                                color: baseTheme.colorScheme.onPrimary,
                               ),
                             ),
                           ),
                       ],
                     ),
                   ),
-                  // Navigation pill — below GPS info card
-                  if (navigationTarget != null) ...[
-                    const SizedBox(height: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 9,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.teal.shade700,
-                        borderRadius: BorderRadius.circular(999),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withValues(alpha: 0.15),
-                            blurRadius: 8,
-                            offset: const Offset(0, 2),
-                          ),
-                        ],
-                      ),
-                      child: Row(
-                        children: [
-                          const HugeIcon(
-                            icon: HugeIcons.strokeRoundedNavigation01,
-                            color: Colors.white,
-                            size: 14,
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: Text(
-                              [
-                                navigationTarget.label,
-                                if (_isFetchingRoute)
-                                  context.l10n.t('Calculating...')
-                                else if (_routePoints.length >= 2)
-                                  _formatDistance(
-                                    _remainingRouteDistanceMeters(),
-                                    distanceUnit,
-                                  )
-                                else if (st.current != null &&
-                                    navigationGuidancePoint != null)
-                                  _formatDistance(
-                                    _distanceCalculator.as(
-                                      LengthUnit.Meter,
-                                      st.current!,
-                                      navigationGuidancePoint,
-                                    ),
-                                    distanceUnit,
-                                  ),
-                              ].join(' · '),
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          GestureDetector(
-                            onTap: _clearNavigationTarget,
-                            child: Center(
-                              child: HugeIcon(
-                                icon: HugeIcons.strokeRoundedCancel01,
-                                color: Colors.white.withValues(alpha: 0.75),
-                                size: 14,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
                   // Viewing pill — shows when viewing a saved record (not navigating)
                   if (navigationTarget == null &&
                       st.activeFieldId != null &&
@@ -3590,7 +3630,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                         vertical: 9,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFF001F3F),
+                        color: baseTheme.colorScheme.primary,
                         borderRadius: BorderRadius.circular(999),
                         boxShadow: [
                           BoxShadow(
@@ -3602,9 +3642,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                       ),
                       child: Row(
                         children: [
-                          const HugeIcon(
+                          HugeIcon(
                             icon: HugeIcons.strokeRoundedView,
-                            color: Colors.white,
+                            color: baseTheme.colorScheme.onPrimary,
                             size: 14,
                           ),
                           const SizedBox(width: 6),
@@ -3619,8 +3659,8 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                   'count': '${st.points.length}',
                                 },
                               ),
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: baseTheme.colorScheme.onPrimary,
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -3634,7 +3674,8 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                             child: Center(
                               child: HugeIcon(
                                 icon: HugeIcons.strokeRoundedCancel01,
-                                color: Colors.white.withValues(alpha: 0.75),
+                                color: baseTheme.colorScheme.onPrimary
+                                    .withValues(alpha: 0.75),
                                 size: 14,
                               ),
                             ),
@@ -3647,149 +3688,195 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
               ),
             ),
 
-          Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: AnimatedSlide(
-              duration: const Duration(milliseconds: 260),
-              curve: Curves.easeOutCubic,
-              offset: _showBottomActionBar ? Offset.zero : const Offset(0, 1),
-              child: AnimatedOpacity(
-                duration: const Duration(milliseconds: 180),
-                opacity: _showBottomActionBar ? 1 : 0,
-                child: IgnorePointer(
-                  ignoring: !_showBottomActionBar,
-                  child: _BottomActionBar(
-                    activeTool: _activeTool,
-                    distancePoints: _distancePoints,
-                    totalDistanceMeters: _totalDistanceMeters(),
-                    fieldPoints: st.points,
-                    perimeterMeters: _calculatePerimeterMeters(st.points),
-                    areaSqm: _calculateAreaSqm(st.points),
-                    isLocating: _isLocating,
-                    isMarkerSaving: _isMarkerSaving,
-                    navigationTarget: navigationTarget,
-                    navigationDistanceText: _isFetchingRoute
-                        ? 'Calculating...'
-                        : _routePoints.length >= 2
-                        ? _formatDistance(
-                            _remainingRouteDistanceMeters(),
-                            distanceUnit,
-                          )
-                        : st.current != null && navigationGuidancePoint != null
-                        ? _formatDistance(
-                            _distanceCalculator.as(
-                              LengthUnit.Meter,
-                              st.current!,
-                              navigationGuidancePoint,
+          if (navigationTarget == null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: AnimatedSlide(
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOutCubic,
+                offset: _showBottomActionBar ? Offset.zero : const Offset(0, 1),
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 180),
+                  opacity: _showBottomActionBar ? 1 : 0,
+                  child: IgnorePointer(
+                    ignoring: !_showBottomActionBar,
+                    child: _BottomActionBar(
+                      activeTool: _activeTool,
+                      distancePoints: _distancePoints,
+                      totalDistanceMeters: _totalDistanceMeters(),
+                      fieldPoints: st.points,
+                      perimeterMeters: _calculatePerimeterMeters(st.points),
+                      areaSqm: _calculateAreaSqm(st.points),
+                      isLocating: _isLocating,
+                      isMarkerSaving: _isMarkerSaving,
+                      navigationTarget: navigationTarget,
+                      navigationDistanceText: _isFetchingRoute
+                          ? 'Calculating...'
+                          : _routePoints.length >= 2
+                          ? _formatDistance(
+                              _remainingRouteDistanceMeters(),
+                              distanceUnit,
+                            )
+                          : st.current != null &&
+                                navigationGuidancePoint != null
+                          ? _formatDistance(
+                              _distanceCalculator.as(
+                                LengthUnit.Meter,
+                                st.current!,
+                                navigationGuidancePoint,
+                              ),
+                              distanceUnit,
+                            )
+                          : null,
+                      navigationDurationText: _currentRoute?.formattedDuration,
+                      distanceUnit: distanceUnit,
+                      onClearNavigation: _clearNavigationTarget,
+                      onToolChanged: (tool) =>
+                          setState(() => _activeTool = tool),
+                      onAddGpsPoint: _addCurrentPointToDistance,
+                      onUndoDistance: _undoDistancePoint,
+                      onClearDistance: _clearDistancePoints,
+                      onSaveDistance: _showDistanceDialog,
+                      onAddFieldPoint: () async {
+                        if (!_showFieldLayer) {
+                          _snack(
+                            context.l10n.t(
+                              'Turn on the Field layer to add area points.',
                             ),
-                            distanceUnit,
-                          )
-                        : null,
-                    navigationDurationText: _currentRoute?.formattedDuration,
-                    distanceUnit: distanceUnit,
-                    onClearNavigation: _clearNavigationTarget,
-                    onToolChanged: (tool) => setState(() => _activeTool = tool),
-                    onAddGpsPoint: _addCurrentPointToDistance,
-                    onUndoDistance: _undoDistancePoint,
-                    onClearDistance: _clearDistancePoints,
-                    onSaveDistance: _showDistanceDialog,
-                    onAddFieldPoint: () async {
-                      if (!_showFieldLayer) {
-                        _snack(
-                          context.l10n.t(
-                            'Turn on the Field layer to add area points.',
-                          ),
-                        );
-                        return;
-                      }
-                      final err = await ref
+                          );
+                          return;
+                        }
+                        final err = await ref
+                            .read(landMapProvider.notifier)
+                            .addPointFromCurrent();
+                        if (err != null && mounted) _snack(err);
+                      },
+                      onUndoField: ref
                           .read(landMapProvider.notifier)
-                          .addPointFromCurrent();
-                      if (err != null && mounted) _snack(err);
-                    },
-                    onUndoField: ref
-                        .read(landMapProvider.notifier)
-                        .undoLastPoint,
-                    onClearField: ref
-                        .read(landMapProvider.notifier)
-                        .clearPoints,
-                    onSaveField: _showFieldDialog,
-                    onAddMarkerAtGps: _addMarkerAtCurrentLocation,
-                    onExpandedChanged: (expanded) {
-                      setState(() => _bottomBarExpanded = expanded);
-                    },
-                    onClose: () {
-                      setState(() {
-                        _showBottomActionBar = false;
-                      });
-                    },
+                          .undoLastPoint,
+                      onClearField: ref
+                          .read(landMapProvider.notifier)
+                          .clearPoints,
+                      onSaveField: _showFieldDialog,
+                      onAddMarkerAtGps: _addMarkerAtCurrentLocation,
+                      onExpandedChanged: (expanded) {
+                        setState(() => _bottomBarExpanded = expanded);
+                      },
+                      onClose: () {
+                        setState(() {
+                          _showBottomActionBar = false;
+                        });
+                      },
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
+
+          if (navigationTarget != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: NavigationTripPanel(
+                speed: speedText,
+                accuracy: accuracyText,
+                arrival: navigationArrival,
+                onOpenGoogleMaps: () =>
+                    _openNavigationInGoogleMaps(navigationTarget.point),
+                onStop: _clearNavigationTarget,
+              ),
+            ),
 
           // Map Controls (right side)
           Positioned(
             right: 16,
-            top: _isFullscreen
+            top: navigationTarget != null
+                ? 120 + MediaQuery.paddingOf(context).top
+                : _isFullscreen
                 ? 90
                 : (isCompactHeight ? 130 : 160) +
                       MediaQuery.of(context).padding.top,
             child: AnimatedOpacity(
               duration: const Duration(milliseconds: 200),
-              opacity: _showBottomActionBar && _bottomBarExpanded ? 0.0 : 1.0,
+              opacity:
+                  navigationTarget == null &&
+                      _showBottomActionBar &&
+                      _bottomBarExpanded
+                  ? 0.0
+                  : 1.0,
               child: IgnorePointer(
-                ignoring: _showBottomActionBar && _bottomBarExpanded,
+                ignoring:
+                    navigationTarget == null &&
+                    _showBottomActionBar &&
+                    _bottomBarExpanded,
                 child: Column(
                   children: [
-                    _MapControlButton(
-                      tooltip: _isFullscreen
-                          ? 'Exit full screen'
-                          : 'Full screen',
-                      icon: _isFullscreen
-                          ? HugeIcons.strokeRoundedMinimizeScreen
-                          : HugeIcons.strokeRoundedFullScreen,
-                      isActive: _isFullscreen,
-                      onPressed: _toggleFullscreen,
-                    ),
-                    const SizedBox(height: 8),
-                    _MapControlButton(
-                      icon: HugeIcons.strokeRoundedGps01,
-                      tooltip: _isLocating
-                          ? 'Finding your location'
-                          : 'Center on my location',
-                      isLoading: _isLocating,
-                      enabled: !_isLocating,
-                      isActive: _followCurrentLocation,
-                      onPressed: _recenterToCurrentLocation,
-                    ),
-                    const SizedBox(height: 8),
-                    _MapControlButton(
-                      icon: _orientationLocked
-                          ? HugeIcons.strokeRoundedCompass01
-                          : HugeIcons.strokeRoundedCompass01,
-                      tooltip: _orientationLocked
-                          ? 'Unlock orientation'
-                          : 'Lock orientation',
-                      isActive: _orientationLocked,
-                      onPressed: _toggleOrientation,
-                    ),
-                    const SizedBox(height: 8),
-                    _MapControlButton(
-                      icon: HugeIcons.strokeRoundedLayers01,
-                      tooltip: 'Map provider, type & layers',
-                      onPressed: () => _showMapTypeSelector(),
-                    ),
+                    if (navigationTarget == null) ...[
+                      _MapControlButton(
+                        tooltip: _isFullscreen
+                            ? 'Exit full screen'
+                            : 'Full screen',
+                        icon: _isFullscreen
+                            ? HugeIcons.strokeRoundedMinimizeScreen
+                            : HugeIcons.strokeRoundedFullScreen,
+                        isActive: _isFullscreen,
+                        onPressed: _toggleFullscreen,
+                      ),
+                      const SizedBox(height: 8),
+                      _MapControlButton(
+                        icon: HugeIcons.strokeRoundedGps01,
+                        tooltip: _isLocating
+                            ? 'Finding your location'
+                            : 'Center on my location',
+                        isLoading: _isLocating,
+                        enabled: !_isLocating,
+                        isActive: _followCurrentLocation,
+                        onPressed: _recenterToCurrentLocation,
+                      ),
+                      const SizedBox(height: 8),
+                      _MapControlButton(
+                        icon: _orientationLocked
+                            ? HugeIcons.strokeRoundedCompass01
+                            : HugeIcons.strokeRoundedCompass01,
+                        tooltip: _orientationLocked
+                            ? 'Unlock orientation'
+                            : 'Lock orientation',
+                        isActive: _orientationLocked,
+                        onPressed: _toggleOrientation,
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    if (navigationTarget != null) ...[
+                      _NavigationMapAction(
+                        icon: HugeIcons.strokeRoundedGps01,
+                        label: 'Follow',
+                        isActive: _followCurrentLocation,
+                        onPressed: _recenterToCurrentLocation,
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    if (navigationTarget == null)
+                      _MapControlButton(
+                        icon: HugeIcons.strokeRoundedLayers01,
+                        tooltip: 'Map provider, type & layers',
+                        onPressed: () => _showMapTypeSelector(),
+                      ),
+                    if (navigationTarget != null)
+                      _NavigationMapAction(
+                        icon: HugeIcons.strokeRoundedLayers01,
+                        label: 'Layers',
+                        onPressed: _showMapTypeSelector,
+                      ),
                   ],
                 ),
               ),
             ),
           ),
 
-          if (!_showBottomActionBar)
+          if (!_showBottomActionBar && navigationTarget == null)
             Positioned(
               right: 16,
               bottom: widget.bottomInset + 16,
@@ -3801,9 +3888,11 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: baseTheme.colorScheme.surface,
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(color: Colors.grey.shade200),
+                    border: Border.all(
+                      color: baseTheme.colorScheme.outlineVariant,
+                    ),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.08),
@@ -3818,7 +3907,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                       HugeIcon(
                         icon: HugeIcons.strokeRoundedFilterHorizontal,
                         size: 16,
-                        color: Colors.grey.shade700,
+                        color: baseTheme.colorScheme.onSurface,
                       ),
                       const SizedBox(width: 6),
                       Text(
@@ -3826,7 +3915,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
-                          color: Colors.grey.shade700,
+                          color: baseTheme.colorScheme.onSurface,
                         ),
                       ),
                     ],
@@ -4256,6 +4345,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                   final perimeter = _calculatePerimeterMeters(mapState.points);
                   final area = _calculateAreaSqm(mapState.points);
                   final notifier = ref.read(landMapProvider.notifier);
+                  final sheetColors = Theme.of(context).colorScheme;
                   final bottomInset = MediaQuery.of(
                     sheetStateContext,
                   ).viewInsets.bottom;
@@ -4268,13 +4358,13 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                       padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: fieldSheetIsError
-                            ? Colors.red.shade50
-                            : Colors.green.shade50,
+                            ? sheetColors.errorContainer
+                            : sheetColors.tertiaryContainer,
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(
                           color: fieldSheetIsError
-                              ? Colors.red.shade200
-                              : Colors.green.shade200,
+                              ? sheetColors.error.withValues(alpha: 0.35)
+                              : sheetColors.tertiary.withValues(alpha: 0.35),
                         ),
                       ),
                       child: Row(
@@ -4284,8 +4374,8 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                 ? HugeIcons.strokeRoundedAlertCircle
                                 : HugeIcons.strokeRoundedCheckmarkCircle02,
                             color: fieldSheetIsError
-                                ? Colors.red.shade700
-                                : Colors.green.shade700,
+                                ? sheetColors.onErrorContainer
+                                : sheetColors.onTertiaryContainer,
                             size: 18,
                           ),
                           const SizedBox(width: 10),
@@ -4296,8 +4386,8 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                 fontSize: 12,
                                 fontWeight: FontWeight.w600,
                                 color: fieldSheetIsError
-                                    ? Colors.red.shade800
-                                    : Colors.green.shade800,
+                                    ? sheetColors.onErrorContainer
+                                    : sheetColors.onTertiaryContainer,
                               ),
                             ),
                           ),
@@ -4344,7 +4434,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                     width: 46,
                                     height: 4,
                                     decoration: BoxDecoration(
-                                      color: Colors.grey.shade300,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.outlineVariant,
                                       borderRadius: BorderRadius.circular(999),
                                     ),
                                   ),
@@ -4354,10 +4446,12 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                   mapState.activeFieldId != null
                                       ? l10n.t('Update Area')
                                       : l10n.t('Create Area'),
-                                  style: GoogleFonts.inter(
+                                  style: GoogleFonts.poppins(
                                     fontSize: 22,
                                     fontWeight: FontWeight.w800,
-                                    color: const Color(0xFF111827),
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurface,
                                   ),
                                 ),
                                 const SizedBox(height: 6),
@@ -4365,9 +4459,11 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                   l10n.t(
                                     'Capture boundary points and save your land details.',
                                   ),
-                                  style: GoogleFonts.inter(
+                                  style: GoogleFonts.poppins(
                                     fontSize: 13,
-                                    color: Colors.grey.shade600,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
                                   ),
                                 ),
                                 const SizedBox(height: 20),
@@ -4481,7 +4577,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                   width: double.infinity,
                                   padding: const EdgeInsets.all(12),
                                   decoration: BoxDecoration(
-                                    color: Colors.grey.shade100,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.surfaceContainerLow,
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Column(
@@ -4573,7 +4671,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                     style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
-                                      color: Colors.grey.shade700,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurface,
                                     ),
                                   ),
                                   const SizedBox(height: 6),
@@ -4583,17 +4683,23 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                     ),
                                     style: TextStyle(
                                       fontSize: 12,
-                                      color: Colors.grey.shade600,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurfaceVariant,
                                     ),
                                   ),
                                   const SizedBox(height: 10),
                                   Container(
                                     padding: const EdgeInsets.all(12),
                                     decoration: BoxDecoration(
-                                      color: Colors.white,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.surface,
                                       borderRadius: BorderRadius.circular(12),
                                       border: Border.all(
-                                        color: Colors.grey.shade200,
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.outlineVariant,
                                       ),
                                     ),
                                     child: Column(
@@ -4620,7 +4726,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                                   style: TextStyle(
                                                     fontSize: 12,
                                                     fontWeight: FontWeight.w600,
-                                                    color: Colors.grey.shade700,
+                                                    color: Theme.of(
+                                                      context,
+                                                    ).colorScheme.onSurface,
                                                   ),
                                                 ),
                                               ),
@@ -4768,7 +4876,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                                   },
                                             style: ElevatedButton.styleFrom(
                                               backgroundColor: _workspaceAccent,
-                                              foregroundColor: Colors.white,
+                                              foregroundColor: Theme.of(
+                                                sheetContext,
+                                              ).colorScheme.onPrimary,
                                               shape: RoundedRectangleBorder(
                                                 borderRadius:
                                                     BorderRadius.circular(14),
@@ -4778,13 +4888,18 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                                   : 2,
                                             ),
                                             child: mapState.isSaving
-                                                ? const SizedBox(
+                                                ? SizedBox(
                                                     width: 22,
                                                     height: 22,
                                                     child:
                                                         CircularProgressIndicator(
                                                           strokeWidth: 2.5,
-                                                          color: Colors.white,
+                                                          color:
+                                                              Theme.of(
+                                                                    sheetContext,
+                                                                  )
+                                                                  .colorScheme
+                                                                  .onPrimary,
                                                         ),
                                                   )
                                                 : Text(
@@ -4792,7 +4907,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                                             null
                                                         ? l10n.t('Update Area')
                                                         : l10n.t('Save Area'),
-                                                    style: GoogleFonts.inter(
+                                                    style: GoogleFonts.poppins(
                                                       fontSize: 16,
                                                       fontWeight:
                                                           FontWeight.w700,
@@ -4870,7 +4985,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                       width: 46,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: Colors.grey.shade300,
+                        color: Theme.of(
+                          sheetContext,
+                        ).colorScheme.outlineVariant,
                         borderRadius: BorderRadius.circular(999),
                       ),
                     ),
@@ -4878,10 +4995,10 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                   const SizedBox(height: 14),
                   Text(
                     l10n.t('Save Distance'),
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.poppins(
                       fontSize: 22,
                       fontWeight: FontWeight.w800,
-                      color: const Color(0xFF111827),
+                      color: Theme.of(sheetContext).colorScheme.onSurface,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -4889,9 +5006,11 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                     l10n.t(
                       'Store this measured line locally and send it to the server as a distance record.',
                     ),
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.poppins(
                       fontSize: 13,
-                      color: Colors.grey.shade600,
+                      color: Theme.of(
+                        sheetContext,
+                      ).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(height: 18),
@@ -4941,7 +5060,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                     width: double.infinity,
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade100,
+                      color: Theme.of(
+                        sheetContext,
+                      ).colorScheme.surfaceContainerLow,
                       borderRadius: BorderRadius.circular(10),
                     ),
                     child: Column(
@@ -4970,7 +5091,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                             style: TextStyle(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF374151),
+                              color: Theme.of(
+                                sheetContext,
+                              ).colorScheme.onSurface,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -4989,7 +5112,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                             '${index + 1}.',
                                             style: TextStyle(
                                               fontSize: 12,
-                                              color: Colors.grey.shade600,
+                                              color: Theme.of(
+                                                context,
+                                              ).colorScheme.onSurfaceVariant,
                                             ),
                                           ),
                                         ),
@@ -5006,7 +5131,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                               hintText:
                                                   '${l10n.t('Point')} ${index + 1}',
                                               hintStyle: TextStyle(
-                                                color: Colors.grey.shade400,
+                                                color: Theme.of(
+                                                  context,
+                                                ).colorScheme.onSurfaceVariant,
                                                 fontSize: 13,
                                               ),
                                               isDense: true,
@@ -5019,14 +5146,18 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                                 borderRadius:
                                                     BorderRadius.circular(8),
                                                 borderSide: BorderSide(
-                                                  color: Colors.grey.shade300,
+                                                  color: Theme.of(
+                                                    context,
+                                                  ).colorScheme.outlineVariant,
                                                 ),
                                               ),
                                               enabledBorder: OutlineInputBorder(
                                                 borderRadius:
                                                     BorderRadius.circular(8),
                                                 borderSide: BorderSide(
-                                                  color: Colors.grey.shade300,
+                                                  color: Theme.of(
+                                                    context,
+                                                  ).colorScheme.outlineVariant,
                                                 ),
                                               ),
                                             ),
@@ -5111,6 +5242,57 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
 }
 
 // Helper Widgets
+class _NavigationMapAction extends StatelessWidget {
+  const _NavigationMapAction({
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+    this.isActive = false,
+  });
+
+  final dynamic icon;
+  final String label;
+  final VoidCallback onPressed;
+  final bool isActive;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final foreground = isActive ? Colors.white : theme.colorScheme.onSurface;
+    return Tooltip(
+      message: label,
+      child: Material(
+        color: isActive ? const Color(0xFF19375C) : theme.colorScheme.surface,
+        elevation: 3,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: BorderRadius.circular(12),
+          child: SizedBox(
+            width: 52,
+            height: 52,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                HugeIcon(icon: icon, color: foreground, size: 19),
+                const SizedBox(height: 2),
+                Text(
+                  label.toUpperCase(),
+                  style: TextStyle(
+                    color: foreground,
+                    fontSize: 8,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _MapControlButton extends StatelessWidget {
   final String? tooltip;
   final dynamic icon;
@@ -5130,15 +5312,16 @@ class _MapControlButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final accent = Theme.of(context).colorScheme.primary;
+    final colors = Theme.of(context).colorScheme;
+    final accent = colors.primary;
     final foreground = isActive
-        ? Colors.white
-        : (enabled ? accent : Colors.grey);
+        ? colors.onPrimary
+        : (enabled ? accent : colors.onSurfaceVariant);
     return Container(
       decoration: BoxDecoration(
-        color: isActive ? accent : Colors.white,
+        color: isActive ? accent : colors.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isActive ? accent : const Color(0xFFE8ECF0)),
+        border: Border.all(color: isActive ? accent : colors.outlineVariant),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.06),
@@ -5185,6 +5368,7 @@ class _MapTypeOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Semantics(
       button: true,
       selected: isSelected,
@@ -5203,7 +5387,7 @@ class _MapTypeOption extends StatelessWidget {
                   border: Border.all(
                     color: isSelected
                         ? const Color(0xFF0EA5E9)
-                        : Colors.grey.shade300,
+                        : colors.outlineVariant,
                     width: isSelected ? 3 : 1.5,
                   ),
                   boxShadow: [
@@ -5243,7 +5427,7 @@ class _MapTypeOption extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
-                  color: isSelected ? const Color(0xFF0B3B5A) : Colors.grey,
+                  color: isSelected ? colors.primary : colors.onSurfaceVariant,
                 ),
               ),
             ],
@@ -5275,6 +5459,7 @@ class _LayerOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -5287,10 +5472,10 @@ class _LayerOption extends StatelessWidget {
                 width: 60,
                 height: 60,
                 decoration: BoxDecoration(
-                  color: isSelected ? color : Colors.grey.shade300,
+                  color: isSelected ? color : colors.surfaceContainerHighest,
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: isSelected ? color : Colors.grey.shade400,
+                    color: isSelected ? color : colors.outlineVariant,
                     width: 2,
                   ),
                 ),
@@ -5309,9 +5494,9 @@ class _LayerOption extends StatelessWidget {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: isSelected ? color : Colors.grey.shade500,
+                      color: isSelected ? color : colors.onSurfaceVariant,
                       borderRadius: BorderRadius.circular(999),
-                      border: Border.all(color: Colors.white, width: 1.5),
+                      border: Border.all(color: colors.surface, width: 1.5),
                     ),
                     child: Text(
                       '$count',
@@ -5332,7 +5517,7 @@ class _LayerOption extends StatelessWidget {
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
-            color: isSelected ? color : Colors.grey.shade600,
+            color: isSelected ? color : colors.onSurfaceVariant,
           ),
         ),
         // Clear action — only shown when there's active unsaved data
@@ -5808,7 +5993,7 @@ class _CompassWidgetState extends State<CompassWidget> {
       width: 50,
       height: 50,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         shape: BoxShape.circle,
         boxShadow: [
           BoxShadow(
@@ -5830,7 +6015,9 @@ class _CompassWidgetState extends State<CompassWidget> {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: const Color(0xFF001F3F).withValues(alpha: 0.2),
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.primary.withValues(alpha: 0.2),
                   width: 1,
                 ),
               ),
@@ -6052,10 +6239,10 @@ class _BottomActionBarState extends State<_BottomActionBar>
                 ListTile(
                   title: Text(sheetContext.l10n.t(unit.label)),
                   trailing: unit == _areaDisplayUnit
-                      ? const HugeIcon(
+                      ? HugeIcon(
                           size: 20,
                           icon: HugeIcons.strokeRoundedTick02,
-                          color: Color(0xFF001F3F),
+                          color: Theme.of(sheetContext).colorScheme.primary,
                         )
                       : null,
                   onTap: () => Navigator.of(sheetContext).pop(unit),
@@ -6081,7 +6268,7 @@ class _BottomActionBarState extends State<_BottomActionBar>
         // Main bar
         Container(
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: theme.colorScheme.surface,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
             boxShadow: [
               BoxShadow(
@@ -6111,7 +6298,7 @@ class _BottomActionBarState extends State<_BottomActionBar>
                             width: 36,
                             height: 4,
                             decoration: BoxDecoration(
-                              color: Colors.grey.shade300,
+                              color: theme.colorScheme.outlineVariant,
                               borderRadius: BorderRadius.circular(999),
                             ),
                           ),
@@ -6132,14 +6319,14 @@ class _BottomActionBarState extends State<_BottomActionBar>
                               width: 24,
                               height: 24,
                               decoration: BoxDecoration(
-                                color: Colors.grey.shade100,
+                                color: theme.colorScheme.surfaceContainerLow,
                                 shape: BoxShape.circle,
                               ),
                               child: Center(
                                 child: HugeIcon(
                                   icon: HugeIcons.strokeRoundedCancel01,
                                   size: 16,
-                                  color: Colors.grey.shade600,
+                                  color: theme.colorScheme.onSurfaceVariant,
                                 ),
                               ),
                             ),
@@ -6208,7 +6395,7 @@ class _BottomActionBarState extends State<_BottomActionBar>
                     _statusLine(),
                     style: TextStyle(
                       fontSize: 11,
-                      color: Colors.grey.shade600,
+                      color: theme.colorScheme.onSurfaceVariant,
                       fontWeight: FontWeight.w600,
                     ),
                     textAlign: TextAlign.center,
@@ -6313,7 +6500,7 @@ class _BottomActionBarState extends State<_BottomActionBar>
                 onPressed: widget.onSaveDistance,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Theme.of(context).colorScheme.primary,
-                  foregroundColor: Colors.white,
+                  foregroundColor: theme.colorScheme.onPrimary,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -6366,7 +6553,7 @@ class _BottomActionBarState extends State<_BottomActionBar>
           ),
           style: TextStyle(
             fontSize: 11,
-            color: Colors.grey.shade600,
+            color: theme.colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.w600,
           ),
           textAlign: TextAlign.center,
@@ -6411,7 +6598,7 @@ class _BottomActionBarState extends State<_BottomActionBar>
                 onPressed: widget.onSaveField,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Theme.of(context).colorScheme.primary,
-                  foregroundColor: Colors.white,
+                  foregroundColor: theme.colorScheme.onPrimary,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -6437,9 +6624,9 @@ class _BottomActionBarState extends State<_BottomActionBar>
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: Colors.grey.shade50,
+            color: theme.colorScheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: Colors.grey.shade200),
+            border: Border.all(color: theme.colorScheme.outlineVariant),
           ),
           child: Row(
             children: [
@@ -6447,13 +6634,13 @@ class _BottomActionBarState extends State<_BottomActionBar>
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: const Color(0xFF001F3F).withValues(alpha: 0.1),
+                  color: theme.colorScheme.primary.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: const Center(
+                child: Center(
                   child: HugeIcon(
                     icon: HugeIcons.strokeRoundedTouch01,
-                    color: Color(0xFF001F3F),
+                    color: theme.colorScheme.primary,
                     size: 18,
                   ),
                 ),
@@ -6464,7 +6651,7 @@ class _BottomActionBarState extends State<_BottomActionBar>
                   l10n.t('Long-press anywhere on the map to place a marker'),
                   style: TextStyle(
                     fontSize: 12,
-                    color: Colors.black54,
+                    color: theme.colorScheme.onSurfaceVariant,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -6508,6 +6695,7 @@ class _TabButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Expanded(
       child: GestureDetector(
         onTap: onTap,
@@ -6515,9 +6703,7 @@ class _TabButton extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(vertical: 9),
           decoration: BoxDecoration(
-            color: isActive
-                ? Theme.of(context).colorScheme.primary
-                : Colors.grey.shade100,
+            color: isActive ? colors.primary : colors.surfaceContainerLow,
             borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
@@ -6526,7 +6712,7 @@ class _TabButton extends StatelessWidget {
               HugeIcon(
                 icon: icon,
                 size: 14,
-                color: isActive ? Colors.white : Colors.grey.shade600,
+                color: isActive ? colors.onPrimary : colors.onSurfaceVariant,
               ),
               const SizedBox(width: 4),
               Text(
@@ -6534,7 +6720,7 @@ class _TabButton extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
-                  color: isActive ? Colors.white : Colors.grey.shade600,
+                  color: isActive ? colors.onPrimary : colors.onSurfaceVariant,
                 ),
               ),
               if (hasData && !isActive) ...[
@@ -6565,12 +6751,13 @@ class _StatChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Expanded(
       child: Material(
-        color: Colors.grey.shade50,
+        color: colors.surfaceContainerLow,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(10),
-          side: BorderSide(color: Colors.grey.shade200),
+          side: BorderSide(color: colors.outlineVariant),
         ),
         child: InkWell(
           onTap: onTap,
@@ -6588,16 +6775,16 @@ class _StatChip extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 9,
                           fontWeight: FontWeight.w700,
-                          color: Colors.grey.shade500,
+                          color: colors.onSurfaceVariant,
                           letterSpacing: 0.5,
                         ),
                       ),
                     ),
                     if (onTap != null)
-                      const HugeIcon(
+                      HugeIcon(
                         icon: HugeIcons.strokeRoundedArrowDown01,
                         size: 14,
-                        color: Color(0xFF001F3F),
+                        color: colors.primary,
                       ),
                   ],
                 ),
@@ -6606,10 +6793,10 @@ class _StatChip extends StatelessWidget {
                   value,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w800,
-                    color: Color(0xFF001F3F),
+                    color: colors.onSurface,
                   ),
                 ),
               ],
@@ -6638,6 +6825,7 @@ class _ActionBtn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final isEnabled = enabled && !isLoading;
     return GestureDetector(
       onTap: isEnabled ? onTap : null,
@@ -6646,27 +6834,19 @@ class _ActionBtn extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 10),
         decoration: BoxDecoration(
           color: isPrimary
-              ? (isEnabled
-                    ? Theme.of(context).colorScheme.primary
-                    : Colors.grey.shade200)
-              : Colors.white,
+              ? (isEnabled ? colors.primary : colors.surfaceContainerHighest)
+              : colors.surface,
           borderRadius: BorderRadius.circular(10),
-          border: isPrimary
-              ? null
-              : Border.all(
-                  color: isEnabled
-                      ? Colors.grey.shade300
-                      : Colors.grey.shade200,
-                ),
+          border: isPrimary ? null : Border.all(color: colors.outlineVariant),
         ),
         child: Center(
           child: isLoading
-              ? const SizedBox(
+              ? SizedBox(
                   width: 14,
                   height: 14,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: colors.onPrimary,
                   ),
                 )
               : Text(
@@ -6675,10 +6855,12 @@ class _ActionBtn extends StatelessWidget {
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     color: isPrimary
-                        ? (isEnabled ? Colors.white : Colors.grey.shade500)
+                        ? (isEnabled
+                              ? colors.onPrimary
+                              : colors.onSurfaceVariant)
                         : (isEnabled
-                              ? Theme.of(context).colorScheme.primary
-                              : Colors.grey.shade400),
+                              ? colors.primary
+                              : colors.onSurfaceVariant),
                   ),
                 ),
         ),

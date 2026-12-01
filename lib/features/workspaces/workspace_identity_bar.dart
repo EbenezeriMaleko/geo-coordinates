@@ -4,7 +4,6 @@ import '../auth/providers/auth_provider.dart';
 import '../subscriptions/entitlement_provider.dart';
 import 'workspace_provider.dart';
 import 'organization_page.dart';
-import 'field_jobs_page.dart';
 import 'company_members_page.dart';
 import 'shared_data_page.dart';
 
@@ -20,9 +19,10 @@ class WorkspaceIdentityBar extends ConsumerWidget {
     final platformAdmin = session.user?.role == 'admin';
     final capabilities = ref.watch(workspaceCapabilitiesProvider).asData?.value;
     final company = workspace.activeCompanyId != null;
-    final accent = company ? const Color(0xFF001F3F) : const Color(0xFF001F3F);
+    final colors = Theme.of(context).colorScheme;
+    final accent = colors.primary;
     return Material(
-      color: const Color(0xFFF5F7FA),
+      color: colors.surfaceContainerLow,
       child: Container(
         decoration: BoxDecoration(
           border: Border(
@@ -107,7 +107,7 @@ class WorkspaceIdentityBar extends ConsumerWidget {
                                   ? 'Select a company workspace'
                                   : 'Personal workspace',
                               style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: const Color(0xFF667085)),
+                                  ?.copyWith(color: colors.onSurfaceVariant),
                             ),
                           ],
                         ),
@@ -137,8 +137,10 @@ class WorkspaceIdentityBar extends ConsumerWidget {
                         : value == 'shared'
                         ? const SharedDataPage()
                         : value == 'teams'
+                        ? const OrganizationPage(initialKind: 'teams')
+                        : value == 'projects'
                         ? const OrganizationPage()
-                        : const FieldJobsPage(),
+                        : const OrganizationPage(),
                   ),
                 ),
                 itemBuilder: (_) => [
@@ -156,19 +158,19 @@ class WorkspaceIdentityBar extends ConsumerWidget {
                       ),
                     ),
                   PopupMenuItem(
+                    value: 'projects',
+                    child: ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: Icon(Icons.folder_outlined, size: 20),
+                      title: Text('Projects & Jobs'),
+                    ),
+                  ),
+                  PopupMenuItem(
                     value: 'teams',
                     child: ListTile(
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(Icons.groups_outlined, size: 20),
-                      title: Text('Projects & Teams'),
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'jobs',
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: Icon(Icons.assignment_outlined, size: 20),
-                      title: Text('Field jobs'),
+                      title: Text('Teams'),
                     ),
                   ),
                   const PopupMenuItem(

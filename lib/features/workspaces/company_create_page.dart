@@ -9,15 +9,9 @@ import '../widget/app_backarrow.dart'; // adjust to your file name/path
 import 'workspace_provider.dart';
 import 'workspace_page_style.dart';
 
-const Color _accent = Color(0xFF001F3F); // company accent
-const Color _pageBackground = Color(0xFFF7F7F8);
-const Color _cardBorder = Color(0xFFE8ECF0);
-const Color _fieldFill = Color(0xFFF7F7F8);
-const Color _amber = Color(0xFFB26A00);
-const Color _amberSoft = Color(0xFFFFF4E0);
 
 class CompanyCreationUnconfirmed implements Exception {
-  const CompanyCreationUnconfirmed();
+  CompanyCreationUnconfirmed();
   @override
   String toString() =>
       'Company creation could not be confirmed. Check your workspace list before trying again.';
@@ -36,10 +30,10 @@ class CompanyCreateService {
         body: input,
       );
     } catch (_) {
-      throw const CompanyCreationUnconfirmed();
+      throw CompanyCreationUnconfirmed();
     }
     if (response.statusCode >= 500 || response.statusCode == 408) {
-      throw const CompanyCreationUnconfirmed();
+      throw CompanyCreationUnconfirmed();
     }
     Map? body;
     try {
@@ -49,13 +43,13 @@ class CompanyCreateService {
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception(body?['message'] ?? 'Unable to create company.');
     }
-    if (body?['data'] is! Map) throw const CompanyCreationUnconfirmed();
+    if (body?['data'] is! Map) throw CompanyCreationUnconfirmed();
     final company = CompanyWorkspace.fromJson({
       'company': body!['data'],
       'role': 'owner',
     });
     if (company.id <= 0 || company.name.isEmpty) {
-      throw const CompanyCreationUnconfirmed();
+      throw CompanyCreationUnconfirmed();
     }
     return company;
   }
@@ -149,10 +143,12 @@ class _CompanyCreatePageState extends ConsumerState<CompanyCreatePage> {
   // ── UI helpers ────────────────────────────────────────────────
 
   InputDecoration _decoration(String label, dynamic icon, {String? hint}) {
-    OutlineInputBorder border(Color color, [double width = 1]) =>
+    final scheme = Theme.of(context).colorScheme;
+
+    OutlineInputBorder border(Color color, [double width = 0]) =>
         OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: color, width: width),
+          borderRadius: BorderRadius.circular(14),
+          borderSide: width == 0 ? BorderSide.none : BorderSide(color: color, width: width),
         );
     final errorColor = Theme.of(context).colorScheme.error;
     return InputDecoration(
@@ -160,53 +156,54 @@ class _CompanyCreatePageState extends ConsumerState<CompanyCreatePage> {
       hintText: hint,
       counterText: '',
       filled: true,
-      fillColor: _fieldFill,
-      labelStyle: const TextStyle(fontSize: 14, color: Colors.black54),
-      floatingLabelStyle: const TextStyle(
+      fillColor: scheme.surfaceContainerHigh,
+      labelStyle: TextStyle(fontSize: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
+      floatingLabelStyle: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w600,
-        color: _accent,
+        color: Theme.of(context).colorScheme.primary,
       ),
       prefixIcon: Padding(
-        padding: const EdgeInsets.all(14),
-        child: HugeIcon(icon: icon, color: Colors.black45, size: 20),
+        padding: EdgeInsets.all(14),
+        child: HugeIcon(icon: icon, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 20),
       ),
       contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
-      border: border(_cardBorder),
-      enabledBorder: border(_cardBorder),
-      disabledBorder: border(_cardBorder),
-      focusedBorder: border(_accent, 1.6),
-      errorBorder: border(errorColor),
-      focusedErrorBorder: border(errorColor, 1.6),
+      border: border(Colors.transparent),
+      enabledBorder: border(Colors.transparent),
+      disabledBorder: border(Colors.transparent),
+      focusedBorder: border(scheme.primary, 1.6),
+      errorBorder: border(scheme.error, 1.2),
+      focusedErrorBorder: border(scheme.error, 1.6),
     );
   }
 
   Widget _sectionLabel(String text) => Padding(
-    padding: const EdgeInsets.fromLTRB(8, 20, 8, 8),
+    padding: EdgeInsets.fromLTRB(8, 20, 8, 8),
     child: Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 11.5,
         fontWeight: FontWeight.w700,
         letterSpacing: 0.6,
-        color: Colors.black45,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
     ),
   );
 
-  Widget _card(List<Widget> children) => Container(
+  Widget _card(List<Widget> children) => Column(children: children);
+
+  Widget _infoCard(List<Widget> children) => Container(
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: _cardBorder),
     ),
     child: Column(children: children),
   );
 
   Widget _infoRow(dynamic icon, String title, String text) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
+      padding: EdgeInsets.symmetric(vertical: 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -214,32 +211,32 @@ class _CompanyCreatePageState extends ConsumerState<CompanyCreatePage> {
             width: 34,
             height: 34,
             decoration: BoxDecoration(
-              color: _accent.withValues(alpha: 0.10),
+              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(10),
             ),
             alignment: Alignment.center,
-            child: HugeIcon(icon: icon, color: _accent, size: 18),
+            child: HugeIcon(icon: icon, color: Theme.of(context).colorScheme.primary, size: 18),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
-                const SizedBox(height: 2),
+                SizedBox(height: 2),
                 Text(
                   text,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12.5,
                     height: 1.4,
-                    color: Colors.black54,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -252,13 +249,13 @@ class _CompanyCreatePageState extends ConsumerState<CompanyCreatePage> {
 
   Widget _errorBanner() {
     final scheme = Theme.of(context).colorScheme;
-    final color = uncertain ? _amber : scheme.error;
+    final color = uncertain ? Theme.of(context).colorScheme.onTertiaryContainer : scheme.error;
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(top: 16),
-      padding: const EdgeInsets.all(14),
+      margin: EdgeInsets.only(top: 16),
+      padding: EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: uncertain ? _amberSoft : scheme.error.withValues(alpha: 0.08),
+        color: uncertain ? Theme.of(context).colorScheme.tertiaryContainer : scheme.error.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Row(
@@ -269,7 +266,7 @@ class _CompanyCreatePageState extends ConsumerState<CompanyCreatePage> {
             color: color,
             size: 20,
           ),
-          const SizedBox(width: 10),
+          SizedBox(width: 10),
           Expanded(
             child: Text(
               error!,
@@ -277,7 +274,7 @@ class _CompanyCreatePageState extends ConsumerState<CompanyCreatePage> {
                 fontSize: 13,
                 height: 1.4,
                 fontWeight: FontWeight.w500,
-                color: uncertain ? Colors.black87 : scheme.error,
+                color: uncertain ? Theme.of(context).colorScheme.onSurface : scheme.error,
               ),
             ),
           ),
@@ -288,41 +285,40 @@ class _CompanyCreatePageState extends ConsumerState<CompanyCreatePage> {
 
   Widget _bottomBar() {
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: _cardBorder)),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
       ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          padding: EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: SizedBox(
             width: double.infinity,
             child: uncertain
                 ? OutlinedButton.icon(
                     onPressed: busy ? null : checkWorkspaces,
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: _accent,
-                      side: const BorderSide(color: _accent),
-                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      foregroundColor: Theme.of(context).colorScheme.primary,
+                      side: BorderSide(color: Theme.of(context).colorScheme.primary),
+                      padding: EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
                     icon: busy
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 16,
                             height: 16,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const HugeIcon(
+                        : HugeIcon(
                             icon: HugeIcons.strokeRoundedRefresh,
-                            color: _accent,
+                            color: Theme.of(context).colorScheme.primary,
                             size: 18,
                           ),
                     label: Text(
                       busy ? 'Checking...' : 'Check workspaces',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w700,
                       ),
@@ -331,29 +327,29 @@ class _CompanyCreatePageState extends ConsumerState<CompanyCreatePage> {
                 : FilledButton.icon(
                     onPressed: busy ? null : create,
                     style: FilledButton.styleFrom(
-                      backgroundColor: _accent,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      padding: EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
                     icon: busy
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 16,
                             height: 16,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: Theme.of(context).colorScheme.onPrimary,
                             ),
                           )
-                        : const HugeIcon(
+                        : HugeIcon(
                             icon: HugeIcons.strokeRoundedAddCircle,
-                            color: Colors.white,
+                            color: Theme.of(context).colorScheme.onPrimary,
                             size: 18,
                           ),
                     label: Text(
                       busy ? 'Creating...' : 'Create company',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w700,
                       ),
@@ -373,46 +369,45 @@ class _CompanyCreatePageState extends ConsumerState<CompanyCreatePage> {
 
     return Theme(
       data: baseTheme.copyWith(
-        colorScheme: baseTheme.colorScheme.copyWith(primary: _accent),
+        colorScheme: baseTheme.colorScheme.copyWith(primary: Theme.of(context).colorScheme.primary),
       ),
       child: PopScope(
         canPop: !busy,
         child: WorkspaceScaffold(
           company: true,
           appBar: AppBar(
-            backgroundColor: Colors.white,
             surfaceTintColor: Colors.transparent,
             scrolledUnderElevation: 0,
             elevation: 0,
-            leading: const AppBackButton(),
-            title: const Text(
+            leading: AppBackButton(),
+            title: Text(
               'Create company',
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
             ),
             centerTitle: true,
           ),
           body: ColoredBox(
-            color: _pageBackground,
+            color: Theme.of(context).scaffoldBackgroundColor,
             child: !available
                 ? Center(
                     child: Padding(
-                      padding: const EdgeInsets.all(32),
+                      padding: EdgeInsets.all(32),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const HugeIcon(
+                          HugeIcon(
                             icon: HugeIcons.strokeRoundedShield01,
-                            color: Colors.black26,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                             size: 40,
                           ),
-                          const SizedBox(height: 12),
-                          const Text(
+                          SizedBox(height: 12),
+                          Text(
                             'Sign in with a verified account to create a company. Reopen this form if your account changed.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               fontSize: 13.5,
                               height: 1.45,
-                              color: Colors.black54,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -425,7 +420,7 @@ class _CompanyCreatePageState extends ConsumerState<CompanyCreatePage> {
                         child: Form(
                           key: form,
                           child: ListView(
-                            padding: const EdgeInsets.fromLTRB(16, 24, 16, 24),
+                            padding: EdgeInsets.fromLTRB(16, 24, 16, 24),
                             children: [
                               // Header
                               Center(
@@ -433,34 +428,34 @@ class _CompanyCreatePageState extends ConsumerState<CompanyCreatePage> {
                                   width: 72,
                                   height: 72,
                                   decoration: BoxDecoration(
-                                    color: _accent.withValues(alpha: 0.10),
+                                    color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.10),
                                     shape: BoxShape.circle,
                                   ),
                                   alignment: Alignment.center,
-                                  child: const HugeIcon(
+                                  child: HugeIcon(
                                     icon: HugeIcons.strokeRoundedBuilding03,
-                                    color: _accent,
+                                    color: Theme.of(context).colorScheme.primary,
                                     size: 34,
                                   ),
                                 ),
                               ),
-                              const SizedBox(height: 14),
-                              const Text(
+                              SizedBox(height: 14),
+                              Text(
                                 'Set up your company',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 19,
                                   fontWeight: FontWeight.w800,
-                                  color: Colors.black87,
+                                  color: Theme.of(context).colorScheme.onSurface,
                                 ),
                               ),
-                              const SizedBox(height: 6),
-                              const Text(
+                              SizedBox(height: 6),
+                              Text(
                                 'You will be the company owner.',
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 13.5,
-                                  color: Colors.black54,
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                                 ),
                               ),
 
@@ -494,7 +489,7 @@ class _CompanyCreatePageState extends ConsumerState<CompanyCreatePage> {
                                     HugeIcons.strokeRoundedMail01,
                                   ),
                                 ),
-                                const SizedBox(height: 12),
+                                SizedBox(height: 12),
                                 TextFormField(
                                   controller: phone,
                                   enabled: enabled,
@@ -508,7 +503,7 @@ class _CompanyCreatePageState extends ConsumerState<CompanyCreatePage> {
                               ]),
 
                               _sectionLabel('GOOD TO KNOW'),
-                              _card([
+                              _infoCard([
                                 _infoRow(
                                   HugeIcons.strokeRoundedCrown,
                                   'You will be the owner',

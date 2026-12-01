@@ -32,7 +32,7 @@ class ContactUsPage extends StatelessWidget {
         ),
         title: Text(
           l10n.t('Contact us'),
-          style: GoogleFonts.inter(color: colors.onSurface, fontSize: 18),
+          style: GoogleFonts.poppins(color: colors.onSurface, fontSize: 18),
         ),
         backgroundColor: colors.surface,
         elevation: 0.5,

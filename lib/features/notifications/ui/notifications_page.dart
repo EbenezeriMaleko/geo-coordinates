@@ -65,7 +65,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         throw Exception('Notifications could not be loaded.');
       }
       final json = jsonDecode(response.body) as Map<String, dynamic>;
-      final rows = (json['data'] as List? ?? const [])
+      final rows = (json['data'] as List? ?? [])
           .whereType<Map>()
           .map((row) => _InboxItem.fromJson(row.cast<String, dynamic>()))
           .toList();
@@ -197,8 +197,8 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     final accent = scheme.primary;
     final available = PushNotificationService.instance.isAvailable;
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-      padding: const EdgeInsets.fromLTRB(14, 10, 8, 10),
+      margin: EdgeInsets.fromLTRB(16, 16, 16, 4),
+      padding: EdgeInsets.fromLTRB(14, 10, 8, 10),
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(16),
@@ -220,7 +220,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
               size: 20,
             ),
           ),
-          const SizedBox(width: 14),
+          SizedBox(width: 14),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -233,7 +233,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                     color: scheme.onSurface,
                   ),
                 ),
-                const SizedBox(height: 2),
+                SizedBox(height: 2),
                 Text(
                   available
                       ? 'Optional alerts on this device'
@@ -263,7 +263,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     final unread = item.readAt == null;
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(16),
@@ -285,7 +285,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
             );
           },
           child: Padding(
-            padding: const EdgeInsets.all(14),
+            padding: EdgeInsets.all(14),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -305,7 +305,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                     size: 20,
                   ),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -325,7 +325,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                             ),
                           ),
                           if (unread) ...[
-                            const SizedBox(width: 8),
+                            SizedBox(width: 8),
                             Container(
                               width: 8,
                               height: 8,
@@ -338,7 +338,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                         ],
                       ),
                       if (item.body.isNotEmpty) ...[
-                        const SizedBox(height: 4),
+                        SizedBox(height: 4),
                         Text(
                           item.body,
                           style: TextStyle(
@@ -348,20 +348,20 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                           ),
                         ),
                       ],
-                      const SizedBox(height: 8),
+                      SizedBox(height: 8),
                       Row(
                         children: [
-                          const HugeIcon(
+                          HugeIcon(
                             icon: HugeIcons.strokeRoundedClock01,
-                            color: Colors.black38,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                             size: 13,
                           ),
-                          const SizedBox(width: 5),
+                          SizedBox(width: 5),
                           Text(
                             _timeAgo(item.createdAt),
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 11.5,
-                              color: Colors.black45,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -378,7 +378,10 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
   }
 
   Widget _content() {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    final scheme = Theme.of(context).colorScheme;
+    if (_loading) {
+      return Center(child: CircularProgressIndicator(color: scheme.primary));
+    }
 
     if (_error != null) {
       return _StatusView(
@@ -408,6 +411,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         return false;
       },
       child: RefreshIndicator(
+        color: scheme.primary,
         onRefresh: () => _load(),
         child: ListView.builder(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -415,12 +419,15 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
           itemCount: _items.length + (_loadingMore ? 1 : 0),
           itemBuilder: (context, index) {
             if (index == _items.length) {
-              return const Padding(
-                padding: EdgeInsets.all(16),
+              return Padding(
+                padding: const EdgeInsets.all(16),
                 child: Center(
                   child: SizedBox.square(
                     dimension: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: scheme.primary,
+                    ),
                   ),
                 ),
               );
@@ -440,30 +447,29 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.surface,
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         elevation: 0,
-        leading: const AppBackButton(),
+        leading: AppBackButton(),
         title: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
+            Text(
               'Notifications',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Colors.black87),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.onSurface),
             ),
             if (unread > 0) ...[
-              const SizedBox(width: 8),
+              SizedBox(width: 8),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                padding: EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                 decoration: BoxDecoration(
                   color: accent,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
                   '$unread',
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onPrimary,
                     fontSize: 11.5,
                     fontWeight: FontWeight.w700,
                   ),
@@ -492,7 +498,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
               size: 22,
             ),
           ),
-          const SizedBox(width: 4),
+          SizedBox(width: 4),
         ],
       ),
       body: Column(
@@ -546,7 +552,7 @@ class _StatusView extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Center(
     child: Padding(
-      padding: const EdgeInsets.all(24),
+      padding: EdgeInsets.all(24),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -555,7 +561,7 @@ class _StatusView extends StatelessWidget {
             color: Theme.of(context).colorScheme.onSurfaceVariant,
             size: 40,
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12),
           Text(
             message,
             textAlign: TextAlign.center,
@@ -564,7 +570,7 @@ class _StatusView extends StatelessWidget {
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
-          if (action != null) ...[const SizedBox(height: 12), action!],
+          if (action != null) ...[SizedBox(height: 12), action!],
         ],
       ),
     ),

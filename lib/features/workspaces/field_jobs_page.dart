@@ -12,12 +12,10 @@ import 'workspace_page_style.dart';
 import 'job_progress_actions.dart';
 import 'field_job_form.dart';
 import 'job_review_page.dart';
+import 'organization_page.dart';
+import 'projects_jobs_tabs.dart';
 import '../subscriptions/entitlement_provider.dart';
 
-const Color _accent = Color(0xFF001F3F); // company accent
-const Color _cardBorder = Color(0xFFE8ECF0);
-const Color _fieldFill = Color(0xFFF7F7F8);
-const Color _greySoft = Color(0xFFF1F3F5);
 
 typedef JobQuery = ({String search, String status, int page, String? jobId});
 final fieldJobsProvider = FutureProvider.autoDispose
@@ -72,13 +70,39 @@ String jobAssignmentLabel(Map job) {
 }
 
 /// Foreground and soft background colour for a job status.
-({Color fg, Color bg}) _statusStyle(String status) => switch (status) {
-  'assigned' => (fg: const Color(0xFF2B6CB0), bg: const Color(0xFFE8F1FB)),
-  'in_progress' => (fg: const Color(0xFFB26A00), bg: const Color(0xFFFFF4E0)),
-  'completed' => (fg: const Color(0xFF1B7F4B), bg: const Color(0xFFE6F5EC)),
-  'cancelled' => (fg: const Color(0xFFB42318), bg: const Color(0xFFFDECEA)),
-  _ => (fg: Colors.black54, bg: _greySoft), // draft / unknown
-};
+({Color fg, Color bg}) _statusStyle(BuildContext context, String status) {
+  final dark = Theme.of(context).brightness == Brightness.dark;
+  return switch (status) {
+    'assigned' => (
+      fg: dark ? const Color(0xFF8CBCF0) : const Color(0xFF2B6CB0),
+      bg: dark
+          ? const Color(0xFF2B6CB0).withValues(alpha: 0.22)
+          : const Color(0xFFE8F1FB),
+    ),
+    'in_progress' => (
+      fg: dark ? const Color(0xFFFFC36A) : const Color(0xFFB26A00),
+      bg: dark
+          ? const Color(0xFFB26A00).withValues(alpha: 0.22)
+          : const Color(0xFFFFF4E0),
+    ),
+    'completed' => (
+      fg: dark ? const Color(0xFF81D9A7) : const Color(0xFF1B7F4B),
+      bg: dark
+          ? const Color(0xFF1B7F4B).withValues(alpha: 0.22)
+          : const Color(0xFFE6F5EC),
+    ),
+    'cancelled' => (
+      fg: dark ? const Color(0xFFFFB4AB) : const Color(0xFFB42318),
+      bg: dark
+          ? const Color(0xFFB42318).withValues(alpha: 0.22)
+          : const Color(0xFFFDECEA),
+    ),
+    _ => (
+      fg: Theme.of(context).colorScheme.onSurfaceVariant,
+      bg: Theme.of(context).colorScheme.surfaceContainerHighest,
+    ), // draft / unknown
+  };
+}
 
 class FieldJobsPage extends ConsumerStatefulWidget {
   const FieldJobsPage({super.key, this.initialJobId});
@@ -104,9 +128,9 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
   // ── UI helpers ────────────────────────────────────────────────
 
   Widget _statusChip(String value) {
-    final s = _statusStyle(value);
+    final s = _statusStyle(context, value);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      padding: EdgeInsets.symmetric(horizontal: 9, vertical: 3),
       decoration: BoxDecoration(
         color: s.bg,
         borderRadius: BorderRadius.circular(20),
@@ -127,21 +151,20 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
     final scheme = Theme.of(context).colorScheme;
     final accent = Theme.of(context).brightness == Brightness.dark
         ? scheme.primary
-        : _accent;
+        : Theme.of(context).colorScheme.primary;
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
+      padding: EdgeInsets.only(right: 8),
       child: GestureDetector(
         onTap: () => setState(() {
           status = value;
           page = 1;
         }),
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          duration: Duration(milliseconds: 150),
+          padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            color: selected ? accent : scheme.surface,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: selected ? accent : scheme.outline),
+            color: selected ? accent : scheme.surfaceContainerHigh,
+            borderRadius: BorderRadius.circular(20)
           ),
           child: Text(
             label,
@@ -159,23 +182,19 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
   Widget _jobCard(Map job, VoidCallback onTap) {
     final scheme = Theme.of(context).colorScheme;
     final statusValue = job['status']?.toString() ?? '';
-    final style = _statusStyle(statusValue);
+    final style = _statusStyle(context, statusValue);
     final isTeam = job['company_team_id'] != null;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: EdgeInsets.only(bottom: 10),
       child: Material(
-        color: scheme.surface,
+        color: scheme.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
+        clipBehavior: Clip.antiAlias,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
           onTap: onTap,
-          child: Container(
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: scheme.outline),
-            ),
+          child: Padding(
+            padding: EdgeInsets.all(14),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -193,7 +212,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                     size: 22,
                   ),
                 ),
-                const SizedBox(width: 12),
+                SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -208,9 +227,9 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                           color: scheme.onSurface,
                         ),
                       ),
-                      const SizedBox(height: 6),
+                      SizedBox(height: 6),
                       _statusChip(statusValue),
-                      const SizedBox(height: 10),
+                      SizedBox(height: 10),
                       Row(
                         children: [
                           HugeIcon(
@@ -220,7 +239,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                             color: scheme.onSurfaceVariant,
                             size: 15,
                           ),
-                          const SizedBox(width: 7),
+                          SizedBox(width: 7),
                           Expanded(
                             child: Text(
                               jobAssignmentLabel(job),
@@ -236,7 +255,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                       ),
                       if (job['company_project_id'] != null ||
                           job['land_id'] != null) ...[
-                        const SizedBox(height: 8),
+                        SizedBox(height: 8),
                         if (job['company_project_id'] != null)
                           Text(
                             job['project_name']?.toString() ??
@@ -263,12 +282,12 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                     ],
                   ),
                 ),
-                const Padding(
+                Padding(
                   padding: EdgeInsets.only(top: 10, left: 6),
                   child: Icon(
                     Icons.chevron_right_rounded,
                     size: 22,
-                    color: Colors.black26,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -287,7 +306,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
   }) {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: EdgeInsets.symmetric(vertical: 10),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -295,13 +314,13 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
             width: 34,
             height: 34,
             decoration: BoxDecoration(
-              color: _accent.withValues(alpha: 0.10),
+              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.10),
               borderRadius: BorderRadius.circular(10),
             ),
             alignment: Alignment.center,
-            child: HugeIcon(icon: icon, color: _accent, size: 18),
+            child: HugeIcon(icon: icon, color: Theme.of(context).colorScheme.primary, size: 18),
           ),
-          const SizedBox(width: 12),
+          SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -315,7 +334,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
-                const SizedBox(height: 2),
+                SizedBox(height: 2),
                 Text(
                   value,
                   style: TextStyle(
@@ -325,7 +344,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                   ),
                 ),
                 if (subtitle != null) ...[
-                  const SizedBox(height: 1),
+                  SizedBox(height: 1),
                   Text(
                     subtitle,
                     style: TextStyle(
@@ -399,12 +418,12 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
       isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: scheme.surface,
-      shape: const RoundedRectangleBorder(
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetContext) => SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          padding: EdgeInsets.fromLTRB(20, 0, 20, 20),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -417,17 +436,17 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                   color: scheme.onSurface,
                 ),
               ),
-              const SizedBox(height: 8),
+              SizedBox(height: 8),
               Align(
                 alignment: Alignment.centerLeft,
                 child: _statusChip(statusValue),
               ),
-              const SizedBox(height: 16),
+              SizedBox(height: 16),
               Container(
                 width: double.infinity,
-                padding: const EdgeInsets.all(14),
+                padding: EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: scheme.surfaceContainerHighest,
+                  color: scheme.surfaceContainerLow,
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(color: scheme.outline),
                 ),
@@ -443,7 +462,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    SizedBox(height: 6),
                     Text(
                       description.isNotEmpty ? description : 'No description',
                       style: TextStyle(
@@ -457,18 +476,14 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                   ],
                 ),
               ),
-              const SizedBox(height: 8),
-              for (var i = 0; i < details.length; i++) ...[
-                details[i],
-                if (i != details.length - 1)
-                  Divider(height: 1, color: scheme.outline),
-              ],
+              SizedBox(height: 8),
+              ...details,
               if (canEdit)
                 Padding(
-                  padding: const EdgeInsets.only(top: 16),
+                  padding: EdgeInsets.only(top: 16),
                   child: SizedBox(
                     width: double.infinity,
-                    child: OutlinedButton.icon(
+                    child: FilledButton.tonalIcon(
                       onPressed: () {
                         Navigator.of(sheetContext).pop();
                         Navigator.of(context).push(
@@ -482,20 +497,19 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                           ),
                         );
                       },
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: _accent,
-                        side: const BorderSide(color: _accent),
-                        padding: const EdgeInsets.symmetric(vertical: 13),
+                      style: FilledButton.styleFrom(
+                        foregroundColor: Theme.of(context).colorScheme.primary,
+                        padding: EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      icon: const HugeIcon(
+                      icon: HugeIcon(
                         icon: HugeIcons.strokeRoundedEdit02,
-                        color: _accent,
+                        color: Theme.of(context).colorScheme.primary,
                         size: 18,
                       ),
-                      label: const Text(
+                      label: Text(
                         'Edit and assign',
                         style: TextStyle(
                           fontSize: 13.5,
@@ -507,7 +521,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                 ),
               if (job['status'] == 'completed')
                 Padding(
-                  padding: const EdgeInsets.only(top: 12),
+                  padding: EdgeInsets.only(top: 12),
                   child: SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
@@ -532,19 +546,19 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                         );
                       },
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: _accent,
-                        side: const BorderSide(color: _accent),
-                        padding: const EdgeInsets.symmetric(vertical: 13),
+                        foregroundColor: Theme.of(context).colorScheme.primary,
+                        side: BorderSide(color: Theme.of(context).colorScheme.primary),
+                        padding: EdgeInsets.symmetric(vertical: 13),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      icon: const HugeIcon(
+                      icon: HugeIcon(
                         icon: HugeIcons.strokeRoundedTask01,
-                        color: _accent,
+                        color: Theme.of(context).colorScheme.primary,
                         size: 18,
                       ),
-                      label: const Text(
+                      label: Text(
                         'Review and approval',
                         style: TextStyle(
                           fontSize: 13.5,
@@ -571,14 +585,14 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
   }
 
   Widget _emptyState() => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 56),
+    padding: EdgeInsets.symmetric(vertical: 56),
     child: Column(
       children: [
         Container(
           width: 72,
           height: 72,
           decoration: BoxDecoration(
-            color: _accent.withValues(alpha: 0.08),
+            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
@@ -586,11 +600,11 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
             icon: search.isNotEmpty
                 ? HugeIcons.strokeRoundedSearch01
                 : HugeIcons.strokeRoundedTask01,
-            color: _accent,
+            color: Theme.of(context).colorScheme.primary,
             size: 32,
           ),
         ),
-        const SizedBox(height: 16),
+        SizedBox(height: 16),
         Text(
           'No field jobs found',
           style: TextStyle(
@@ -606,14 +620,11 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
   Widget _pager(int last) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      decoration: BoxDecoration(
-        color: scheme.surface,
-        border: Border(top: BorderSide(color: scheme.outline)),
-      ),
+      color: scheme.surface,
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -657,7 +668,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
     final workspace = ref.watch(workspaceProvider);
     final baseTheme = Theme.of(context);
     final permissionState = ref.watch(workspacePermissionsProvider);
-    final permissions = permissionState.asData?.value ?? const <String, bool>{};
+    final permissions = permissionState.asData?.value ?? <String, bool>{};
     final managePermission = permissionState.asData?.value['jobs.manage'];
     final mayManage = managePermission == true;
     final mayProgress = permissions['jobs.progress'] == true;
@@ -691,19 +702,18 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
         colorScheme: baseTheme.colorScheme.copyWith(
           primary: baseTheme.brightness == Brightness.dark
               ? baseTheme.colorScheme.primary
-              : _accent,
+              : Theme.of(context).colorScheme.primary,
         ),
       ),
       child: WorkspaceScaffold(
         company: workspace.activeCompanyId != null,
         appBar: AppBar(
-          backgroundColor: baseTheme.colorScheme.surface,
           surfaceTintColor: Colors.transparent,
           scrolledUnderElevation: 0,
           elevation: 0,
-          leading: const AppBackButton(),
-          title: const Text(
-            'Field jobs',
+          leading: AppBackButton(),
+          title: Text(
+            'Projects & Jobs',
             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
           centerTitle: true,
@@ -719,7 +729,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                 size: 22,
               ),
             ),
-            const SizedBox(width: 4),
+            SizedBox(width: 4),
           ],
         ),
         body: ColoredBox(
@@ -728,7 +738,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
             child: jobs == null
                 ? Center(
                     child: Padding(
-                      padding: const EdgeInsets.all(32),
+                      padding: EdgeInsets.all(32),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
@@ -737,7 +747,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                             color: baseTheme.colorScheme.onSurfaceVariant,
                             size: 40,
                           ),
-                          const SizedBox(height: 12),
+                          SizedBox(height: 12),
                           Text(
                             'Select a company from your Profile to view field jobs.',
                             textAlign: TextAlign.center,
@@ -756,70 +766,79 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                       // Header: workspace, search, status filters
                       Container(
                         color: baseTheme.colorScheme.surface,
-                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                        padding: EdgeInsets.fromLTRB(16, 12, 16, 14),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.business_outlined,
                                   size: 16,
-                                  color: _accent,
+                                  color: baseTheme.colorScheme.primary,
                                 ),
-                                const SizedBox(width: 6),
+                                SizedBox(width: 6),
                                 Expanded(
                                   child: Text(
                                     workspace.label,
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
-                                      color: _accent,
+                                      color: baseTheme.colorScheme.primary,
                                     ),
                                   ),
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 12),
+                            SizedBox(height: 12),
+                            ProjectsJobsTabs(
+                              jobsSelected: true,
+                              onProjects: () =>
+                                  Navigator.of(context).pushReplacement(
+                                    MaterialPageRoute<void>(
+                                      builder: (_) => OrganizationPage(),
+                                    ),
+                                  ),
+                              onJobs: () {},
+                            ),
+                            SizedBox(height: 12),
                             TextField(
                               controller: controller,
                               decoration: InputDecoration(
                                 hintText: 'Search jobs',
-                                hintStyle: const TextStyle(
+                                hintStyle: TextStyle(
                                   fontSize: 14,
-                                  color: Colors.black45,
+                                  color: baseTheme.colorScheme.onSurfaceVariant,
                                 ),
                                 filled: true,
-                                fillColor: _fieldFill,
-                                contentPadding: const EdgeInsets.symmetric(
+                                fillColor:
+                                    baseTheme.colorScheme.surfaceContainerHigh,
+                                contentPadding: EdgeInsets.symmetric(
                                   vertical: 14,
                                 ),
-                                prefixIcon: const Padding(
+                                prefixIcon: Padding(
                                   padding: EdgeInsets.all(14),
                                   child: HugeIcon(
                                     icon: HugeIcons.strokeRoundedSearch01,
-                                    color: Colors.black45,
+                                    color:
+                                        baseTheme.colorScheme.onSurfaceVariant,
                                     size: 20,
                                   ),
                                 ),
                                 border: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: _cardBorder,
-                                  ),
+                                  borderRadius: BorderRadius.circular(14),
+                                  borderSide: BorderSide.none,
                                 ),
                                 enabledBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: _cardBorder,
-                                  ),
+                                  borderRadius: BorderRadius.circular(14),
+                                  borderSide: BorderSide.none
                                 ),
                                 focusedBorder: OutlineInputBorder(
-                                  borderRadius: BorderRadius.circular(12),
-                                  borderSide: const BorderSide(
-                                    color: _accent,
+                                  borderRadius: BorderRadius.circular(14),
+                                  borderSide: BorderSide(
+                                    color: baseTheme.colorScheme.primary,
                                     width: 1.6,
                                   ),
                                 ),
@@ -827,7 +846,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                               onChanged: (value) {
                                 debounce?.cancel();
                                 debounce = Timer(
-                                  const Duration(milliseconds: 350),
+                                  Duration(milliseconds: 350),
                                   () {
                                     if (mounted) {
                                       setState(() {
@@ -839,13 +858,13 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                                 );
                               },
                             ),
-                            const SizedBox(height: 12),
+                            SizedBox(height: 12),
                             SingleChildScrollView(
                               scrollDirection: Axis.horizontal,
                               child: Row(
                                 children: [
                                   _filterChip('All statuses', ''),
-                                  for (final value in const [
+                                  for (final value in [
                                     'draft',
                                     'assigned',
                                     'in_progress',
@@ -859,23 +878,22 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                           ],
                         ),
                       ),
-                      const Divider(height: 1, color: _cardBorder),
                       Expanded(
                         child: jobs.when(
                           loading: () =>
-                              const Center(child: CircularProgressIndicator()),
+                              Center(child: CircularProgressIndicator()),
                           error: (error, _) => Center(
                             child: SingleChildScrollView(
-                              padding: const EdgeInsets.all(24),
+                              padding: EdgeInsets.all(24),
                               child: Column(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const HugeIcon(
+                                  HugeIcon(
                                     icon: HugeIcons.strokeRoundedWifiOff01,
-                                    color: Colors.black26,
+                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                                     size: 40,
                                   ),
-                                  const SizedBox(height: 12),
+                                  SizedBox(height: 12),
                                   Text(
                                     error.toString().replaceFirst(
                                       'Exception: ',
@@ -888,10 +906,10 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                                       color: baseTheme.colorScheme.onSurface,
                                     ),
                                   ),
-                                  const SizedBox(height: 12),
+                                  SizedBox(height: 12),
                                   FilledButton.tonal(
                                     onPressed: refresh,
-                                    child: const Text('Retry'),
+                                    child: Text('Retry'),
                                   ),
                                 ],
                               ),
@@ -937,7 +955,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                             return Column(
                               children: [
                                 Padding(
-                                  padding: const EdgeInsets.fromLTRB(
+                                  padding: EdgeInsets.fromLTRB(
                                     20,
                                     12,
                                     16,
@@ -977,8 +995,8 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                                                 ),
                                               ),
                                           style: FilledButton.styleFrom(
-                                            backgroundColor: _accent,
-                                            padding: const EdgeInsets.symmetric(
+                                            backgroundColor: Theme.of(context).colorScheme.primary,
+                                            padding: EdgeInsets.symmetric(
                                               horizontal: 14,
                                               vertical: 10,
                                             ),
@@ -987,13 +1005,13 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                                                   BorderRadius.circular(12),
                                             ),
                                           ),
-                                          icon: const HugeIcon(
+                                          icon: HugeIcon(
                                             icon: HugeIcons
                                                 .strokeRoundedAddCircle,
-                                            color: Colors.white,
+                                            color: Theme.of(context).colorScheme.onPrimary,
                                             size: 18,
                                           ),
-                                          label: const Text(
+                                          label: Text(
                                             'New job',
                                             style: TextStyle(
                                               fontSize: 13,
@@ -1010,8 +1028,8 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                                     onRefresh: refresh,
                                     child: ListView(
                                       physics:
-                                          const AlwaysScrollableScrollPhysics(),
-                                      padding: const EdgeInsets.fromLTRB(
+                                          AlwaysScrollableScrollPhysics(),
+                                      padding: EdgeInsets.fromLTRB(
                                         16,
                                         12,
                                         16,

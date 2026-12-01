@@ -109,15 +109,15 @@ flutter:
     - lib/assets/mapsImages/
 
   fonts:
-    - family: Inter
+    - family: Poppins
       fonts:
-        - asset: lib/assets/fonts/Inter-Regular.ttf
+        - asset: lib/assets/fonts/Poppins-Regular.ttf
           weight: 400
-        - asset: lib/assets/fonts/Inter-Medium.ttf
+        - asset: lib/assets/fonts/Poppins-Medium.ttf
           weight: 500
-        - asset: lib/assets/fonts/Inter-SemiBold.ttf
+        - asset: lib/assets/fonts/Poppins-SemiBold.ttf
           weight: 600
-        - asset: lib/assets/fonts/Inter-Bold.ttf
+        - asset: lib/assets/fonts/Poppins-Bold.ttf
           weight: 700
 
   # An image asset can refer to one or more resolution-specific "variants", see

@@ -35,6 +35,7 @@ class SettingsItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -44,10 +45,10 @@ class SettingsItem extends StatelessWidget {
           children: [
             Text(
               title,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
-                color: Colors.black87,
+                color: scheme.onSurface,
               ),
             ),
             if (subtitleWidget != null) ...[
@@ -57,9 +58,9 @@ class SettingsItem extends StatelessWidget {
               const SizedBox(height: 3),
               Text(
                 subtitle!,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
-                  color: Colors.black54,
+                  color: scheme.onSurfaceVariant,
                   height: 1.3,
                 ),
               ),
@@ -87,6 +88,7 @@ class SettingsSwitchItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 14, 12, 14),
       child: Row(
@@ -98,19 +100,19 @@ class SettingsSwitchItem extends StatelessWidget {
               children: [
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    color: Colors.black87,
+                    color: scheme.onSurface,
                   ),
                 ),
                 if (subtitle != null) ...[
                   const SizedBox(height: 3),
                   Text(
                     subtitle!,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
-                      color: Colors.black54,
+                      color: scheme.onSurfaceVariant,
                       height: 1.3,
                     ),
                   ),
@@ -122,8 +124,8 @@ class SettingsSwitchItem extends StatelessWidget {
           Checkbox(
             value: value,
             onChanged: (v) => onChanged(v ?? false),
-            side: const BorderSide(color: Colors.black45, width: 2),
-            activeColor: const Color(0xFF0C8A8C),
+            side: BorderSide(color: scheme.onSurfaceVariant, width: 2),
+            activeColor: scheme.primary,
           ),
         ],
       ),
@@ -136,5 +138,5 @@ class SettingsDivider extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) =>
-      Divider(height: 1, color: Colors.grey.shade300);
+      Divider(height: 1, color: Theme.of(context).colorScheme.outline);
 }

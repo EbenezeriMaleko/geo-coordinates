@@ -775,14 +775,22 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                     if (validHere)
                       SheetBadge(
                         _badgeText(l10n.t(' • Valid here')),
-                        fg: _green,
-                        bg: _greenSoft,
+                        fg: Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFF81D9A7)
+                            : _green,
+                        bg: Theme.of(context).brightness == Brightness.dark
+                            ? _green.withValues(alpha: 0.22)
+                            : _greenSoft,
                       ),
                     if (datum.isApproximate)
                       SheetBadge(
                         _badgeText(l10n.t(' • Approximate')),
-                        fg: _amber,
-                        bg: _amberSoft,
+                        fg: Theme.of(context).brightness == Brightness.dark
+                            ? const Color(0xFFFFC36A)
+                            : _amber,
+                        bg: Theme.of(context).brightness == Brightness.dark
+                            ? _amber.withValues(alpha: 0.22)
+                            : _amberSoft,
                       ),
                   ],
                   selected: isSelected,

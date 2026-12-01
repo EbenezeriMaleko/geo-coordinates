@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'app_tokens.dart';
 
 abstract final class AppTheme {
-  static const fontFamily = 'Inter';
+  static const fontFamily = 'Poppins';
 
   static ThemeData get light => _build(
     brightness: Brightness.light,
@@ -58,9 +58,19 @@ abstract final class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
-        backgroundColor: AppColors.navy,
-        foregroundColor: Colors.white,
-        titleTextStyle: textTheme.titleLarge?.copyWith(color: Colors.white),
+        backgroundColor: brightness == Brightness.dark
+            ? scheme.surface
+            : AppColors.navy,
+        foregroundColor: brightness == Brightness.dark
+            ? scheme.onSurface
+            : Colors.white,
+        surfaceTintColor: Colors.transparent,
+        titleTextStyle: textTheme.titleLarge?.copyWith(
+          color: brightness == Brightness.dark ? scheme.onSurface : Colors.white,
+        ),
+        iconTheme: IconThemeData(
+          color: brightness == Brightness.dark ? scheme.onSurface : Colors.white,
+        ),
       ),
       cardTheme: CardThemeData(
         elevation: 0,
@@ -120,8 +130,12 @@ abstract final class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           minimumSize: const Size(0, AppSizes.controlHeight),
-          backgroundColor: AppColors.navy,
-          foregroundColor: Colors.white,
+          backgroundColor: brightness == Brightness.dark
+              ? scheme.primary
+              : AppColors.navy,
+          foregroundColor: brightness == Brightness.dark
+              ? scheme.onPrimary
+              : Colors.white,
           elevation: 0,
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           shape: RoundedRectangleBorder(
@@ -153,7 +167,9 @@ abstract final class AppTheme {
       dividerTheme: DividerThemeData(color: scheme.outline, thickness: 1),
       bottomNavigationBarTheme: BottomNavigationBarThemeData(
         selectedItemColor: scheme.primary,
-        unselectedItemColor: AppColors.muted,
+        unselectedItemColor: brightness == Brightness.dark
+            ? scheme.onSurfaceVariant
+            : AppColors.muted,
         elevation: 0,
         type: BottomNavigationBarType.fixed,
       ),

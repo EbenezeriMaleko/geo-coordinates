@@ -423,7 +423,7 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                         children: [
                           Text(
                             share['team_name']?.toString() ?? 'Team share',
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 17,
                               fontWeight: FontWeight.w700,
                             ),
@@ -467,9 +467,9 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                               horizontal: 4,
                               vertical: 4,
                             ),
-                            leading: const HugeIcon(
+                            leading: HugeIcon(
                               icon: HugeIcons.strokeRoundedMapsLocation01,
-                              color: Color(0xFF001F3F),
+                              color: Theme.of(context).colorScheme.primary,
                               size: 21,
                             ),
                             title: Text(
@@ -508,18 +508,18 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Revoke team share?'),
+        title: Text('Revoke team share?'),
         content: Text(
           '${share['team_name'] ?? 'This team'} will lose access to these shared records.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Revoke'),
+            child: Text('Revoke'),
           ),
         ],
       ),
@@ -579,17 +579,14 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
       company: true,
       appBar: AppBar(
         leading: const AppBackButton(),
-        title: const Text('Shared Data'),
+        title: Text('Shared Data'),
         actions: [
           IconButton(
             tooltip: 'Refresh team shares',
             onPressed: available && !busy
                 ? () => ref.invalidate(teamSharesProvider(query))
                 : null,
-            icon: const HugeIcon(
-              icon: HugeIcons.strokeRoundedRefresh,
-              size: 20,
-            ),
+            icon: HugeIcon(icon: HugeIcons.strokeRoundedRefresh, size: 20),
           ),
         ],
       ),
@@ -622,9 +619,10 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
                   children: [
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
+                    SizedBox(
+                      width: double.infinity,
                       child: SegmentedButton<int>(
+                        expandedInsets: EdgeInsets.zero,
                         segments: const [
                           ButtonSegment(
                             value: 0,
@@ -688,7 +686,7 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                           children: [
                             HugeIcon(
                               icon: HugeIcons.strokeRoundedUserGroup,
-                              color: Color(0xFF001F3F),
+                              color: Theme.of(context).colorScheme.primary,
                               size: 22,
                             ),
                             SizedBox(width: 12),
@@ -741,12 +739,12 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                             const SizedBox(width: 10),
                             FilledButton.icon(
                               onPressed: () => _create(query),
-                              icon: const HugeIcon(
+                              icon: HugeIcon(
                                 icon: HugeIcons.strokeRoundedShare08,
-                                color: Colors.white,
+                                color: Theme.of(context).colorScheme.onPrimary,
                                 size: 17,
                               ),
-                              label: const Text('Share records'),
+                              label: Text('Share records'),
                             ),
                           ],
                         ],
@@ -769,7 +767,9 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                             margin: const EdgeInsets.only(bottom: 8),
                             elevation: 0,
                             shape: RoundedRectangleBorder(
-                              side: const BorderSide(color: Color(0xFFE2E7ED)),
+                              side: BorderSide(
+                                color: Theme.of(context).colorScheme.outline,
+                              ),
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: ListTile(
@@ -779,16 +779,14 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                                 8,
                                 8,
                               ),
-                              leading: const HugeIcon(
+                              leading: HugeIcon(
                                 icon: HugeIcons.strokeRoundedUserGroup,
-                                color: Color(0xFF001F3F),
+                                color: Theme.of(context).colorScheme.primary,
                                 size: 22,
                               ),
                               title: Text(
                                 share['team_name']?.toString() ?? 'Team',
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w700,
-                                ),
+                                style: TextStyle(fontWeight: FontWeight.w700),
                               ),
                               subtitle: Text(
                                 '$count ${count == 1 ? 'record' : 'records'} · ${_date(context, share['created_at'])}\n${revoked ? 'Revoked' : 'Active'}${share['note']?.toString().trim().isNotEmpty == true ? ' · ${share['note']}' : ''}',
@@ -801,7 +799,7 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                                       onPressed: busy
                                           ? null
                                           : () => _revoke(share, query),
-                                      icon: const HugeIcon(
+                                      icon: HugeIcon(
                                         icon: HugeIcons.strokeRoundedDelete02,
                                         color: Color(0xFFB42318),
                                         size: 19,
@@ -991,18 +989,18 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Revoke public link?'),
+        title: Text('Revoke public link?'),
         content: Text(
           'The link for ${link['record_name'] ?? 'this record'} will stop working.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: Text('Cancel'),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Revoke'),
+            child: Text('Revoke'),
           ),
         ],
       ),
@@ -1088,10 +1086,7 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
             IconButton(
               tooltip: 'Refresh links',
               onPressed: busy || loading ? null : _load,
-              icon: const HugeIcon(
-                icon: HugeIcons.strokeRoundedRefresh,
-                size: 19,
-              ),
+              icon: HugeIcon(icon: HugeIcons.strokeRoundedRefresh, size: 19),
             ),
           ],
         ),
@@ -1146,7 +1141,7 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
+                Text(
                   'Create read-only link',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
                 ),
@@ -1161,7 +1156,7 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
                     hintText: 'Search at least 2 letters',
                     prefixIcon: const Icon(Icons.search),
                     suffixIcon: searching
-                        ? const Padding(
+                        ? Padding(
                             padding: EdgeInsets.all(14),
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
@@ -1244,8 +1239,8 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
                   onChanged: busy
                       ? null
                       : (value) => setState(() => includeClaimant = value),
-                  title: const Text('Include claimant details'),
-                  subtitle: const Text(
+                  title: Text('Include claimant details'),
+                  subtitle: Text(
                     'Contact and parcel details may be visible. ID is never shared.',
                   ),
                 ),
@@ -1253,12 +1248,12 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
                   alignment: Alignment.centerRight,
                   child: FilledButton.icon(
                     onPressed: busy || selectedRecord == null ? null : _create,
-                    icon: const HugeIcon(
+                    icon: HugeIcon(
                       icon: HugeIcons.strokeRoundedLink01,
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.onPrimary,
                       size: 17,
                     ),
-                    label: const Text('Create link'),
+                    label: Text('Create link'),
                   ),
                 ),
               ],
@@ -1281,7 +1276,7 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
                   Expanded(
                     child: Text(
                       'Company links ${listing?.total ?? 0}',
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                      style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
                   Text(
@@ -1316,9 +1311,9 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
                       false;
                   return ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const HugeIcon(
+                    leading: HugeIcon(
                       icon: HugeIcons.strokeRoundedLink01,
-                      color: Color(0xFF001F3F),
+                      color: Theme.of(context).colorScheme.primary,
                       size: 20,
                     ),
                     title: Text(
@@ -1354,7 +1349,7 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
                                           );
                                         }
                                       },
-                                icon: const HugeIcon(
+                                icon: HugeIcon(
                                   icon: HugeIcons.strokeRoundedCopy01,
                                   size: 18,
                                 ),
@@ -1362,7 +1357,7 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
                               IconButton(
                                 tooltip: 'Revoke link',
                                 onPressed: busy ? null : () => _revoke(link),
-                                icon: const HugeIcon(
+                                icon: HugeIcon(
                                   icon: HugeIcons.strokeRoundedUnlink01,
                                   color: Color(0xFFB42318),
                                   size: 18,
@@ -1619,7 +1614,7 @@ class _CompanyHandoverPanelState extends State<_CompanyHandoverPanel> {
             const SizedBox(width: 10),
             Text(
               title,
-              style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
             ),
           ],
         ),
@@ -1685,7 +1680,7 @@ class _CompanyHandoverPanelState extends State<_CompanyHandoverPanel> {
                   hintText: 'Search at least 2 letters',
                   prefixIcon: const Icon(Icons.search),
                   suffixIcon: searching
-                      ? const Padding(
+                      ? Padding(
                           padding: EdgeInsets.all(14),
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
@@ -1702,7 +1697,7 @@ class _CompanyHandoverPanelState extends State<_CompanyHandoverPanel> {
                     title: Text(record['name']?.toString() ?? 'Unnamed record'),
                     trailing: Icon(
                       included ? Icons.check_circle : Icons.add_circle_outline,
-                      color: const Color(0xFF001F3F),
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                     onTap: id == null || selected.length >= 20 && !included
                         ? null
@@ -1746,12 +1741,12 @@ class _CompanyHandoverPanelState extends State<_CompanyHandoverPanel> {
                             selected.isNotEmpty
                         ? _export
                         : null,
-                    icon: const HugeIcon(
+                    icon: HugeIcon(
                       icon: HugeIcons.strokeRoundedDownload04,
-                      color: Colors.white,
+                      color: Theme.of(context).colorScheme.onPrimary,
                       size: 17,
                     ),
-                    label: const Text('Save handover'),
+                    label: Text('Save handover'),
                   ),
                 ],
               ),
@@ -1766,10 +1761,7 @@ class _CompanyHandoverPanelState extends State<_CompanyHandoverPanel> {
           children: [
             OutlinedButton.icon(
               onPressed: busy ? null : _chooseFile,
-              icon: const HugeIcon(
-                icon: HugeIcons.strokeRoundedFile02,
-                size: 18,
-              ),
+              icon: HugeIcon(icon: HugeIcons.strokeRoundedFile02, size: 18),
               label: Text(
                 preview == null ? 'Choose handover file' : 'Replace file',
               ),
@@ -1779,7 +1771,7 @@ class _CompanyHandoverPanelState extends State<_CompanyHandoverPanel> {
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF7F9FC),
+                  color: Theme.of(context).colorScheme.surfaceContainerLow,
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Column(
@@ -1801,22 +1793,22 @@ class _CompanyHandoverPanelState extends State<_CompanyHandoverPanel> {
                 alignment: Alignment.centerRight,
                 child: FilledButton.icon(
                   onPressed: busy ? null : _import,
-                  icon: const HugeIcon(
+                  icon: HugeIcon(
                     icon: HugeIcons.strokeRoundedUpload04,
-                    color: Colors.white,
+                    color: Theme.of(context).colorScheme.onPrimary,
                     size: 17,
                   ),
-                  label: busy
-                      ? const Text('Importing...')
-                      : const Text('Import drafts'),
+                  label: busy ? Text('Importing...') : Text('Import drafts'),
                 ),
               ),
             ] else
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(top: 10),
                 child: Text(
                   'Maximum 5 MB and 20 records.',
-                  style: TextStyle(color: Colors.black54),
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ),
           ],
@@ -1839,13 +1831,15 @@ class _PreviewRow extends StatelessWidget {
       children: [
         SizedBox(
           width: 92,
-          child: Text(label, style: const TextStyle(color: Colors.black54)),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
         ),
         Expanded(
-          child: Text(
-            value,
-            style: const TextStyle(fontWeight: FontWeight.w600),
-          ),
+          child: Text(value, style: TextStyle(fontWeight: FontWeight.w600)),
         ),
       ],
     ),
@@ -1993,7 +1987,7 @@ class _CreateTeamShareSheetState extends State<_CreateTeamShareSheet> {
           children: [
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -2007,7 +2001,9 @@ class _CreateTeamShareSheetState extends State<_CreateTeamShareSheet> {
                       SizedBox(height: 2),
                       Text(
                         'Select an active team and up to 50 records.',
-                        style: TextStyle(color: Colors.black54),
+                        style: TextStyle(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ],
                   ),
@@ -2034,7 +2030,7 @@ class _CreateTeamShareSheetState extends State<_CreateTeamShareSheet> {
                         hintText: 'Search at least 2 letters',
                         prefixIcon: const Icon(Icons.search),
                         suffixIcon: searchingTeams
-                            ? const Padding(
+                            ? Padding(
                                 padding: EdgeInsets.all(14),
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
@@ -2047,9 +2043,9 @@ class _CreateTeamShareSheetState extends State<_CreateTeamShareSheet> {
                     if (selectedTeam != null)
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const HugeIcon(
+                        leading: HugeIcon(
                           icon: HugeIcons.strokeRoundedUserGroup,
-                          color: Color(0xFF001F3F),
+                          color: Theme.of(context).colorScheme.primary,
                           size: 20,
                         ),
                         title: Text(
@@ -2090,7 +2086,7 @@ class _CreateTeamShareSheetState extends State<_CreateTeamShareSheet> {
                         hintText: 'Search at least 2 letters',
                         prefixIcon: const Icon(Icons.search),
                         suffixIcon: searchingRecords
-                            ? const Padding(
+                            ? Padding(
                                 padding: EdgeInsets.all(14),
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2,
@@ -2117,7 +2113,7 @@ class _CreateTeamShareSheetState extends State<_CreateTeamShareSheet> {
                             selected
                                 ? Icons.check_circle
                                 : Icons.add_circle_outline,
-                            color: const Color(0xFF001F3F),
+                            color: Theme.of(context).colorScheme.primary,
                           ),
                           onTap:
                               id == null ||
@@ -2182,7 +2178,9 @@ class _CreateTeamShareSheetState extends State<_CreateTeamShareSheet> {
                 Expanded(
                   child: Text(
                     '${selectedRecords.length} of 50 records selected',
-                    style: const TextStyle(color: Colors.black54),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 ),
                 FilledButton(
@@ -2193,15 +2191,15 @@ class _CreateTeamShareSheetState extends State<_CreateTeamShareSheet> {
                       ? _submit
                       : null,
                   child: submitting
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 18,
                           height: 18,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: Theme.of(context).colorScheme.onPrimary,
                           ),
                         )
-                      : const Text('Share records'),
+                      : Text('Share records'),
                 ),
               ],
             ),

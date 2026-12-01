@@ -29,10 +29,8 @@ void main() {
                   controller: controller,
                   hintText: 'Search saved records',
                   clearTooltip: 'Clear search',
-                  menuTooltip: 'More options',
                   onChanged: (_) {},
                   onClear: controller.clear,
-                  onMenu: _noop,
                 ),
                 const SizedBox(height: 12),
                 Wrap(

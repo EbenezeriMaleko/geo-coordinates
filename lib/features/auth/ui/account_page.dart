@@ -36,7 +36,7 @@ class AccountPage extends ConsumerWidget {
         centerTitle: true,
         title: Text(
           l10n.t('Account'),
-          style: GoogleFonts.inter(
+          style: GoogleFonts.poppins(
             color: scheme.onSurface,
             fontSize: 17,
             fontWeight: FontWeight.w600,
@@ -593,12 +593,12 @@ class _UpdateProfileSheetState extends ConsumerState<_UpdateProfileSheet> {
               child: ElevatedButton(
                 onPressed: isLoading ? null : _submit,
                 child: isLoading
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 22,
                         height: 22,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.5,
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onPrimary,
                         ),
                       )
                     : Text(context.l10n.t('Save changes')),
@@ -728,12 +728,12 @@ class _ChangePasswordSheetState extends ConsumerState<_ChangePasswordSheet> {
               child: ElevatedButton(
                 onPressed: isLoading ? null : _submit,
                 child: isLoading
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 22,
                         height: 22,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.5,
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onPrimary,
                         ),
                       )
                     : Text(context.l10n.t('Update password')),
@@ -894,7 +894,7 @@ class _DeleteAccountSheetState extends ConsumerState<_DeleteAccountSheet> {
                     context.l10n.t(
                       'This action is irreversible. All tokens will be revoked and your account data will be deleted after code confirmation.',
                     ),
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.poppins(
                       fontSize: 13,
                       height: 1.45,
                       color: Theme.of(context).colorScheme.onErrorContainer,
@@ -930,7 +930,7 @@ class _DeleteAccountSheetState extends ConsumerState<_DeleteAccountSheet> {
           ],
           Text(
             context.l10n.t('Email address'),
-            style: GoogleFonts.inter(
+            style: GoogleFonts.poppins(
               fontSize: 13,
               fontWeight: FontWeight.w700,
               color: Theme.of(context).colorScheme.onSurface,
@@ -947,7 +947,7 @@ class _DeleteAccountSheetState extends ConsumerState<_DeleteAccountSheet> {
             ),
             child: Text(
               email.isEmpty ? context.l10n.t('No email found') : email,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.poppins(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
                 color: Theme.of(context).colorScheme.onSurface,
@@ -997,7 +997,7 @@ class _DeleteAccountSheetState extends ConsumerState<_DeleteAccountSheet> {
                           context.l10n.t(
                             'A verification code will be sent to your email address. The request is throttled to 3 times per minute.',
                           ),
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.poppins(
                             fontSize: 12,
                             height: 1.45,
                             color: Theme.of(
@@ -1066,7 +1066,7 @@ class _DeleteAccountSheetState extends ConsumerState<_DeleteAccountSheet> {
                           context.l10n.t(
                             'The confirm request is throttled to 6 times per minute.',
                           ),
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.poppins(
                             fontSize: 12,
                             height: 1.45,
                             color: Theme.of(
@@ -1143,7 +1143,7 @@ class _StepChip extends StatelessWidget {
       child: Text(
         label,
         textAlign: TextAlign.center,
-        style: GoogleFonts.inter(
+        style: GoogleFonts.poppins(
           fontSize: 12,
           fontWeight: FontWeight.w700,
           color: active

@@ -7,6 +7,7 @@ import '../auth/providers/auth_provider.dart';
 import '../workspaces/workspace_provider.dart';
 import 'plans_access_page.dart';
 import 'access_navigation.dart';
+import '../../core/widgets/app_action_sheet.dart';
 
 class FeatureDecision {
   const FeatureDecision({
@@ -173,50 +174,26 @@ Future<bool> checkFeatureAccess(
     'unknown_feature',
   ].contains(decision.reason);
   final roleDenied = decision.reason == 'company_role_forbidden';
-  await showDialog<void>(
-    context: context,
-    builder: (dialogContext) => AlertDialog(
-      icon: const Icon(Icons.lock_outline_rounded),
-      title: Text(
-        roleDenied
-            ? 'Company role restriction'
-            : unavailable
-            ? 'Feature unavailable'
-            : 'Plan access required',
-      ),
-      content: Text(
-        roleDenied
-            ? 'Your company role does not allow this action. Contact a company administrator.'
-            : unavailable
-            ? '${decision.name} is not available on this server yet.'
-            : '${decision.name} is not included in the access available to this workspace.',
-      ),
-      actions: [
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (!unavailable &&
-                !roleDenied &&
-                ref.read(authSessionProvider).isVerified)
-              FilledButton(
-                onPressed: () {
-                  Navigator.pop(dialogContext);
-                  Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => const PlansAccessPage(),
-                    ),
-                  );
-                },
-                child: const Text('View plan access'),
-              ),
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: const Text('Maybe Later'),
-            ),
-          ],
-        ),
-      ],
-    ),
+  await showAppActionSheet(
+    context,
+    title: roleDenied
+        ? 'Company role restriction'
+        : unavailable
+        ? 'Feature unavailable'
+        : 'Plan access required',
+    message: roleDenied
+        ? 'Your company role does not allow this action. Contact a company administrator.'
+        : unavailable
+        ? '${decision.name} is not available on this server yet.'
+        : '${decision.name} is not included in the access available to this workspace.',
+    actionLabel: !unavailable && !roleDenied && session.isVerified
+        ? 'View plan access'
+        : null,
+    onAction: !unavailable && !roleDenied && session.isVerified
+        ? () => Navigator.of(context).push(
+            MaterialPageRoute<void>(builder: (_) => const PlansAccessPage()),
+          )
+        : null,
   );
   return false;
 }

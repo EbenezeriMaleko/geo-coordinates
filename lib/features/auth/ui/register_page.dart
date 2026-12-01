@@ -131,7 +131,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
               const SizedBox(height: 20),
               Text(
                 l10n.t('Account Created!'),
-                style: GoogleFonts.inter(
+                style: GoogleFonts.poppins(
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
                   color: Theme.of(context).colorScheme.onSurface,
@@ -141,7 +141,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
               Text(
                 l10n.t(message),
                 textAlign: TextAlign.center,
-                style: GoogleFonts.inter(
+                style: GoogleFonts.poppins(
                   fontSize: 14,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
@@ -173,7 +173,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
                   ),
                   child: Text(
                     l10n.t('Sign In Now'),
-                    style: GoogleFonts.inter(
+                    style: GoogleFonts.poppins(
                       fontWeight: FontWeight.w700,
                       fontSize: 15,
                     ),
@@ -244,7 +244,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
         const SizedBox(height: 20),
         Text(
           l10n.t('Create Account'),
-          style: GoogleFonts.inter(
+          style: GoogleFonts.poppins(
             fontSize: 30,
             fontWeight: FontWeight.w700,
             color: Theme.of(context).colorScheme.onSurface,
@@ -254,7 +254,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
         const SizedBox(height: 8),
         Text(
           l10n.t('Join Taref Gps today'),
-          style: GoogleFonts.inter(
+          style: GoogleFonts.poppins(
             fontSize: 15,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.w400,
@@ -403,12 +403,12 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
                       dialogBackgroundColor: Theme.of(
                         context,
                       ).colorScheme.surface,
-                      dialogTextStyle: GoogleFonts.inter(
+                      dialogTextStyle: GoogleFonts.poppins(
                         color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 14,
                       ),
                       headerText: l10n.t('Select country'),
-                      headerTextStyle: GoogleFonts.inter(
+                      headerTextStyle: GoogleFonts.poppins(
                         color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
@@ -417,13 +417,13 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
                         Icons.close,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
-                      searchStyle: GoogleFonts.inter(
+                      searchStyle: GoogleFonts.poppins(
                         color: Theme.of(context).colorScheme.onSurface,
                         fontSize: 14,
                       ),
                       searchDecoration: InputDecoration(
                         hintText: l10n.t('Search'),
-                        hintStyle: GoogleFonts.inter(
+                        hintStyle: GoogleFonts.poppins(
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                         prefixIcon: AuthFormIcon(
@@ -580,7 +580,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
                     children: [
                       Text(
                         l10n.t('I agree to the '),
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.poppins(
                           fontSize: 13,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
@@ -589,7 +589,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
                         onTap: _openTermsLink,
                         child: Text(
                           l10n.t('Terms and Conditions'),
-                          style: GoogleFonts.inter(
+                          style: GoogleFonts.poppins(
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: Theme.of(context).colorScheme.primary,
@@ -606,7 +606,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
               const SizedBox(height: 8),
               Text(
                 l10n.t('You must accept the terms to continue.'),
-                style: GoogleFonts.inter(
+                style: GoogleFonts.poppins(
                   fontSize: 12,
                   color: Theme.of(context).colorScheme.onErrorContainer,
                   fontWeight: FontWeight.w600,
@@ -637,7 +637,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
                       )
                     : Text(
                         l10n.t('Create Account'),
-                        style: GoogleFonts.inter(
+                        style: GoogleFonts.poppins(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.3,
@@ -657,7 +657,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
       children: [
         Text(
           l10n.t('Already have an account? '),
-          style: GoogleFonts.inter(
+          style: GoogleFonts.poppins(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontSize: 14,
           ),
@@ -669,7 +669,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
           },
           child: Text(
             l10n.t('Sign In'),
-            style: GoogleFonts.inter(
+            style: GoogleFonts.poppins(
               color: Theme.of(context).colorScheme.onSurface,
               fontSize: 14,
               fontWeight: FontWeight.w700,
@@ -685,7 +685,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
   Widget _buildLabel(String text) {
     return Text(
       text,
-      style: GoogleFonts.inter(
+      style: GoogleFonts.poppins(
         fontSize: 13,
         fontWeight: FontWeight.w600,
         color: Theme.of(context).colorScheme.onSurface,
@@ -700,7 +700,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
   }) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: GoogleFonts.inter(
+      hintStyle: GoogleFonts.poppins(
         color: Theme.of(context).colorScheme.onSurfaceVariant,
         fontSize: 14,
       ),
@@ -766,7 +766,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage>
           Expanded(
             child: Text(
               message,
-              style: GoogleFonts.inter(
+              style: GoogleFonts.poppins(
                 fontSize: 13,
                 color: Theme.of(context).colorScheme.onErrorContainer,
                 fontWeight: FontWeight.w500,

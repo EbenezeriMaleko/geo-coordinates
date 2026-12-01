@@ -11,10 +11,6 @@ import 'workspace_page_style.dart';
 import 'team_member_picker.dart';
 import 'field_job_link_picker.dart';
 
-const Color _accent = Color(0xFF001F3F); // company accent
-const Color _pageBackground = Color(0xFFF7F7F8);
-const Color _cardBorder = Color(0xFFE8ECF0);
-const Color _fieldFill = Color(0xFFF7F7F8);
 
 class FieldJobService {
   Future<void> save(
@@ -248,48 +244,48 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
       hintText: hint,
       counterText: '',
       filled: true,
-      fillColor: _fieldFill,
-      labelStyle: const TextStyle(fontSize: 14, color: Colors.black54),
-      floatingLabelStyle: const TextStyle(
+      fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
+      labelStyle: TextStyle(fontSize: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
+      floatingLabelStyle: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w600,
-        color: _accent,
+        color: Theme.of(context).colorScheme.primary,
       ),
       prefixIcon: icon == null
           ? null
           : Padding(
-              padding: const EdgeInsets.all(14),
-              child: HugeIcon(icon: icon, color: Colors.black45, size: 20),
+              padding: EdgeInsets.all(14),
+              child: HugeIcon(icon: icon, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 20),
             ),
-      contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
-      border: border(_cardBorder),
-      enabledBorder: border(_cardBorder),
-      disabledBorder: border(_cardBorder),
-      focusedBorder: border(_accent, 1.6),
+      contentPadding: EdgeInsets.symmetric(vertical: 16, horizontal: 14),
+      border: border(Theme.of(context).colorScheme.outlineVariant),
+      enabledBorder: border(Theme.of(context).colorScheme.outlineVariant),
+      disabledBorder: border(Theme.of(context).colorScheme.outlineVariant),
+      focusedBorder: border(Theme.of(context).colorScheme.primary, 1.6),
       errorBorder: border(errorColor),
       focusedErrorBorder: border(errorColor, 1.6),
     );
   }
 
   Widget _sectionLabel(String text) => Padding(
-    padding: const EdgeInsets.fromLTRB(8, 20, 8, 8),
+    padding: EdgeInsets.fromLTRB(8, 20, 8, 8),
     child: Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 11.5,
         fontWeight: FontWeight.w700,
         letterSpacing: 0.6,
-        color: Colors.black45,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
     ),
   );
 
   Widget _card(List<Widget> children, {EdgeInsets? padding}) => Container(
-    padding: padding ?? const EdgeInsets.all(14),
+    padding: padding ?? EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: Colors.white,
+      color: Theme.of(context).colorScheme.surface,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: _cardBorder),
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
     ),
     child: Column(children: children),
   );
@@ -316,34 +312,34 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 2),
+        padding: EdgeInsets.symmetric(vertical: 10, horizontal: 2),
         child: Row(
           children: [
             Container(
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: _accent.withValues(alpha: filled ? 0.12 : 0.07),
+                color: Theme.of(context).colorScheme.primary.withValues(alpha: filled ? 0.12 : 0.07),
                 borderRadius: BorderRadius.circular(11),
               ),
               alignment: Alignment.center,
-              child: HugeIcon(icon: icon, color: _accent, size: 20),
+              child: HugeIcon(icon: icon, color: Theme.of(context).colorScheme.primary, size: 20),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     label.toUpperCase(),
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 10.5,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 0.6,
-                      color: Colors.black45,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  SizedBox(height: 2),
                   Text(
                     value,
                     maxLines: 1,
@@ -351,15 +347,15 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                     style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: filled ? FontWeight.w700 : FontWeight.w500,
-                      color: filled ? Colors.black87 : Colors.black54,
+                      color: filled ? Theme.of(context).colorScheme.onSurface : Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   if (subtitle != null)
                     Text(
                       subtitle,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: Colors.black54,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                 ],
@@ -369,19 +365,19 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
               IconButton(
                 tooltip: clearTooltip,
                 onPressed: busy ? null : onClear,
-                icon: const HugeIcon(
+                icon: HugeIcon(
                   icon: HugeIcons.strokeRoundedCancel01,
-                  color: Colors.black54,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   size: 20,
                 ),
               )
             else if (onTap != null)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.only(right: 4),
                 child: Icon(
                   Icons.chevron_right_rounded,
                   size: 22,
-                  color: Colors.black26,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
           ],
@@ -434,13 +430,13 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
               assignmentChanged = true;
             }),
       child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 3),
-        padding: const EdgeInsets.all(10),
+        margin: EdgeInsets.symmetric(vertical: 3),
+        padding: EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: isSelected ? _accent.withValues(alpha: 0.06) : null,
+          color: isSelected ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.06) : null,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isSelected ? _accent : Colors.transparent,
+            color: isSelected ? Theme.of(context).colorScheme.primary : Colors.transparent,
             width: 1.4,
           ),
         ),
@@ -450,20 +446,20 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: _accent.withValues(alpha: 0.10),
+                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.10),
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
               child: Text(
                 _initials(name),
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
-                  color: _accent,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
               ),
             ),
-            const SizedBox(width: 12),
+            SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -472,10 +468,10 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                     name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: Colors.black87,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                   if (email.isNotEmpty)
@@ -483,9 +479,9 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                       email,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
-                        color: Colors.black54,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                 ],
@@ -495,14 +491,14 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
               Container(
                 width: 24,
                 height: 24,
-                decoration: const BoxDecoration(
-                  color: _accent,
+                decoration: BoxDecoration(
+                  color: Theme.of(context).colorScheme.primary,
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
-                child: const HugeIcon(
+                child: HugeIcon(
                   icon: HugeIcons.strokeRoundedTick02,
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onPrimary,
                   size: 14,
                 ),
               ),
@@ -515,22 +511,22 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
   Widget _bottomBar() {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: _cardBorder)),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
       ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          padding: EdgeInsets.fromLTRB(16, 12, 16, 12),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               if (error != null)
                 Container(
                   width: double.infinity,
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(12),
+                  margin: EdgeInsets.only(bottom: 10),
+                  padding: EdgeInsets.all(12),
                   decoration: BoxDecoration(
                     color: scheme.error.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(12),
@@ -543,7 +539,7 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                         color: scheme.error,
                         size: 18,
                       ),
-                      const SizedBox(width: 10),
+                      SizedBox(width: 10),
                       Expanded(
                         child: Text(
                           error!,
@@ -562,24 +558,24 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                 child: FilledButton.icon(
                   onPressed: busy ? null : save,
                   style: FilledButton.styleFrom(
-                    backgroundColor: _accent,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    padding: EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
                   icon: busy
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 16,
                           height: 16,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: Theme.of(context).colorScheme.onPrimary,
                           ),
                         )
-                      : const HugeIcon(
+                      : HugeIcon(
                           icon: HugeIcons.strokeRoundedTick02,
-                          color: Colors.white,
+                          color: Theme.of(context).colorScheme.onPrimary,
                           size: 18,
                         ),
                   label: Text(
@@ -588,7 +584,7 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                         : widget.job == null
                         ? 'Create job'
                         : 'Save changes',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
                     ),
@@ -615,21 +611,21 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
 
     return Theme(
       data: baseTheme.copyWith(
-        colorScheme: baseTheme.colorScheme.copyWith(primary: _accent),
+        colorScheme: baseTheme.colorScheme.copyWith(primary: Theme.of(context).colorScheme.primary),
       ),
       child: PopScope(
         canPop: !busy,
         child: WorkspaceScaffold(
           company: true,
           appBar: AppBar(
-            backgroundColor: Colors.white,
+            backgroundColor: Theme.of(context).colorScheme.surface,
             surfaceTintColor: Colors.transparent,
             scrolledUnderElevation: 0,
             elevation: 0,
-            leading: const AppBackButton(),
+            leading: AppBackButton(),
             title: Text(
               widget.job == null ? 'New field job' : 'Edit field job',
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
               ),
@@ -637,29 +633,29 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
             centerTitle: true,
           ),
           body: ColoredBox(
-            color: _pageBackground,
+            color: Theme.of(context).scaffoldBackgroundColor,
             child: !available
                 ? Center(
                     child: Padding(
-                      padding: const EdgeInsets.all(32),
+                      padding: EdgeInsets.all(32),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const HugeIcon(
+                          HugeIcon(
                             icon: HugeIcons.strokeRoundedShield01,
-                            color: Colors.black26,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                             size: 40,
                           ),
-                          const SizedBox(height: 12),
+                          SizedBox(height: 12),
                           Text(
                             _scopeCurrent
                                 ? 'Workspace access is refreshing. Your form is kept.'
                                 : 'Workspace or account changed. Reopen the field job form.',
                             textAlign: TextAlign.center,
-                            style: const TextStyle(
+                            style: TextStyle(
                               fontSize: 13.5,
                               height: 1.45,
-                              color: Colors.black54,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -672,7 +668,7 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                         child: Form(
                           key: form,
                           child: ListView(
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+                            padding: EdgeInsets.fromLTRB(16, 4, 16, 24),
                             children: [
                               // Job details
                               _sectionLabel('JOB DETAILS'),
@@ -692,7 +688,7 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                                       ? 'Enter a job title'
                                       : null,
                                 ),
-                                const SizedBox(height: 12),
+                                SizedBox(height: 12),
                                 TextFormField(
                                   controller: description,
                                   enabled: !busy,
@@ -709,12 +705,12 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                               _sectionLabel('PROJECT & RECORD'),
                               _card([
                                 linkedItem(true),
-                                const Divider(
+                                Divider(
                                   height: 1,
-                                  color: Color(0xFFEEF1F4),
+                                  color: Theme.of(context).colorScheme.outlineVariant,
                                 ),
                                 linkedItem(false),
-                              ], padding: const EdgeInsets.symmetric(
+                              ], padding: EdgeInsets.symmetric(
                                 horizontal: 12,
                                 vertical: 4,
                               )),
@@ -742,9 +738,9 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                                           assignmentChanged = true;
                                         }),
                                 ),
-                                const Divider(
+                                Divider(
                                   height: 1,
-                                  color: Color(0xFFEEF1F4),
+                                  color: Theme.of(context).colorScheme.outlineVariant,
                                 ),
                                 _pickRow(
                                   icon: HugeIcons.strokeRoundedUser,
@@ -767,7 +763,7 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                                           assignmentChanged = true;
                                         }),
                                 ),
-                              ], padding: const EdgeInsets.symmetric(
+                              ], padding: EdgeInsets.symmetric(
                                 horizontal: 12,
                                 vertical: 4,
                               )),
@@ -784,7 +780,7 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                                   onChanged: (value) {
                                     debounce?.cancel();
                                     debounce = Timer(
-                                      const Duration(milliseconds: 350),
+                                      Duration(milliseconds: 350),
                                       () {
                                         if (mounted) {
                                           setState(() {
@@ -797,7 +793,7 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                                   },
                                 ),
                                 if (results == null)
-                                  const Padding(
+                                  Padding(
                                     padding: EdgeInsets.fromLTRB(4, 10, 4, 2),
                                     child: Align(
                                       alignment: Alignment.centerLeft,
@@ -806,14 +802,14 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                                         style: TextStyle(
                                           fontSize: 12.5,
                                           height: 1.4,
-                                          color: Colors.black54,
+                                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                                         ),
                                       ),
                                     ),
                                   )
                                 else
                                   results.when(
-                                    loading: () => const Padding(
+                                    loading: () => Padding(
                                       padding: EdgeInsets.all(16),
                                       child: Center(
                                         child: SizedBox.square(
@@ -828,7 +824,7 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                                       onPressed: () => ref.invalidate(
                                         memberSearchProvider(query),
                                       ),
-                                      child: const Text(
+                                      child: Text(
                                         'Retry member search',
                                       ),
                                     ),
@@ -842,15 +838,15 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                                           1;
                                       return Column(
                                         children: [
-                                          const SizedBox(height: 8),
+                                          SizedBox(height: 8),
                                           if (items.isEmpty)
-                                            const Padding(
+                                            Padding(
                                               padding: EdgeInsets.all(16),
                                               child: Text(
                                                 'No matching members.',
                                                 style: TextStyle(
                                                   fontSize: 13,
-                                                  color: Colors.black54,
+                                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                                                 ),
                                               ),
                                             ),
@@ -868,16 +864,16 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                                                           () => page--,
                                                         )
                                                       : null,
-                                                  icon: const HugeIcon(
+                                                  icon: HugeIcon(
                                                     icon: HugeIcons
                                                         .strokeRoundedArrowLeft01,
-                                                    color: Colors.black87,
+                                                    color: Theme.of(context).colorScheme.onSurface,
                                                     size: 22,
                                                   ),
                                                 ),
                                                 Text(
                                                   'Page $page of $lastPage',
-                                                  style: const TextStyle(
+                                                  style: TextStyle(
                                                     fontSize: 13,
                                                     fontWeight:
                                                         FontWeight.w600,
@@ -891,10 +887,10 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                                                           () => page++,
                                                         )
                                                       : null,
-                                                  icon: const HugeIcon(
+                                                  icon: HugeIcon(
                                                     icon: HugeIcons
                                                         .strokeRoundedArrowRight01,
-                                                    color: Colors.black87,
+                                                    color: Theme.of(context).colorScheme.onSurface,
                                                     size: 22,
                                                   ),
                                                 ),

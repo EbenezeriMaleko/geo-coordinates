@@ -13,14 +13,6 @@ import 'company_member_editor.dart';
 import 'company_ownership_page.dart';
 import '../subscriptions/entitlement_provider.dart';
 
-const Color _accent = Color(0xFF001F3F); // company accent
-const Color _pageBackground = Color(0xFFF7F7F8);
-const Color _cardBorder = Color(0xFFE8ECF0);
-const Color _fieldFill = Color(0xFFF7F7F8);
-const Color _amber = Color(0xFFB26A00);
-const Color _amberSoft = Color(0xFFFFF4E0);
-const Color _green = Color(0xFF1B7F4B);
-const Color _greenSoft = Color(0xFFE6F5EC);
 
 class CompanyDirectoryService {
   Future<List<Map<String, dynamic>>> list(
@@ -198,7 +190,7 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
   }
 
   Widget _chip(String text, Color fg, Color bg) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+    padding: EdgeInsets.symmetric(horizontal: 9, vertical: 3),
     decoration: BoxDecoration(
       color: bg,
       borderRadius: BorderRadius.circular(20),
@@ -215,17 +207,17 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          duration: Duration(milliseconds: 180),
+          padding: EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
-            color: selected ? Colors.white : Colors.transparent,
+            color: selected ? Theme.of(context).colorScheme.onPrimary : Colors.transparent,
             borderRadius: BorderRadius.circular(10),
             boxShadow: selected
                 ? [
                     BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.06),
+                      color: Theme.of(context).colorScheme.onSurface.withValues(alpha: 0.06),
                       blurRadius: 6,
-                      offset: const Offset(0, 2),
+                      offset: Offset(0, 2),
                     ),
                   ]
                 : null,
@@ -236,7 +228,7 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
             style: TextStyle(
               fontSize: 13.5,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-              color: selected ? _accent : Colors.black54,
+              color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ),
@@ -253,7 +245,7 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
     final error = Theme.of(context).colorScheme.error;
 
     String? expiryText;
-    Color expiryColor = Colors.black54;
+    Color expiryColor = Theme.of(context).colorScheme.onSurfaceVariant;
     if (pending && expiry != null) {
       final local = expiry.toLocal();
       final date = MaterialLocalizations.of(context).formatMediumDate(local);
@@ -262,7 +254,7 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
         expiryColor = error;
       } else if (local.difference(DateTime.now()).inDays <= 3) {
         expiryText = 'Expires soon · $date';
-        expiryColor = _amber;
+        expiryColor = Theme.of(context).colorScheme.onTertiaryContainer;
       } else {
         expiryText = 'Expires $date';
       }
@@ -270,20 +262,20 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
 
     final Widget statusChip;
     if (pending) {
-      statusChip = _chip('Pending acceptance', _amber, _amberSoft);
+      statusChip = _chip('Pending acceptance', Theme.of(context).colorScheme.onTertiaryContainer, Theme.of(context).colorScheme.tertiaryContainer);
     } else if (item['status'] == 'active') {
-      statusChip = _chip('Active', _green, _greenSoft);
+      statusChip = _chip('Active', Theme.of(context).colorScheme.onSecondaryContainer, Theme.of(context).colorScheme.secondaryContainer);
     } else {
-      statusChip = _chip('Inactive', Colors.black54, const Color(0xFFF1F3F5));
+      statusChip = _chip('Inactive', Theme.of(context).colorScheme.onSurfaceVariant, Theme.of(context).colorScheme.surfaceContainerHighest);
     }
 
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(14),
+      margin: EdgeInsets.only(bottom: 10),
+      padding: EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _cardBorder),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -295,7 +287,7 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                 width: 46,
                 height: 46,
                 decoration: BoxDecoration(
-                  color: isOwner ? _accent : _accent.withValues(alpha: 0.10),
+                  color: isOwner ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.primary.withValues(alpha: 0.10),
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
@@ -304,11 +296,11 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w800,
-                    color: isOwner ? Colors.white : _accent,
+                    color: isOwner ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).colorScheme.primary,
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -317,55 +309,55 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                       name,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w700,
-                        color: Colors.black87,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     if (email != null) ...[
-                      const SizedBox(height: 2),
+                      SizedBox(height: 2),
                       Text(
                         email,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontSize: 12.5,
-                          color: Colors.black54,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ],
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     Wrap(
                       spacing: 8,
                       runSpacing: 6,
                       children: [
                         Container(
-                          padding: const EdgeInsets.symmetric(
+                          padding: EdgeInsets.symmetric(
                             horizontal: 9,
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: _accent.withValues(alpha: 0.10),
+                            color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.10),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               if (isOwner) ...[
-                                const HugeIcon(
+                                HugeIcon(
                                   icon: HugeIcons.strokeRoundedCrown,
-                                  color: _accent,
+                                  color: Theme.of(context).colorScheme.primary,
                                   size: 12,
                                 ),
-                                const SizedBox(width: 4),
+                                SizedBox(width: 4),
                               ],
                               Text(
                                 companyRoleLabel(item['role']?.toString()),
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 11.5,
                                   fontWeight: FontWeight.w700,
-                                  color: _accent,
+                                  color: Theme.of(context).colorScheme.primary,
                                 ),
                               ),
                             ],
@@ -379,12 +371,12 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
               ),
               if (!pending && !isOwner)
                 Material(
-                  color: _accent.withValues(alpha: 0.08),
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
                   borderRadius: BorderRadius.circular(10),
                   child: InkWell(
                     borderRadius: BorderRadius.circular(10),
                     onTap: () => editMember(Map<String, dynamic>.from(item)),
-                    child: const Tooltip(
+                    child: Tooltip(
                       message: 'Edit member access',
                       child: SizedBox(
                         width: 38,
@@ -392,7 +384,7 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                         child: Center(
                           child: HugeIcon(
                             icon: HugeIcons.strokeRoundedEdit02,
-                            color: _accent,
+                            color: Theme.of(context).colorScheme.primary,
                             size: 18,
                           ),
                         ),
@@ -403,9 +395,9 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
             ],
           ),
           if (expiryText != null) ...[
-            const SizedBox(height: 12),
-            const Divider(height: 1, color: Color(0xFFEEF1F4)),
-            const SizedBox(height: 10),
+            SizedBox(height: 12),
+            Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant),
+            SizedBox(height: 10),
             Row(
               children: [
                 HugeIcon(
@@ -413,7 +405,7 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                   color: expiryColor,
                   size: 15,
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: 8),
                 Text(
                   expiryText,
                   style: TextStyle(fontSize: 12.5, color: expiryColor),
@@ -429,14 +421,14 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
   Widget _emptyState() {
     final searching = search.isNotEmpty;
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 56),
+      padding: EdgeInsets.symmetric(vertical: 56),
       child: Column(
         children: [
           Container(
             width: 72,
             height: 72,
             decoration: BoxDecoration(
-              color: _accent.withValues(alpha: 0.08),
+              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
@@ -446,28 +438,28 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                   : pending
                   ? HugeIcons.strokeRoundedMail01
                   : HugeIcons.strokeRoundedUserGroup,
-              color: _accent,
+              color: Theme.of(context).colorScheme.primary,
               size: 32,
             ),
           ),
-          const SizedBox(height: 16),
+          SizedBox(height: 16),
           Text(
             searching
                 ? 'No matching accounts'
                 : pending
                 ? 'No pending invitations'
                 : 'No members found',
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 15.5,
               fontWeight: FontWeight.w700,
-              color: Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           if (!searching && !pending) ...[
-            const SizedBox(height: 6),
-            const Text(
+            SizedBox(height: 6),
+            Text(
               'Invite people to join your company workspace.',
-              style: TextStyle(fontSize: 13, color: Colors.black54),
+              style: TextStyle(fontSize: 13, color: Theme.of(context).colorScheme.onSurfaceVariant),
             ),
           ],
         ],
@@ -477,14 +469,14 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
 
   Widget _pager(int current, int last) {
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: _cardBorder)),
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surface,
+        border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
       ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          padding: EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
@@ -493,19 +485,19 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                 onPressed: current > 1
                     ? () => setState(() => page = current - 1)
                     : null,
-                icon: const HugeIcon(
+                icon: HugeIcon(
                   icon: HugeIcons.strokeRoundedArrowLeft01,
-                  color: Colors.black87,
+                  color: Theme.of(context).colorScheme.onSurface,
                   size: 22,
                 ),
               ),
               Flexible(
                 child: Text(
                   'Page $current of $last',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: Colors.black87,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
@@ -514,9 +506,9 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                 onPressed: current < last
                     ? () => setState(() => page = current + 1)
                     : null,
-                icon: const HugeIcon(
+                icon: HugeIcon(
                   icon: HugeIcons.strokeRoundedArrowRight01,
-                  color: Colors.black87,
+                  color: Theme.of(context).colorScheme.onSurface,
                   size: 22,
                 ),
               ),
@@ -552,29 +544,29 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
 
     return Theme(
       data: baseTheme.copyWith(
-        colorScheme: baseTheme.colorScheme.copyWith(primary: _accent),
+        colorScheme: baseTheme.colorScheme.copyWith(primary: Theme.of(context).colorScheme.primary),
       ),
       child: WorkspaceScaffold(
         company: true,
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: Theme.of(context).colorScheme.surface,
           surfaceTintColor: Colors.transparent,
           scrolledUnderElevation: 0,
           elevation: 0,
-          leading: const AppBackButton(),
-          title: const Text(
+          leading: AppBackButton(),
+          title: Text(
             'Company members',
             style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
           ),
           actions: [
             FeatureAccessLock(
-              features: const ['company.employee_management'],
+              features: ['company.employee_management'],
               child: IconButton(
                 tooltip: 'Invite company member',
                 onPressed: available ? invite : null,
                 icon: HugeIcon(
                   icon: HugeIcons.strokeRoundedUserAdd01,
-                  color: available ? Colors.black87 : Colors.black26,
+                  color: available ? Theme.of(context).colorScheme.onSurface : Theme.of(context).colorScheme.onSurfaceVariant,
                   size: 22,
                 ),
               ),
@@ -584,7 +576,7 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
               onPressed: available ? refresh : null,
               icon: HugeIcon(
                 icon: HugeIcons.strokeRoundedRefresh,
-                color: available ? Colors.black87 : Colors.black26,
+                color: available ? Theme.of(context).colorScheme.onSurface : Theme.of(context).colorScheme.onSurfaceVariant,
                 size: 22,
               ),
             ),
@@ -596,23 +588,23 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                 ))
               PopupMenuButton<String>(
                 tooltip: 'Company actions',
-                icon: const HugeIcon(
+                icon: HugeIcon(
                   icon: HugeIcons.strokeRoundedMoreVertical,
-                  color: Colors.black87,
+                  color: Theme.of(context).colorScheme.onSurface,
                   size: 22,
                 ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(14),
                 ),
                 onSelected: (_) => transferOwnership(),
-                itemBuilder: (_) => const [
+                itemBuilder: (_) => [
                   PopupMenuItem(
                     value: 'transfer',
                     child: Row(
                       children: [
                         HugeIcon(
                           icon: HugeIcons.strokeRoundedExchange01,
-                          color: Colors.black87,
+                          color: Theme.of(context).colorScheme.onSurface,
                           size: 20,
                         ),
                         SizedBox(width: 12),
@@ -622,13 +614,13 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                   ),
                 ],
               ),
-            const SizedBox(width: 4),
+            SizedBox(width: 4),
           ],
         ),
         body: ColoredBox(
-          color: _pageBackground,
+          color: Theme.of(context).scaffoldBackgroundColor,
           child: !available
-              ? const Center(
+              ? Center(
                   child: Padding(
                     padding: EdgeInsets.all(32),
                     child: Column(
@@ -636,7 +628,7 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                       children: [
                         HugeIcon(
                           icon: HugeIcons.strokeRoundedShield01,
-                          color: Colors.black26,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                           size: 40,
                         ),
                         SizedBox(height: 12),
@@ -646,7 +638,7 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                           style: TextStyle(
                             fontSize: 13.5,
                             height: 1.45,
-                            color: Colors.black54,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       ],
@@ -657,38 +649,38 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                   children: [
                     // Header: workspace, tabs, search
                     Container(
-                      color: Colors.white,
-                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                      color: Theme.of(context).colorScheme.onPrimary,
+                      padding: EdgeInsets.fromLTRB(16, 12, 16, 14),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.business_outlined,
                                 size: 16,
-                                color: _accent,
+                                color: Theme.of(context).colorScheme.primary,
                               ),
-                              const SizedBox(width: 6),
+                              SizedBox(width: 6),
                               Expanded(
                                 child: Text(
                                   workspace.label,
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 13,
                                     fontWeight: FontWeight.w700,
-                                    color: _accent,
+                                    color: Theme.of(context).colorScheme.primary,
                                   ),
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 12),
+                          SizedBox(height: 12),
                           Container(
-                            padding: const EdgeInsets.all(4),
+                            padding: EdgeInsets.all(4),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFF1F3F5),
+                              color: Theme.of(context).colorScheme.surfaceContainerHighest,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Row(
@@ -706,25 +698,25 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                               ],
                             ),
                           ),
-                          const SizedBox(height: 12),
+                          SizedBox(height: 12),
                           TextField(
                             controller: searchController,
                             decoration: InputDecoration(
                               hintText: 'Search name or email',
-                              hintStyle: const TextStyle(
+                              hintStyle: TextStyle(
                                 fontSize: 14,
-                                color: Colors.black45,
+                                color: Theme.of(context).colorScheme.onSurfaceVariant,
                               ),
                               filled: true,
-                              fillColor: _fieldFill,
-                              contentPadding: const EdgeInsets.symmetric(
+                              fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
+                              contentPadding: EdgeInsets.symmetric(
                                 vertical: 14,
                               ),
-                              prefixIcon: const Padding(
+                              prefixIcon: Padding(
                                 padding: EdgeInsets.all(14),
                                 child: HugeIcon(
                                   icon: HugeIcons.strokeRoundedSearch01,
-                                  color: Colors.black45,
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                                   size: 20,
                                 ),
                               ),
@@ -737,28 +729,28 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                                         search = '';
                                         page = 1;
                                       }),
-                                      icon: const HugeIcon(
+                                      icon: HugeIcon(
                                         icon: HugeIcons.strokeRoundedCancel01,
-                                        color: Colors.black45,
+                                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                                         size: 18,
                                       ),
                                     ),
                               border: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(
-                                  color: _cardBorder,
+                                borderSide: BorderSide(
+                                  color: Theme.of(context).colorScheme.outlineVariant,
                                 ),
                               ),
                               enabledBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(
-                                  color: _cardBorder,
+                                borderSide: BorderSide(
+                                  color: Theme.of(context).colorScheme.outlineVariant,
                                 ),
                               ),
                               focusedBorder: OutlineInputBorder(
                                 borderRadius: BorderRadius.circular(12),
-                                borderSide: const BorderSide(
-                                  color: _accent,
+                                borderSide: BorderSide(
+                                  color: Theme.of(context).colorScheme.primary,
                                   width: 1.6,
                                 ),
                               ),
@@ -771,34 +763,34 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                         ],
                       ),
                     ),
-                    const Divider(height: 1, color: _cardBorder),
+                    Divider(height: 1, color: Theme.of(context).colorScheme.outlineVariant),
                     Expanded(
                       child: result!.when(
                         loading: () =>
-                            const Center(child: CircularProgressIndicator()),
+                            Center(child: CircularProgressIndicator()),
                         error: (_, _) => Center(
                           child: Padding(
-                            padding: const EdgeInsets.all(24),
+                            padding: EdgeInsets.all(24),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                const HugeIcon(
+                                HugeIcon(
                                   icon: HugeIcons.strokeRoundedWifiOff01,
-                                  color: Colors.black26,
+                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                                   size: 40,
                                 ),
-                                const SizedBox(height: 12),
-                                const Text(
+                                SizedBox(height: 12),
+                                Text(
                                   'Unable to load directory',
                                   style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
-                                const SizedBox(height: 12),
+                                SizedBox(height: 12),
                                 FilledButton.tonal(
                                   onPressed: refresh,
-                                  child: const Text('Retry'),
+                                  child: Text('Retry'),
                                 ),
                               ],
                             ),
@@ -834,8 +826,8 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                                   onRefresh: refresh,
                                   child: ListView(
                                     physics:
-                                        const AlwaysScrollableScrollPhysics(),
-                                    padding: const EdgeInsets.fromLTRB(
+                                        AlwaysScrollableScrollPhysics(),
+                                    padding: EdgeInsets.fromLTRB(
                                       16,
                                       14,
                                       16,
@@ -846,7 +838,7 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                                         _emptyState()
                                       else ...[
                                         Padding(
-                                          padding: const EdgeInsets.fromLTRB(
+                                          padding: EdgeInsets.fromLTRB(
                                             4,
                                             0,
                                             4,
@@ -854,10 +846,10 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                                           ),
                                           child: Text(
                                             '${matches.length} $noun',
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 12.5,
                                               fontWeight: FontWeight.w600,
-                                              color: Colors.black54,
+                                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                                             ),
                                           ),
                                         ),

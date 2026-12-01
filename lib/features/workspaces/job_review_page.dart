@@ -24,7 +24,7 @@ bool reviewRoleEligible({
 }) {
   if (manager || canSubmit) return true;
   if (permissions is! Map) return false;
-  return const [
+  return [
     'can_submit',
     'can_reopen',
     'can_decide',
@@ -123,11 +123,11 @@ class _JobReviewPageState extends ConsumerState<JobReviewPage> {
             children: [
               FilledButton(
                 onPressed: () => Navigator.pop(context, true),
-                child: const Text('Confirm'),
+                child: Text('Confirm'),
               ),
               TextButton(
                 onPressed: () => Navigator.pop(context, false),
-                child: const Text('Cancel'),
+                child: Text('Cancel'),
               ),
             ],
           ),
@@ -194,7 +194,7 @@ class _JobReviewPageState extends ConsumerState<JobReviewPage> {
       child: WorkspaceScaffold(
         company: true,
         appBar: AppBar(
-          title: const Text('Job review'),
+          title: Text('Job review'),
           actions: [
             IconButton(
               tooltip: 'Refresh review',
@@ -206,16 +206,16 @@ class _JobReviewPageState extends ConsumerState<JobReviewPage> {
                       ref.invalidate(entitlementProvider);
                       ref.invalidate(workspaceAccessSnapshotProvider);
                     },
-              icon: const Icon(Icons.refresh),
+              icon: Icon(Icons.refresh),
             ),
           ],
         ),
         body: SafeArea(
           child: review.when(
-            loading: () => const Center(child: CircularProgressIndicator()),
+            loading: () => Center(child: CircularProgressIndicator()),
             error: (failure, _) => Center(
               child: Padding(
-                padding: const EdgeInsets.all(24),
+                padding: EdgeInsets.all(24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -225,7 +225,7 @@ class _JobReviewPageState extends ConsumerState<JobReviewPage> {
                     ),
                     TextButton(
                       onPressed: () => ref.invalidate(jobReviewProvider(id)),
-                      child: const Text('Retry'),
+                      child: Text('Retry'),
                     ),
                   ],
                 ),
@@ -249,21 +249,21 @@ class _JobReviewPageState extends ConsumerState<JobReviewPage> {
                 reviewDecision,
               );
               return ListView(
-                padding: const EdgeInsets.all(20),
+                padding: EdgeInsets.all(20),
                 children: [
                   Text(
                     widget.job['title']?.toString() ?? 'Field job',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
-                  const SizedBox(height: 16),
+                  SizedBox(height: 16),
                   Container(
-                    padding: const EdgeInsets.all(14),
+                    padding: EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       color: Theme.of(
                         context,
                       ).colorScheme.primary.withValues(alpha: 0.06),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: const Color(0xFFE8ECF0)),
+                      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
                     ),
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -276,7 +276,7 @@ class _JobReviewPageState extends ConsumerState<JobReviewPage> {
                               : Icons.fact_check_outlined,
                           color: Theme.of(context).colorScheme.primary,
                         ),
-                        const SizedBox(width: 12),
+                        SizedBox(width: 12),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -288,7 +288,7 @@ class _JobReviewPageState extends ConsumerState<JobReviewPage> {
                                 'correcting' => 'Corrections in progress',
                                 _ => 'Not submitted',
                               }, style: Theme.of(context).textTheme.titleSmall),
-                              const SizedBox(height: 4),
+                              SizedBox(height: 4),
                               Text(switch (state) {
                                 'submitted' =>
                                   'Waiting for an authorized company reviewer.',
@@ -307,33 +307,33 @@ class _JobReviewPageState extends ConsumerState<JobReviewPage> {
                       ],
                     ),
                   ),
-                  const Divider(height: 32),
+                  Divider(height: 32),
                   if (data?['review_note'] != null) ...[
                     Text(
                       'Review feedback',
                       style: Theme.of(context).textTheme.titleSmall,
                     ),
-                    const SizedBox(height: 8),
+                    SizedBox(height: 8),
                     Text(data!['review_note'].toString()),
-                    const SizedBox(height: 20),
+                    SizedBox(height: 20),
                   ],
                   if (planRestricted)
                     TextButton.icon(
                       onPressed: () => openPlansAccess(context),
-                      icon: const Icon(Icons.lock_outline, size: 20),
-                      label: const Text('Review access — Plans & Access'),
+                      icon: Icon(Icons.lock_outline, size: 20),
+                      label: Text('Review access — Plans & Access'),
                     ),
                   if (serviceUnavailable)
-                    const Text(
+                    Text(
                       'The review workflow is not available on this server. Refresh to check again.',
                     ),
                   if (access.hasError)
-                    const Text(
+                    Text(
                       'Feature access could not be verified. Refresh to retry.',
                     ),
                   if (error != null)
                     Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      padding: EdgeInsets.symmetric(vertical: 16),
                       child: Text(
                         error!,
                         style: TextStyle(
@@ -348,28 +348,28 @@ class _JobReviewPageState extends ConsumerState<JobReviewPage> {
                       widget.job['status'] == 'completed' &&
                       (state == null || state == 'correcting'))
                     FilledButton.icon(
-                      icon: const Icon(Icons.send_outlined),
+                      icon: Icon(Icons.send_outlined),
                       onPressed: busy ? null : () => act('submit'),
-                      label: const Text('Submit for review'),
+                      label: Text('Submit for review'),
                     ),
                   if (allowed &&
                       permissions is Map &&
                       permissions['can_reopen'] == true &&
                       state == 'changes_requested')
                     FilledButton.icon(
-                      icon: const Icon(Icons.edit_note),
+                      icon: Icon(Icons.edit_note),
                       onPressed: busy ? null : () => act('reopen'),
-                      label: const Text('Reopen for corrections'),
+                      label: Text('Reopen for corrections'),
                     ),
                   if (state == 'correcting')
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
                       child: Text(
                         'Corrections in progress. Complete the job before resubmitting.',
                       ),
                     ),
                   if (self && state == 'submitted')
-                    const Text(
+                    Text(
                       'Another company manager must review this submission.',
                     ),
                   if (allowed &&
@@ -384,24 +384,24 @@ class _JobReviewPageState extends ConsumerState<JobReviewPage> {
                       maxLength: 5000,
                       minLines: 3,
                       maxLines: 6,
-                      decoration: const InputDecoration(
+                      decoration: InputDecoration(
                         labelText: 'Review note',
                       ),
                     ),
-                    const SizedBox(height: 16),
+                    SizedBox(height: 16),
                     FilledButton.icon(
-                      icon: const Icon(Icons.check_circle_outline),
+                      icon: Icon(Icons.check_circle_outline),
                       onPressed: busy ? null : () => act('approved'),
-                      label: const Text('Approve'),
+                      label: Text('Approve'),
                     ),
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12),
                     OutlinedButton.icon(
-                      icon: const Icon(Icons.edit_note),
+                      icon: Icon(Icons.edit_note),
                       onPressed: busy ? null : () => act('changes_requested'),
-                      label: const Text('Request changes'),
+                      label: Text('Request changes'),
                     ),
                   ],
-                  const SizedBox(height: 20),
+                  SizedBox(height: 20),
                   JobReviewHistory(company: widget.company, job: id),
                 ],
               );

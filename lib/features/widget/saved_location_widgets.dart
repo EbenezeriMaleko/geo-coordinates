@@ -5,7 +5,6 @@ import '../../core/theme/app_tokens.dart';
 import '../../core/widgets/app_layout.dart';
 
 const Color _amber = Color(0xFFB26A00);
-const Color _amberSoft = Color(0xFFFFF4E0);
 
 /// Square 44px icon button used next to the search field.
 class SavedHeaderIconButton extends StatelessWidget {
@@ -76,19 +75,23 @@ class SavedPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(right: 8),
+      padding: const EdgeInsets.only(right: 2),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(AppRadii.large),
+        borderRadius: BorderRadius.circular(8),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           decoration: BoxDecoration(
-            color: selected ? accent : Theme.of(context).colorScheme.surface,
-            borderRadius: BorderRadius.circular(AppRadii.large),
-            border: Border.all(
-              color: selected ? accent : Theme.of(context).colorScheme.outline,
-            ),
+            color: selected
+                ? Theme.of(context).colorScheme.surface
+                : Colors.transparent,
+            borderRadius: BorderRadius.circular(8),
+            border: selected
+                ? Border.all(
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  )
+                : null,
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
@@ -99,32 +102,20 @@ class SavedPill extends StatelessWidget {
                   fontSize: 12.5,
                   fontWeight: FontWeight.w600,
                   color: selected
-                      ? Colors.white
+                      ? accent
                       : Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
               if (count != null) ...[
                 const SizedBox(width: 6),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 6,
-                    vertical: 1,
-                  ),
-                  decoration: BoxDecoration(
+                Text(
+                  '$count',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
                     color: selected
-                        ? Colors.white.withValues(alpha: 0.22)
-                        : Theme.of(context).colorScheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(AppRadii.small),
-                  ),
-                  child: Text(
-                    '$count',
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: selected
-                          ? Colors.white
-                          : Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                        ? accent
+                        : Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ],
@@ -359,9 +350,9 @@ class SavedSurveyBanner extends StatelessWidget {
                 tooltip: dismissTooltip,
                 onPressed: onDismiss,
                 visualDensity: VisualDensity.compact,
-                icon: const HugeIcon(
+                icon: HugeIcon(
                   icon: HugeIcons.strokeRoundedCancel01,
-                  color: Colors.black45,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                   size: 18,
                 ),
               ),
@@ -371,10 +362,10 @@ class SavedSurveyBanner extends StatelessWidget {
             padding: const EdgeInsets.only(right: 8, top: 2),
             child: Text(
               body,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 height: 1.4,
-                color: Colors.black54,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
               ),
             ),
           ),
@@ -417,12 +408,17 @@ class SavedWarningNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final warningColor = Theme.of(context).brightness == Brightness.dark
+        ? Theme.of(context).colorScheme.onTertiaryContainer
+        : _amber;
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: _amberSoft,
+        color: Theme.of(context).brightness == Brightness.dark
+            ? Theme.of(context).colorScheme.tertiaryContainer
+            : const Color(0xFFFFF4E0),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Column(
@@ -430,19 +426,19 @@ class SavedWarningNote extends StatelessWidget {
         children: [
           Row(
             children: [
-              const HugeIcon(
+              HugeIcon(
                 icon: HugeIcons.strokeRoundedCloud,
-                color: _amber,
+                color: warningColor,
                 size: 18,
               ),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: _amber,
+                    color: warningColor,
                   ),
                 ),
               ),
@@ -451,10 +447,10 @@ class SavedWarningNote extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             body,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12.5,
               height: 1.4,
-              color: Colors.black87,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           TextButton(
@@ -466,10 +462,10 @@ class SavedWarningNote extends StatelessWidget {
             ),
             child: Text(
               actionLabel,
-              style: const TextStyle(
+              style: TextStyle(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w700,
-                color: _amber,
+                color: warningColor,
               ),
             ),
           ),
@@ -555,7 +551,9 @@ class SavedLocationTile extends StatelessWidget {
                         shape: BoxShape.circle,
                         color: isSelected ? accent : Colors.transparent,
                         border: Border.all(
-                          color: isSelected ? accent : Colors.black26,
+                          color: isSelected
+                              ? accent
+                              : Theme.of(context).colorScheme.outline,
                           width: 2,
                         ),
                       ),
@@ -589,10 +587,10 @@ class SavedLocationTile extends StatelessWidget {
                           name,
                           maxLines: compact ? 1 : 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 14.5,
                             fontWeight: FontWeight.w700,
-                            color: Colors.black87,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                         const SizedBox(height: 3),
@@ -600,9 +598,11 @@ class SavedLocationTile extends StatelessWidget {
                           subtitle,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12.5,
-                            color: Colors.black54,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           ),
                         ),
                         const SizedBox(height: 2),
@@ -610,9 +610,11 @@ class SavedLocationTile extends StatelessWidget {
                           dateLabel,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 12,
-                            color: Colors.black45,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           ),
                         ),
                         if (groupLabel != null) ...[
@@ -671,9 +673,9 @@ class SavedLocationTile extends StatelessWidget {
                       onPressed: onMore,
                       tooltip: moreTooltip,
                       visualDensity: VisualDensity.compact,
-                      icon: const HugeIcon(
+                      icon: HugeIcon(
                         icon: HugeIcons.strokeRoundedMoreVertical,
-                        color: Colors.black54,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                         size: 22,
                       ),
                     ),
@@ -737,15 +739,17 @@ class SavedActionRow extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w600,
-                      color: destructive ? color : Colors.black87,
+                      color: destructive
+                          ? color
+                          : Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                   if (subtitle != null)
                     Text(
                       subtitle!,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
-                        color: Colors.black54,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                 ],
@@ -817,7 +821,7 @@ class _SavedTextInputSheetState extends State<SavedTextInputSheet> {
                 width: 38,
                 height: 4,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFD5DCE5),
+                  color: Theme.of(context).colorScheme.outlineVariant,
                   borderRadius: BorderRadius.circular(2),
                 ),
               ),
@@ -838,10 +842,10 @@ class _SavedTextInputSheetState extends State<SavedTextInputSheet> {
                   Expanded(
                     child: Text(
                       widget.title,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
-                        color: Colors.black87,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                   ),
@@ -927,10 +931,10 @@ class _SavedTextInputSheetState extends State<SavedTextInputSheet> {
                   onPressed: () => Navigator.pop(context),
                   child: Text(
                     widget.cancelLabel,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
-                      color: Colors.black54,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),
@@ -950,27 +954,23 @@ class SavedSearchHeader extends StatelessWidget {
     required this.controller,
     required this.hintText,
     required this.clearTooltip,
-    required this.menuTooltip,
     required this.onChanged,
     required this.onClear,
-    required this.onMenu,
   });
 
   final TextEditingController controller;
   final String hintText;
   final String clearTooltip;
-  final String menuTooltip;
   final ValueChanged<String> onChanged;
   final VoidCallback onClear;
-  final VoidCallback onMenu;
 
   @override
   Widget build(BuildContext context) {
     return Material(
       color: Theme.of(context).colorScheme.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppRadii.large),
-        side: BorderSide(color: Theme.of(context).colorScheme.outline),
+        borderRadius: BorderRadius.circular(10),
+        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
       ),
       clipBehavior: Clip.antiAlias,
       child: Padding(
@@ -978,10 +978,11 @@ class SavedSearchHeader extends StatelessWidget {
         child: Row(
           children: [
             Padding(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(10),
               child: HugeIcon(
                 icon: HugeIcons.strokeRoundedSearch01,
                 color: Theme.of(context).colorScheme.onSurfaceVariant,
+                size: 18,
               ),
             ),
             Expanded(
@@ -999,7 +1000,7 @@ class SavedSearchHeader extends StatelessWidget {
                   enabledBorder: InputBorder.none,
                   focusedBorder: InputBorder.none,
                   filled: false,
-                  contentPadding: const EdgeInsets.symmetric(vertical: 18),
+                  contentPadding: const EdgeInsets.symmetric(vertical: 12),
                 ),
               ),
             ),
@@ -1015,11 +1016,6 @@ class SavedSearchHeader extends StatelessWidget {
                         size: 20,
                       ),
                     ),
-            ),
-            IconButton(
-              tooltip: menuTooltip,
-              onPressed: onMenu,
-              icon: const HugeIcon(icon: HugeIcons.strokeRoundedMoreVertical),
             ),
           ],
         ),

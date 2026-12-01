@@ -10,12 +10,6 @@ import '../widget/app_backarrow.dart'; // adjust to your file name/path
 import 'workspace_provider.dart';
 import 'workspace_page_style.dart';
 
-const Color _accent = Color(0xFF001F3F); // company accent
-const Color _pageBackground = Color(0xFFF7F7F8);
-const Color _cardBorder = Color(0xFFE8ECF0);
-const Color _fieldFill = Color(0xFFF7F7F8);
-const Color _amber = Color(0xFFB26A00);
-const Color _amberSoft = Color(0xFFFFF4E0);
 
 bool validInvitationEmail(String value) {
   final email = value.trim();
@@ -27,7 +21,7 @@ List<String> parseCompanyInvitationRoles(dynamic raw) => raw is List
     ? raw
           .whereType<String>()
           .where(
-            const [
+            [
               'admin',
               'employee',
               'field_operator',
@@ -180,7 +174,7 @@ final companyInviteSearchProvider = FutureProvider.autoDispose
         throw Exception('Company access changed.');
       }
       if (query.search.length < 2) return [];
-      await Future<void>.delayed(const Duration(milliseconds: 350));
+      await Future<void>.delayed(Duration(milliseconds: 350));
       if (!ref.mounted) return [];
       return ref
           .read(companyInviteServiceProvider)
@@ -271,25 +265,25 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
   }
 
   Widget _sectionLabel(String text) => Padding(
-    padding: const EdgeInsets.fromLTRB(8, 20, 8, 8),
+    padding: EdgeInsets.fromLTRB(8, 20, 8, 8),
     child: Text(
       text,
-      style: const TextStyle(
+      style: TextStyle(
         fontSize: 11.5,
         fontWeight: FontWeight.w700,
         letterSpacing: 0.6,
-        color: Colors.black45,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
     ),
   );
 
   Widget _card(Widget child, {Color? border, double borderWidth = 1}) =>
       Container(
-        padding: const EdgeInsets.all(14),
+        padding: EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Theme.of(context).colorScheme.surface,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: border ?? _cardBorder, width: borderWidth),
+          border: Border.all(color: border ?? Theme.of(context).colorScheme.outlineVariant, width: borderWidth),
         ),
         child: child,
       );
@@ -298,7 +292,7 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
     width: size,
     height: size,
     decoration: BoxDecoration(
-      color: _accent.withValues(alpha: 0.10),
+      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.10),
       shape: BoxShape.circle,
     ),
     alignment: Alignment.center,
@@ -307,7 +301,7 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
       style: TextStyle(
         fontSize: size * 0.36,
         fontWeight: FontWeight.w800,
-        color: _accent,
+        color: Theme.of(context).colorScheme.primary,
       ),
     ),
   );
@@ -319,13 +313,13 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
     Widget? action,
   }) {
     final scheme = Theme.of(context).colorScheme;
-    final color = isError ? scheme.error : _amber;
+    final color = isError ? scheme.error : Theme.of(context).colorScheme.onTertiaryContainer;
     return Container(
       width: double.infinity,
-      margin: const EdgeInsets.only(top: 16),
-      padding: const EdgeInsets.all(14),
+      margin: EdgeInsets.only(top: 16),
+      padding: EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: isError ? scheme.error.withValues(alpha: 0.08) : _amberSoft,
+        color: isError ? scheme.error.withValues(alpha: 0.08) : Theme.of(context).colorScheme.tertiaryContainer,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
@@ -335,7 +329,7 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               HugeIcon(icon: icon, color: color, size: 20),
-              const SizedBox(width: 10),
+              SizedBox(width: 10),
               Expanded(
                 child: Text(
                   text,
@@ -343,13 +337,13 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                     fontSize: 13,
                     height: 1.4,
                     fontWeight: FontWeight.w500,
-                    color: isError ? scheme.error : Colors.black87,
+                    color: isError ? scheme.error : Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
               ),
             ],
           ),
-          if (action != null) ...[const SizedBox(height: 8), action],
+          if (action != null) ...[SizedBox(height: 8), action],
         ],
       ),
     );
@@ -368,11 +362,11 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
       borderRadius: BorderRadius.circular(12),
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 2),
+        padding: EdgeInsets.symmetric(vertical: 8, horizontal: 2),
         child: Row(
           children: [
             _avatar(name),
-            const SizedBox(width: 12),
+            SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -381,30 +375,30 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                     name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: FontWeight.w700,
-                      color: Colors.black87,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
                   if (email.isNotEmpty) ...[
-                    const SizedBox(height: 2),
+                    SizedBox(height: 2),
                     Text(
                       email,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12.5,
-                        color: Colors.black54,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ],
                 ],
               ),
             ),
-            const HugeIcon(
+            HugeIcon(
               icon: HugeIcons.strokeRoundedAddCircle,
-              color: _accent,
+              color: Theme.of(context).colorScheme.primary,
               size: 22,
             ),
           ],
@@ -416,20 +410,20 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
   Widget _roleOption(String value, String? current, bool enabled) {
     final isSelected = value == current;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
+      padding: EdgeInsets.only(bottom: 8),
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: enabled ? () => setState(() => role = value) : null,
         child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+          duration: Duration(milliseconds: 150),
+          padding: EdgeInsets.symmetric(horizontal: 14, vertical: 13),
           decoration: BoxDecoration(
             color: isSelected
-                ? _accent.withValues(alpha: 0.06)
+                ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.06)
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: isSelected ? _accent : _cardBorder,
+              color: isSelected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.outlineVariant,
               width: isSelected ? 1.6 : 1,
             ),
           ),
@@ -441,7 +435,7 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: isSelected ? _accent : Colors.black26,
+                    color: isSelected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant,
                     width: 2,
                   ),
                 ),
@@ -450,21 +444,21 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                     ? Container(
                         width: 10,
                         height: 10,
-                        decoration: const BoxDecoration(
-                          color: _accent,
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.primary,
                           shape: BoxShape.circle,
                         ),
                       )
                     : null,
               ),
-              const SizedBox(width: 12),
+              SizedBox(width: 12),
               Expanded(
                 child: Text(
                   companyRoleLabel(value),
                   style: TextStyle(
                     fontSize: 14.5,
                     fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                    color: enabled ? Colors.black87 : Colors.black38,
+                    color: enabled ? Theme.of(context).colorScheme.onSurface : Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -504,28 +498,28 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
 
     return Theme(
       data: baseTheme.copyWith(
-        colorScheme: baseTheme.colorScheme.copyWith(primary: _accent),
+        colorScheme: baseTheme.colorScheme.copyWith(primary: Theme.of(context).colorScheme.primary),
       ),
       child: PopScope(
         canPop: !busy,
         child: WorkspaceScaffold(
           company: true,
           appBar: AppBar(
-            backgroundColor: Colors.white,
+            backgroundColor: Theme.of(context).colorScheme.surface,
             surfaceTintColor: Colors.transparent,
             scrolledUnderElevation: 0,
             elevation: 0,
-            leading: const AppBackButton(),
-            title: const Text(
+            leading: AppBackButton(),
+            title: Text(
               'Invite company member',
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
             ),
             centerTitle: true,
           ),
           body: ColoredBox(
-            color: _pageBackground,
+            color: Theme.of(context).scaffoldBackgroundColor,
             child: !available
-                ? const Center(
+                ? Center(
                     child: Padding(
                       padding: EdgeInsets.all(32),
                       child: Column(
@@ -533,7 +527,7 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                         children: [
                           HugeIcon(
                             icon: HugeIcons.strokeRoundedShield01,
-                            color: Colors.black26,
+                            color: Theme.of(context).colorScheme.onSurfaceVariant,
                             size: 40,
                           ),
                           SizedBox(height: 12),
@@ -543,7 +537,7 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                             style: TextStyle(
                               fontSize: 13.5,
                               height: 1.45,
-                              color: Colors.black54,
+                              color: Theme.of(context).colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -554,38 +548,38 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                     children: [
                       Expanded(
                         child: ListView(
-                          padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+                          padding: EdgeInsets.fromLTRB(16, 16, 16, 24),
                           children: [
                             // Workspace chip
                             Align(
                               alignment: Alignment.centerLeft,
                               child: Container(
-                                padding: const EdgeInsets.symmetric(
+                                padding: EdgeInsets.symmetric(
                                   horizontal: 12,
                                   vertical: 7,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: _accent.withValues(alpha: 0.10),
+                                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.10),
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(
+                                    Icon(
                                       Icons.business_outlined,
                                       size: 15,
-                                      color: _accent,
+                                      color: Theme.of(context).colorScheme.primary,
                                     ),
-                                    const SizedBox(width: 6),
+                                    SizedBox(width: 6),
                                     Flexible(
                                       child: Text(
                                         workspace.label,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 12.5,
                                           fontWeight: FontWeight.w600,
-                                          color: _accent,
+                                          color: Theme.of(context).colorScheme.primary,
                                         ),
                                       ),
                                     ),
@@ -605,7 +599,7 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                                 action: TextButton(
                                   style: TextButton.styleFrom(
                                     padding: EdgeInsets.zero,
-                                    minimumSize: const Size(0, 32),
+                                    minimumSize: Size(0, 32),
                                     tapTargetSize:
                                         MaterialTapTargetSize.shrinkWrap,
                                   ),
@@ -615,11 +609,11 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                                       workspaceAccessSnapshotProvider,
                                     );
                                   },
-                                  child: const Text(
+                                  child: Text(
                                     'Refresh access',
                                     style: TextStyle(
                                       fontWeight: FontWeight.w700,
-                                      color: _amber,
+                                      color: Theme.of(context).colorScheme.onTertiaryContainer,
                                     ),
                                   ),
                                 ),
@@ -639,28 +633,28 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                                       hintText: 'Name or email',
                                       counterText: '',
                                       filled: true,
-                                      fillColor: _fieldFill,
-                                      labelStyle: const TextStyle(
+                                      fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
+                                      labelStyle: TextStyle(
                                         fontSize: 14,
-                                        color: Colors.black54,
+                                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                                       ),
-                                      floatingLabelStyle: const TextStyle(
+                                      floatingLabelStyle: TextStyle(
                                         fontSize: 13,
                                         fontWeight: FontWeight.w600,
-                                        color: _accent,
+                                        color: Theme.of(context).colorScheme.primary,
                                       ),
-                                      prefixIcon: const Padding(
+                                      prefixIcon: Padding(
                                         padding: EdgeInsets.all(14),
                                         child: HugeIcon(
                                           icon: HugeIcons.strokeRoundedSearch01,
-                                          color: Colors.black45,
+                                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                                           size: 20,
                                         ),
                                       ),
-                                      border: _border(_cardBorder),
-                                      enabledBorder: _border(_cardBorder),
-                                      disabledBorder: _border(_cardBorder),
-                                      focusedBorder: _border(_accent, 1.6),
+                                      border: _border(Theme.of(context).colorScheme.outlineVariant),
+                                      enabledBorder: _border(Theme.of(context).colorScheme.outlineVariant),
+                                      disabledBorder: _border(Theme.of(context).colorScheme.outlineVariant),
+                                      focusedBorder: _border(Theme.of(context).colorScheme.primary, 1.6),
                                     ),
                                     onChanged: (value) => setState(() {
                                       search = value.trim();
@@ -671,14 +665,14 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                                   if (selected == null &&
                                       validInvitationEmail(search))
                                     Material(
-                                      color: Colors.white,
+                                      color: Theme.of(context).colorScheme.onPrimary,
                                       child: ListTile(
                                         contentPadding: EdgeInsets.zero,
-                                        leading: const Icon(
+                                        leading: Icon(
                                           Icons.mail_outline,
-                                          color: _accent,
+                                          color: Theme.of(context).colorScheme.primary,
                                         ),
-                                        title: const Text('Invite by email'),
+                                        title: Text('Invite by email'),
                                         subtitle: Text(search),
                                         onTap: allowed && !busy
                                             ? () => setState(
@@ -691,19 +685,19 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                                       ),
                                     ),
                                   if (selected == null && search.length < 2)
-                                    const Padding(
+                                    Padding(
                                       padding: EdgeInsets.fromLTRB(4, 10, 4, 0),
                                       child: Text(
                                         'Enter an email address or search for an existing account.',
                                         style: TextStyle(
                                           fontSize: 12.5,
-                                          color: Colors.black54,
+                                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                                         ),
                                       ),
                                     ),
                                   if (results != null)
                                     results.when(
-                                      loading: () => const Padding(
+                                      loading: () => Padding(
                                         padding: EdgeInsets.all(16),
                                         child: Center(
                                           child: SizedBox.square(
@@ -715,26 +709,26 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                                         ),
                                       ),
                                       error: (_, _) => Padding(
-                                        padding: const EdgeInsets.only(top: 8),
+                                        padding: EdgeInsets.only(top: 8),
                                         child: TextButton(
                                           onPressed: () => ref.invalidate(
                                             companyInviteSearchProvider(query),
                                           ),
-                                          child: const Text(
+                                          child: Text(
                                             'Unable to find accounts. Retry',
                                           ),
                                         ),
                                       ),
                                       data: (users) => Padding(
-                                        padding: const EdgeInsets.only(top: 8),
+                                        padding: EdgeInsets.only(top: 8),
                                         child: users.isEmpty
-                                            ? const Padding(
+                                            ? Padding(
                                                 padding: EdgeInsets.all(12),
                                                 child: Text(
                                                   'No matching accounts.',
                                                   style: TextStyle(
                                                     fontSize: 13,
-                                                    color: Colors.black54,
+                                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                                                   ),
                                                 ),
                                               )
@@ -765,7 +759,7 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                                     'The recipient must register or sign in with ${selected!['email']} to accept the invitation.',
                               ),
                             if (selected != null) ...[
-                              const SizedBox(height: 12),
+                              SizedBox(height: 12),
                               _card(
                                 Row(
                                   children: [
@@ -773,31 +767,31 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                                       selected!['name']?.toString() ??
                                           'Selected account',
                                     ),
-                                    const SizedBox(width: 12),
+                                    SizedBox(width: 12),
                                     Expanded(
                                       child: Column(
                                         crossAxisAlignment:
                                             CrossAxisAlignment.start,
                                         children: [
-                                          const Text(
+                                          Text(
                                             'SELECTED',
                                             style: TextStyle(
                                               fontSize: 10.5,
                                               fontWeight: FontWeight.w700,
                                               letterSpacing: 0.7,
-                                              color: _accent,
+                                              color: Theme.of(context).colorScheme.primary,
                                             ),
                                           ),
-                                          const SizedBox(height: 2),
+                                          SizedBox(height: 2),
                                           Text(
                                             selected!['name']?.toString() ??
                                                 'Selected account',
                                             maxLines: 1,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 14.5,
                                               fontWeight: FontWeight.w700,
-                                              color: Colors.black87,
+                                              color: Theme.of(context).colorScheme.onSurface,
                                             ),
                                           ),
                                           if ((selected!['email']?.toString() ??
@@ -807,9 +801,9 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                                               selected!['email'].toString(),
                                               maxLines: 1,
                                               overflow: TextOverflow.ellipsis,
-                                              style: const TextStyle(
+                                              style: TextStyle(
                                                 fontSize: 12.5,
-                                                color: Colors.black54,
+                                                color: Theme.of(context).colorScheme.onSurfaceVariant,
                                               ),
                                             ),
                                         ],
@@ -821,15 +815,15 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                                           ? null
                                           : () =>
                                                 setState(() => selected = null),
-                                      icon: const HugeIcon(
+                                      icon: HugeIcon(
                                         icon: HugeIcons.strokeRoundedCancel01,
-                                        color: Colors.black54,
+                                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                                         size: 20,
                                       ),
                                     ),
                                   ],
                                 ),
-                                border: _accent.withValues(alpha: 0.4),
+                                border: Theme.of(context).colorScheme.primary.withValues(alpha: 0.4),
                                 borderWidth: 1.4,
                               ),
                             ],
@@ -837,7 +831,7 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                             // Step 2: role
                             _sectionLabel('COMPANY ROLE'),
                             if (options?.isLoading == true)
-                              const Padding(
+                              Padding(
                                 padding: EdgeInsets.all(16),
                                 child: Center(
                                   child: CircularProgressIndicator(),
@@ -852,7 +846,7 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                                         widget.company,
                                       ),
                                     ),
-                                    child: const Text(
+                                    child: Text(
                                       'Unable to load roles. Retry',
                                     ),
                                   ),
@@ -860,12 +854,12 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                               )
                             else if (roles.isEmpty)
                               _card(
-                                const Text(
+                                Text(
                                   'No invitation roles are enabled in the company plan.',
                                   style: TextStyle(
                                     fontSize: 13.5,
                                     height: 1.4,
-                                    color: Colors.black54,
+                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                                   ),
                                 ),
                               )
@@ -895,28 +889,28 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
 
                       // Sticky send bar
                       Container(
-                        decoration: const BoxDecoration(
-                          color: Colors.white,
-                          border: Border(top: BorderSide(color: _cardBorder)),
+                        decoration: BoxDecoration(
+                          color: Theme.of(context).colorScheme.surface,
+                          border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
                         ),
                         child: SafeArea(
                           top: false,
                           child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+                            padding: EdgeInsets.fromLTRB(16, 12, 16, 12),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 if (selected != null && selectedRole != null)
                                   Padding(
-                                    padding: const EdgeInsets.only(bottom: 10),
+                                    padding: EdgeInsets.only(bottom: 10),
                                     child: Text(
                                       'Invite ${selected!['name'] ?? 'this account'} as ${companyRoleLabel(selectedRole)}',
                                       textAlign: TextAlign.center,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 13,
-                                        color: Colors.black54,
+                                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                                       ),
                                     ),
                                   ),
@@ -935,8 +929,8 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                                           ? () => send(roles, selectedRole)
                                           : null,
                                       style: FilledButton.styleFrom(
-                                        backgroundColor: _accent,
-                                        padding: const EdgeInsets.symmetric(
+                                        backgroundColor: Theme.of(context).colorScheme.primary,
+                                        padding: EdgeInsets.symmetric(
                                           vertical: 14,
                                         ),
                                         shape: RoundedRectangleBorder(
@@ -946,25 +940,25 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                                         ),
                                       ),
                                       icon: busy
-                                          ? const SizedBox(
+                                          ? SizedBox(
                                               width: 16,
                                               height: 16,
                                               child: CircularProgressIndicator(
                                                 strokeWidth: 2,
-                                                color: Colors.white,
+                                                color: Theme.of(context).colorScheme.onPrimary,
                                               ),
                                             )
                                           : HugeIcon(
                                               icon: HugeIcons
                                                   .strokeRoundedUserAdd01,
                                               color: canSend
-                                                  ? Colors.white
-                                                  : Colors.black38,
+                                                  ? Theme.of(context).colorScheme.onPrimary
+                                                  : Theme.of(context).colorScheme.onSurfaceVariant,
                                               size: 18,
                                             ),
                                       label: Text(
                                         busy ? 'Sending...' : 'Send invitation',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 14.5,
                                           fontWeight: FontWeight.w700,
                                         ),

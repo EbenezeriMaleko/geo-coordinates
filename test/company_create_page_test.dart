@@ -189,7 +189,7 @@ void main() {
   testWidgets('uncertain creation prevents duplicate submission', (
     tester,
   ) async {
-    final service = _Create()..failure = const CompanyCreationUnconfirmed();
+    final service = _Create()..failure =  CompanyCreationUnconfirmed();
     await open(tester, creation(service));
     await tester.enterText(
       find.byType(TextFormField).first,
