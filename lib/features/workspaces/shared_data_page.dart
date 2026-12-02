@@ -383,6 +383,89 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
         : MaterialLocalizations.of(context).formatMediumDate(parsed);
   }
 
+  Widget _sectionTab({
+    required int value,
+    required String label,
+    required String semanticLabel,
+    required IconData icon,
+    required ColorScheme colors,
+  }) {
+    final selected = section == value;
+    final foreground = selected ? colors.onPrimary : colors.onSurfaceVariant;
+    return Expanded(
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: semanticLabel,
+        child: ExcludeSemantics(
+          child: Material(
+            color: selected ? colors.primary : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: busy ? null : () => setState(() => section = value),
+              child: SizedBox(
+                height: 44,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icon, size: 17, color: foreground),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: foreground,
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _sectionTabs(ColorScheme colors) => Container(
+    padding: const EdgeInsets.all(4),
+    decoration: BoxDecoration(
+      color: colors.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(14),
+    ),
+    child: Row(
+      children: [
+        _sectionTab(
+          value: 0,
+          label: 'Teams',
+          semanticLabel: 'Between teams',
+          icon: Icons.groups_2_outlined,
+          colors: colors,
+        ),
+        _sectionTab(
+          value: 1,
+          label: 'Handover',
+          semanticLabel: 'Handover',
+          icon: Icons.description_outlined,
+          colors: colors,
+        ),
+        _sectionTab(
+          value: 2,
+          label: 'Links',
+          semanticLabel: 'Links',
+          icon: Icons.link_rounded,
+          colors: colors,
+        ),
+      ],
+    ),
+  );
+
   bool get _available =>
       company != null &&
       ref.read(workspaceProvider).activeCompanyId == company &&
@@ -578,8 +661,16 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
     return WorkspaceScaffold(
       company: true,
       appBar: AppBar(
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        elevation: 0,
+        iconTheme: IconThemeData(
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
         leading: const AppBackButton(),
-        title: Text('Shared Data'),
+        title: const Text('Shared Data'),
+        centerTitle: true,
         actions: [
           IconButton(
             tooltip: 'Refresh team shares',
@@ -611,231 +702,240 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                   ),
                 ),
               ),
-              data: (result) => RefreshIndicator(
-                onRefresh: () async {
-                  ref.invalidate(teamSharesProvider(query));
-                  await ref.read(teamSharesProvider(query).future);
-                },
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
-                  children: [
-                    SizedBox(
-                      width: double.infinity,
-                      child: SegmentedButton<int>(
-                        expandedInsets: EdgeInsets.zero,
-                        segments: const [
-                          ButtonSegment(
-                            value: 0,
-                            icon: HugeIcon(
-                              icon: HugeIcons.strokeRoundedUserGroup,
-                              size: 18,
-                            ),
-                            label: Text('Between teams'),
-                          ),
-                          ButtonSegment(
-                            value: 1,
-                            icon: HugeIcon(
-                              icon: HugeIcons.strokeRoundedFile02,
-                              size: 18,
-                            ),
-                            label: Text('Handover'),
-                          ),
-                          ButtonSegment(
-                            value: 2,
-                            icon: HugeIcon(
-                              icon: HugeIcons.strokeRoundedLink01,
-                              size: 18,
-                            ),
-                            label: Text('Links'),
-                          ),
-                        ],
-                        selected: {section},
-                        showSelectedIcon: false,
-                        onSelectionChanged: busy
-                            ? null
-                            : (value) => setState(() => section = value.first),
-                      ),
-                    ),
-                    const SizedBox(height: 16),
-                    if (section == 1)
-                      _CompanyHandoverPanel(
-                        service: ref.read(sharedDataServiceProvider),
-                        token: ref.read(authSessionProvider).token,
-                        companyName: workspace.activeCompany?.name ?? '',
-                        canExport: result.canManage,
-                      )
-                    else if (section == 2)
-                      _CompanyPublicLinksPanel(
-                        service: ref.read(sharedDataServiceProvider),
-                        token: ref.read(authSessionProvider).token,
-                      )
-                    else ...[
-                      Container(
-                        padding: const EdgeInsets.all(14),
-                        decoration: BoxDecoration(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.surfaceContainerHighest,
-                          border: Border.all(
-                            color: Theme.of(context).colorScheme.outline,
-                          ),
-                          borderRadius: BorderRadius.circular(8),
+              data: (result) {
+                final shareButton = result.canManage && !busy
+                    ? FilledButton.icon(
+                        onPressed: () => _create(query),
+                        icon: HugeIcon(
+                          icon: HugeIcons.strokeRoundedShare08,
+                          color: Theme.of(context).colorScheme.onPrimary,
+                          size: 17,
                         ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            HugeIcon(
-                              icon: HugeIcons.strokeRoundedUserGroup,
-                              color: Theme.of(context).colorScheme.primary,
-                              size: 22,
-                            ),
-                            SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    'Between teams',
-                                    style: TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                      fontSize: 16,
-                                    ),
-                                  ),
-                                  SizedBox(height: 3),
-                                  Text(
-                                    'Records remain in the company library. Team members receive read-only access.',
-                                    style: TextStyle(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant,
-                                      height: 1.4,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                        label: Text('Share records'),
+                      )
+                    : null;
+                return RefreshIndicator(
+                  onRefresh: () async {
+                    ref.invalidate(teamSharesProvider(query));
+                    await ref.read(teamSharesProvider(query).future);
+                  },
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 28),
+                    children: [
+                      _sectionTabs(Theme.of(context).colorScheme),
                       const SizedBox(height: 16),
-                      Row(
-                        children: [
-                          const Expanded(
-                            child: Text(
+                      if (section == 1)
+                        _CompanyHandoverPanel(
+                          service: ref.read(sharedDataServiceProvider),
+                          token: ref.read(authSessionProvider).token,
+                          companyName: workspace.activeCompany?.name ?? '',
+                          canExport: result.canManage,
+                        )
+                      else if (section == 2)
+                        _CompanyPublicLinksPanel(
+                          service: ref.read(sharedDataServiceProvider),
+                          token: ref.read(authSessionProvider).token,
+                        )
+                      else ...[
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.primary.withValues(alpha: 0.10),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                alignment: Alignment.center,
+                                child: HugeIcon(
+                                  icon: HugeIcons.strokeRoundedUserGroup,
+                                  color: Theme.of(context).colorScheme.primary,
+                                  size: 21,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Between teams',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w700,
+                                        fontSize: 15.5,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Text(
+                                      'Records stay in the company library. Team members receive read-only access.',
+                                      style: TextStyle(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant,
+                                        height: 1.4,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        LayoutBuilder(
+                          builder: (context, constraints) {
+                            final title = const Text(
                               'Team shares',
                               style: TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
                               ),
-                            ),
-                          ),
-                          if (busy)
-                            const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          if (result.canManage && !busy) ...[
-                            const SizedBox(width: 10),
-                            FilledButton.icon(
-                              onPressed: () => _create(query),
-                              icon: HugeIcon(
-                                icon: HugeIcons.strokeRoundedShare08,
-                                color: Theme.of(context).colorScheme.onPrimary,
-                                size: 17,
-                              ),
-                              label: Text('Share records'),
-                            ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      if (result.items.isEmpty)
-                        AppEmptyState(
-                          icon: HugeIcons.strokeRoundedLink01,
-                          title: 'No team shares yet',
-                          message: result.canManage
-                              ? 'No records have been shared between teams yet.'
-                              : 'No records have been shared with your teams yet.',
-                        )
-                      else
-                        ...result.items.map((share) {
-                          final revoked = share['revoked_at'] != null;
-                          final count =
-                              (share['record_count'] as num?)?.toInt() ?? 0;
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 8),
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              side: BorderSide(
-                                color: Theme.of(context).colorScheme.outline,
-                              ),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: ListTile(
-                              contentPadding: const EdgeInsets.fromLTRB(
-                                14,
-                                8,
-                                8,
-                                8,
-                              ),
-                              leading: HugeIcon(
-                                icon: HugeIcons.strokeRoundedUserGroup,
-                                color: Theme.of(context).colorScheme.primary,
-                                size: 22,
-                              ),
-                              title: Text(
-                                share['team_name']?.toString() ?? 'Team',
-                                style: TextStyle(fontWeight: FontWeight.w700),
-                              ),
-                              subtitle: Text(
-                                '$count ${count == 1 ? 'record' : 'records'} · ${_date(context, share['created_at'])}\n${revoked ? 'Revoked' : 'Active'}${share['note']?.toString().trim().isNotEmpty == true ? ' · ${share['note']}' : ''}',
-                              ),
-                              isThreeLine: true,
-                              onTap: busy ? null : () => _openRecords(share),
-                              trailing: result.canManage && !revoked
-                                  ? IconButton(
-                                      tooltip: 'Revoke share',
-                                      onPressed: busy
-                                          ? null
-                                          : () => _revoke(share, query),
-                                      icon: HugeIcon(
-                                        icon: HugeIcons.strokeRoundedDelete02,
-                                        color: Color(0xFFB42318),
-                                        size: 19,
-                                      ),
-                                    )
-                                  : const Icon(Icons.chevron_right),
-                            ),
-                          );
-                        }),
-                      if (result.lastPage > 1) ...[
-                        const SizedBox(height: 8),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            IconButton(
-                              tooltip: 'Previous page',
-                              onPressed: page > 1
-                                  ? () => setState(() => page--)
-                                  : null,
-                              icon: const Icon(Icons.chevron_left),
-                            ),
-                            Text('Page ${result.page} of ${result.lastPage}'),
-                            IconButton(
-                              tooltip: 'Next page',
-                              onPressed: page < result.lastPage
-                                  ? () => setState(() => page++)
-                                  : null,
-                              icon: const Icon(Icons.chevron_right),
-                            ),
-                          ],
+                            );
+                            final progress = busy
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : null;
+                            final compactShareButton = shareButton == null
+                                ? null
+                                : Padding(
+                                    padding: const EdgeInsets.only(top: 10),
+                                    child: Align(
+                                      alignment: Alignment.centerRight,
+                                      child: shareButton,
+                                    ),
+                                  );
+                            final fullShareButton = shareButton == null
+                                ? null
+                                : Padding(
+                                    padding: const EdgeInsets.only(left: 10),
+                                    child: shareButton,
+                                  );
+                            if (constraints.maxWidth < 340) {
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(child: title),
+                                      ?progress,
+                                    ],
+                                  ),
+                                  ?compactShareButton,
+                                ],
+                              );
+                            }
+                            return Row(
+                              children: [
+                                Expanded(child: title),
+                                ?progress,
+                                ?fullShareButton,
+                              ],
+                            );
+                          },
                         ),
+                        const SizedBox(height: 8),
+                        if (result.items.isEmpty)
+                          AppEmptyState(
+                            icon: HugeIcons.strokeRoundedLink01,
+                            title: 'No team shares yet',
+                            message: result.canManage
+                                ? 'No records have been shared between teams yet.'
+                                : 'No records have been shared with your teams yet.',
+                          )
+                        else
+                          ...result.items.map((share) {
+                            final revoked = share['revoked_at'] != null;
+                            final count =
+                                (share['record_count'] as num?)?.toInt() ?? 0;
+                            final colors = Theme.of(context).colorScheme;
+                            return Card(
+                              margin: const EdgeInsets.only(bottom: 10),
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              color: colors.surfaceContainerLow,
+                              child: ListTile(
+                                contentPadding: const EdgeInsets.fromLTRB(
+                                  14,
+                                  8,
+                                  8,
+                                  8,
+                                ),
+                                leading: HugeIcon(
+                                  icon: HugeIcons.strokeRoundedUserGroup,
+                                  color: colors.primary,
+                                  size: 22,
+                                ),
+                                title: Text(
+                                  share['team_name']?.toString() ?? 'Team',
+                                  style: TextStyle(fontWeight: FontWeight.w700),
+                                ),
+                                subtitle: Text(
+                                  '$count ${count == 1 ? 'record' : 'records'} · ${_date(context, share['created_at'])}\n${revoked ? 'Revoked' : 'Active'}${share['note']?.toString().trim().isNotEmpty == true ? ' · ${share['note']}' : ''}',
+                                ),
+                                isThreeLine: true,
+                                onTap: busy ? null : () => _openRecords(share),
+                                trailing: result.canManage && !revoked
+                                    ? IconButton(
+                                        tooltip: 'Revoke share',
+                                        onPressed: busy
+                                            ? null
+                                            : () => _revoke(share, query),
+                                        icon: HugeIcon(
+                                          icon: HugeIcons.strokeRoundedDelete02,
+                                          color: Color(0xFFB42318),
+                                          size: 19,
+                                        ),
+                                      )
+                                    : const Icon(Icons.chevron_right),
+                              ),
+                            );
+                          }),
+                        if (result.lastPage > 1) ...[
+                          const SizedBox(height: 8),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              IconButton(
+                                tooltip: 'Previous page',
+                                onPressed: page > 1
+                                    ? () => setState(() => page--)
+                                    : null,
+                                icon: const Icon(Icons.chevron_left),
+                              ),
+                              Text('Page ${result.page} of ${result.lastPage}'),
+                              IconButton(
+                                tooltip: 'Next page',
+                                onPressed: page < result.lastPage
+                                    ? () => setState(() => page++)
+                                    : null,
+                                icon: const Icon(Icons.chevron_right),
+                              ),
+                            ],
+                          ),
+                        ],
                       ],
                     ],
-                  ],
-                ),
-              ),
+                  ),
+                );
+              },
             ),
     );
   }

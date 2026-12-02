@@ -11,7 +11,6 @@ import 'workspace_page_style.dart';
 import 'team_member_picker.dart';
 import 'field_job_link_picker.dart';
 
-
 class FieldJobService {
   Future<void> save(
     String token, {
@@ -234,36 +233,41 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
   // ── UI helpers ────────────────────────────────────────────────
 
   InputDecoration _decoration(String label, {dynamic icon, String? hint}) {
-    OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide(color: c, width: w),
-    );
-    final errorColor = Theme.of(context).colorScheme.error;
+    OutlineInputBorder border([BorderSide side = BorderSide.none]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: side,
+        );
+    final colors = Theme.of(context).colorScheme;
     return InputDecoration(
       labelText: label,
       hintText: hint,
       counterText: '',
       filled: true,
-      fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
-      labelStyle: TextStyle(fontSize: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
+      fillColor: colors.onSurface.withValues(alpha: 0.06),
+      labelStyle: TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
       floatingLabelStyle: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w600,
-        color: Theme.of(context).colorScheme.primary,
+        color: colors.primary,
       ),
       prefixIcon: icon == null
           ? null
           : Padding(
               padding: EdgeInsets.all(14),
-              child: HugeIcon(icon: icon, color: Theme.of(context).colorScheme.onSurfaceVariant, size: 20),
+              child: HugeIcon(
+                icon: icon,
+                color: colors.onSurfaceVariant,
+                size: 20,
+              ),
             ),
       contentPadding: EdgeInsets.symmetric(vertical: 16, horizontal: 14),
-      border: border(Theme.of(context).colorScheme.outlineVariant),
-      enabledBorder: border(Theme.of(context).colorScheme.outlineVariant),
-      disabledBorder: border(Theme.of(context).colorScheme.outlineVariant),
-      focusedBorder: border(Theme.of(context).colorScheme.primary, 1.6),
-      errorBorder: border(errorColor),
-      focusedErrorBorder: border(errorColor, 1.6),
+      border: border(),
+      enabledBorder: border(),
+      disabledBorder: border(),
+      focusedBorder: border(BorderSide(color: colors.primary, width: 1.5)),
+      errorBorder: border(BorderSide(color: colors.error)),
+      focusedErrorBorder: border(BorderSide(color: colors.error, width: 1.5)),
     );
   }
 
@@ -283,9 +287,8 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
   Widget _card(List<Widget> children, {EdgeInsets? padding}) => Container(
     padding: padding ?? EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surface,
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
     ),
     child: Column(children: children),
   );
@@ -319,11 +322,17 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary.withValues(alpha: filled ? 0.12 : 0.07),
+                color: Theme.of(
+                  context,
+                ).colorScheme.primary.withValues(alpha: filled ? 0.12 : 0.07),
                 borderRadius: BorderRadius.circular(11),
               ),
               alignment: Alignment.center,
-              child: HugeIcon(icon: icon, color: Theme.of(context).colorScheme.primary, size: 20),
+              child: HugeIcon(
+                icon: icon,
+                color: Theme.of(context).colorScheme.primary,
+                size: 20,
+              ),
             ),
             SizedBox(width: 12),
             Expanded(
@@ -347,7 +356,9 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                     style: TextStyle(
                       fontSize: 14.5,
                       fontWeight: filled ? FontWeight.w700 : FontWeight.w500,
-                      color: filled ? Theme.of(context).colorScheme.onSurface : Theme.of(context).colorScheme.onSurfaceVariant,
+                      color: filled
+                          ? Theme.of(context).colorScheme.onSurface
+                          : Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
                   if (subtitle != null)
@@ -433,12 +444,10 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
         margin: EdgeInsets.symmetric(vertical: 3),
         padding: EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: isSelected ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.06) : null,
+          color: isSelected
+              ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.06)
+              : null,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(
-            color: isSelected ? Theme.of(context).colorScheme.primary : Colors.transparent,
-            width: 1.4,
-          ),
         ),
         child: Row(
           children: [
@@ -446,7 +455,9 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.10),
+                color: Theme.of(
+                  context,
+                ).colorScheme.primary.withValues(alpha: 0.10),
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
@@ -511,10 +522,7 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
   Widget _bottomBar() {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
-      ),
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface),
       child: SafeArea(
         top: false,
         child: Padding(
@@ -611,7 +619,9 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
 
     return Theme(
       data: baseTheme.copyWith(
-        colorScheme: baseTheme.colorScheme.copyWith(primary: Theme.of(context).colorScheme.primary),
+        colorScheme: baseTheme.colorScheme.copyWith(
+          primary: Theme.of(context).colorScheme.primary,
+        ),
       ),
       child: PopScope(
         canPop: !busy,
@@ -622,13 +632,11 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
             surfaceTintColor: Colors.transparent,
             scrolledUnderElevation: 0,
             elevation: 0,
+            iconTheme: IconThemeData(color: baseTheme.colorScheme.onSurface),
             leading: AppBackButton(),
             title: Text(
               widget.job == null ? 'New field job' : 'Edit field job',
-              style: TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-              ),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
             ),
             centerTitle: true,
           ),
@@ -643,7 +651,9 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                         children: [
                           HugeIcon(
                             icon: HugeIcons.strokeRoundedShield01,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                             size: 40,
                           ),
                           SizedBox(height: 12),
@@ -655,7 +665,9 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                             style: TextStyle(
                               fontSize: 13.5,
                               height: 1.45,
-                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -703,70 +715,70 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
 
                               // Project & record
                               _sectionLabel('PROJECT & RECORD'),
-                              _card([
-                                linkedItem(true),
-                                Divider(
-                                  height: 1,
-                                  color: Theme.of(context).colorScheme.outlineVariant,
+                              _card(
+                                [
+                                  linkedItem(true),
+                                  SizedBox(height: 4),
+                                  linkedItem(false),
+                                ],
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 4,
                                 ),
-                                linkedItem(false),
-                              ], padding: EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 4,
-                              )),
+                              ),
 
                               // Assignment
                               _sectionLabel('ASSIGNMENT'),
-                              _card([
-                                _pickRow(
-                                  icon: HugeIcons.strokeRoundedUserGroup,
-                                  label: 'Team',
-                                  value: teamId == null
-                                      ? 'Assign a team'
-                                      : (teamName ?? 'Team #$teamId'),
-                                  subtitle: teamId == null
-                                      ? null
-                                      : 'Team assignment',
-                                  filled: teamId != null,
-                                  onTap: busy ? null : pickTeam,
-                                  clearTooltip: 'Clear team',
-                                  onClear: teamId == null
-                                      ? null
-                                      : () => setState(() {
-                                          teamId = null;
-                                          teamName = null;
-                                          assignmentChanged = true;
-                                        }),
+                              _card(
+                                [
+                                  _pickRow(
+                                    icon: HugeIcons.strokeRoundedUserGroup,
+                                    label: 'Team',
+                                    value: teamId == null
+                                        ? 'Assign a team'
+                                        : (teamName ?? 'Team #$teamId'),
+                                    subtitle: teamId == null
+                                        ? null
+                                        : 'Team assignment',
+                                    filled: teamId != null,
+                                    onTap: busy ? null : pickTeam,
+                                    clearTooltip: 'Clear team',
+                                    onClear: teamId == null
+                                        ? null
+                                        : () => setState(() {
+                                            teamId = null;
+                                            teamName = null;
+                                            assignmentChanged = true;
+                                          }),
+                                  ),
+                                  SizedBox(height: 4),
+                                  _pickRow(
+                                    icon: HugeIcons.strokeRoundedUser,
+                                    label: 'Member',
+                                    value:
+                                        assigneeName ??
+                                        (teamId == null
+                                            ? 'Unassigned'
+                                            : 'Assigned to team'),
+                                    subtitle: assignee == null && teamId == null
+                                        ? 'Draft'
+                                        : 'Assigned',
+                                    filled: assignee != null,
+                                    clearTooltip: 'Clear assignee',
+                                    onClear: assignee == null
+                                        ? null
+                                        : () => setState(() {
+                                            assignee = null;
+                                            assigneeName = null;
+                                            assignmentChanged = true;
+                                          }),
+                                  ),
+                                ],
+                                padding: EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 4,
                                 ),
-                                Divider(
-                                  height: 1,
-                                  color: Theme.of(context).colorScheme.outlineVariant,
-                                ),
-                                _pickRow(
-                                  icon: HugeIcons.strokeRoundedUser,
-                                  label: 'Member',
-                                  value:
-                                      assigneeName ??
-                                      (teamId == null
-                                          ? 'Unassigned'
-                                          : 'Assigned to team'),
-                                  subtitle: assignee == null && teamId == null
-                                      ? 'Draft'
-                                      : 'Assigned',
-                                  filled: assignee != null,
-                                  clearTooltip: 'Clear assignee',
-                                  onClear: assignee == null
-                                      ? null
-                                      : () => setState(() {
-                                          assignee = null;
-                                          assigneeName = null;
-                                          assignmentChanged = true;
-                                        }),
-                                ),
-                              ], padding: EdgeInsets.symmetric(
-                                horizontal: 12,
-                                vertical: 4,
-                              )),
+                              ),
 
                               _sectionLabel('FIND COMPANY MEMBER'),
                               _card([
@@ -802,7 +814,9 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                                         style: TextStyle(
                                           fontSize: 12.5,
                                           height: 1.4,
-                                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
                                         ),
                                       ),
                                     ),
@@ -824,9 +838,7 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                                       onPressed: () => ref.invalidate(
                                         memberSearchProvider(query),
                                       ),
-                                      child: Text(
-                                        'Retry member search',
-                                      ),
+                                      child: Text('Retry member search'),
                                     ),
                                     data: (data) {
                                       final items =
@@ -846,7 +858,9 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                                                 'No matching members.',
                                                 style: TextStyle(
                                                   fontSize: 13,
-                                                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                                  color: Theme.of(context)
+                                                      .colorScheme
+                                                      .onSurfaceVariant,
                                                 ),
                                               ),
                                             ),
@@ -867,7 +881,9 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                                                   icon: HugeIcon(
                                                     icon: HugeIcons
                                                         .strokeRoundedArrowLeft01,
-                                                    color: Theme.of(context).colorScheme.onSurface,
+                                                    color: Theme.of(
+                                                      context,
+                                                    ).colorScheme.onSurface,
                                                     size: 22,
                                                   ),
                                                 ),
@@ -875,8 +891,7 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                                                   'Page $page of $lastPage',
                                                   style: TextStyle(
                                                     fontSize: 13,
-                                                    fontWeight:
-                                                        FontWeight.w600,
+                                                    fontWeight: FontWeight.w600,
                                                   ),
                                                 ),
                                                 IconButton(
@@ -890,7 +905,9 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                                                   icon: HugeIcon(
                                                     icon: HugeIcons
                                                         .strokeRoundedArrowRight01,
-                                                    color: Theme.of(context).colorScheme.onSurface,
+                                                    color: Theme.of(
+                                                      context,
+                                                    ).colorScheme.onSurface,
                                                     size: 22,
                                                   ),
                                                 ),

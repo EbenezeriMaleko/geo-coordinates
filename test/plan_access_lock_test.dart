@@ -124,9 +124,10 @@ void main() {
     expect(find.byType(PlansAccessPage), findsNothing);
   });
 
-  testWidgets('workspace action distinguishes role, plan, and loading states', (
+  testWidgets('workspace action stays visible but disabled while loading', (
     tester,
   ) async {
+    var calls = 0;
     Future<void> pump(bool? roleAllowed, bool actionAllowed) =>
         tester.pumpWidget(
           ProviderScope(
@@ -136,7 +137,10 @@ void main() {
                 body: WorkspaceActionLock(
                   roleAllowed: roleAllowed,
                   actionAllowed: actionAllowed,
-                  child: const Text('New project'),
+                  child: FilledButton(
+                    onPressed: () => calls++,
+                    child: const Text('New project'),
+                  ),
                 ),
               ),
             ),
@@ -144,7 +148,11 @@ void main() {
         );
 
     await pump(null, false);
-    expect(find.text('New project'), findsNothing);
+    expect(find.text('New project'), findsOneWidget);
+    expect(find.byType(Opacity), findsOneWidget);
+    await tester.tap(find.text('New project'), warnIfMissed: false);
+    expect(calls, 0);
+
     await pump(false, false);
     expect(find.text('New project'), findsNothing);
     await pump(true, false);

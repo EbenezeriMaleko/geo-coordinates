@@ -405,14 +405,8 @@ class _MediaCard extends StatelessWidget {
                             item.resolvedUrl,
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) =>
-                                Container(
-                                  color: Colors.black12,
-                                  child: const Center(
-                                    child: HugeIcon(
-                                      icon: HugeIcons
-                                          .strokeRoundedImageNotFound01,
-                                    ),
-                                  ),
+                                const _MediaPlaceholder(
+                                  icon: HugeIcons.strokeRoundedImageNotFound01,
                                 ),
                           ),
                     Positioned(
@@ -426,20 +420,20 @@ class _MediaCard extends StatelessWidget {
                             : context.l10n.t('Photo'),
                       ),
                     ),
+                    if (_cloudPlaceText(item) != '—')
+                      Positioned(
+                        left: 10,
+                        right: 10,
+                        bottom: 10,
+                        child: _MediaLocationOverlay(
+                          place: _cloudPlaceText(item),
+                          address: _cloudAddressText(item),
+                        ),
+                      ),
                   ],
                 ),
               ),
             ),
-            if (_cloudPlaceText(item) != '—')
-              Positioned(
-                left: 10,
-                right: 10,
-                bottom: 10,
-                child: _MediaLocationOverlay(
-                  place: _cloudPlaceText(item),
-                  address: _cloudAddressText(item),
-                ),
-              ),
             Padding(
               padding: const EdgeInsets.all(12),
               child: Column(
@@ -465,6 +459,23 @@ class _MediaCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _MediaPlaceholder extends StatelessWidget {
+  const _MediaPlaceholder({required this.icon});
+
+  final List<List<dynamic>> icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return ColoredBox(
+      color: colors.surfaceContainerHighest,
+      child: Center(
+        child: HugeIcon(icon: icon, size: 36, color: colors.onSurfaceVariant),
       ),
     );
   }
@@ -864,15 +875,9 @@ class _LocationMediaViewerPageState
                               item.resolvedUrl,
                               fit: BoxFit.contain,
                               errorBuilder: (context, error, stackTrace) =>
-                                  Container(
-                                    color: Colors.black12,
-                                    child: const Center(
-                                      child: HugeIcon(
-                                        icon: HugeIcons
-                                            .strokeRoundedImageNotFound01,
-                                        size: 42,
-                                      ),
-                                    ),
+                                  const _MediaPlaceholder(
+                                    icon:
+                                        HugeIcons.strokeRoundedImageNotFound01,
                                   ),
                             ),
                       if (item.isVideo && _videoController != null)

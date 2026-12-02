@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:taref_gps/core/theme/app_theme.dart';
+import 'package:taref_gps/features/widget/record_detail_value.dart';
 import 'package:taref_gps/features/widget/saved_location_widgets.dart';
 
 void main() {
@@ -111,6 +112,28 @@ void main() {
     await tester.tap(find.byType(HugeIcon).first);
     expect(cleared, isTrue);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('record detail values use dark theme text colors', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark,
+        home: const Scaffold(
+          body: RecordDetailValue(label: 'Type', value: 'Polygon'),
+        ),
+      ),
+    );
+
+    expect(
+      tester.widget<Text>(find.text('Type')).style?.color,
+      AppTheme.dark.colorScheme.onSurfaceVariant,
+    );
+    expect(
+      tester.widget<Text>(find.text('Polygon')).style?.color,
+      AppTheme.dark.colorScheme.onSurface,
+    );
   });
 }
 

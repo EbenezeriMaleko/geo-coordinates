@@ -199,9 +199,12 @@ class _RecordCustomFieldsPageState
     }
   }
 
-  Color get accent => widget.company != null
-      ? const Color(0xFF001F3F)
-      : const Color(0xFF001F3F);
+  Color get accent {
+    final theme = Theme.of(context);
+    return theme.brightness == Brightness.dark
+        ? theme.colorScheme.primary
+        : const Color(0xFF001F3F);
+  }
 
   InputDecoration fieldDecoration(int index) {
     final type = fields[index]['type'];
@@ -216,11 +219,14 @@ class _RecordCustomFieldsPageState
           borderRadius: BorderRadius.circular(AppRadii.large),
           borderSide: BorderSide(color: color, width: width),
         );
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return InputDecoration(
       labelText: fields[index]['name'].toString(),
       filled: true,
-      fillColor: colors.surface,
+      fillColor: theme.brightness == Brightness.dark
+          ? colors.surfaceContainerHighest
+          : colors.surface,
       border: border(colors.outline),
       enabledBorder: border(colors.outline),
       disabledBorder: border(colors.outline.withValues(alpha: 0.7)),

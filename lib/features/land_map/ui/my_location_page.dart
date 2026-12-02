@@ -264,6 +264,7 @@ class _MyLocationPageState extends ConsumerState<MyLocationPage>
 
   String? _errorMessage;
   bool _isCapturingPhoto = false;
+  bool _showCompass = false;
   _GeoTaggedPhoto? _latestPhoto;
   List<_GeoTaggedPhoto> _recentMedia = <_GeoTaggedPhoto>[];
 
@@ -567,12 +568,6 @@ class _MyLocationPageState extends ConsumerState<MyLocationPage>
       if (nav.canPop()) nav.pop();
       _blockDialogVisible = false;
     }
-  }
-
-  Future<void> _openCompassPage() async {
-    await Navigator.of(
-      context,
-    ).push(MaterialPageRoute(builder: (_) => const _CompassPage()));
   }
 
   // ── Camera ──────────────────────────────────────────────
@@ -1282,269 +1277,351 @@ class _MyLocationPageState extends ConsumerState<MyLocationPage>
 
     final bool isLive = _isStreaming && _blockReason == null;
     final Color headerColor = theme.brightness == Brightness.dark
-        ? const Color(0xFF001F3F)
+        ? theme.colorScheme.surfaceContainerHigh
         : theme.colorScheme.primary;
 
-    return SingleChildScrollView(
-      child: Container(
-        color: theme.scaffoldBackgroundColor,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            // ── Header card ──────────────────────────────
-            Stack(
-              clipBehavior: Clip.none,
+    return SafeArea(
+      bottom: false,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+            child: Row(
               children: [
-                Container(
-                  width: double.infinity,
-                  padding: EdgeInsets.fromLTRB(
-                    24,
-                    20 + MediaQuery.of(context).padding.top,
-                    24,
-                    44,
-                  ),
-                  decoration: BoxDecoration(
-                    color: headerColor,
-                    borderRadius: const BorderRadius.only(
-                      bottomLeft: Radius.circular(32),
-                      bottomRight: Radius.circular(32),
+                Expanded(
+                  child: Text(
+                    l10n.t('Navigate'),
+                    style: theme.textTheme.titleLarge?.copyWith(
+                      color: theme.colorScheme.onSurface,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      // Live status with compass and location actions
-                      Row(
-                        children: [
-                          _HeaderCompassButton(onTap: _openCompassPage),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Center(
-                              child: _LiveStatusPill(
-                                isLive: isLive,
-                                isLoading: _isInitializing,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          if (widget.onMenuAction != null)
-                            PopupMenuButton<MyLocationAction>(
-                              icon: const HugeIcon(
-                                icon: HugeIcons.strokeRoundedMoreVertical,
-                                color: Colors.white,
-                              ),
-                              color: theme.colorScheme.surface,
-                              onSelected: (action) {
-                                if (action == MyLocationAction.savePoint &&
-                                    ref
-                                            .read(entitlementProvider)
-                                            .asData
-                                            ?.value['land.create_and_save']
-                                            ?.allowed ==
-                                        false) {
-                                  openPlansAccess(context);
-                                  return;
-                                }
-                                widget.onMenuAction!(action);
-                              },
-                              itemBuilder: (_) => [
-                                PopupMenuItem(
-                                  value: MyLocationAction.copyBoth,
-                                  child: Text(l10n.t('Copy coordinates')),
-                                ),
-                                PopupMenuItem(
-                                  value: MyLocationAction.share,
-                                  child: Text(l10n.t('Share location')),
-                                ),
-                                PopupMenuItem(
-                                  value: MyLocationAction.savePoint,
-                                  child: FeatureAccessLock(
-                                    features: const ['land.create_and_save'],
-                                    child: Text(l10n.t('Save location')),
-                                  ),
-                                ),
-                              ],
-                            )
-                          else
-                            const SizedBox(width: 40),
-                        ],
-                      ),
-                      const SizedBox(height: 24),
-
-                      // UTM coordinates — hero numbers
-                      _CoordDisplay(
-                        label: l10n.t('EASTING'),
-                        value: eastingText,
-                        theme: theme,
-                      ),
-                      const SizedBox(height: 18),
-                      _CoordDisplay(
-                        label: l10n.t('NORTHING'),
-                        value: northingText,
-                        theme: theme,
-                      ),
-                      const SizedBox(height: 18),
-
-                      // Zone + selected coordinate format
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 10,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                _SubInfoChip(
-                                  label: l10n.t('Zone'),
-                                  value: utmZoneText,
-                                ),
-                                _SubInfoDot(),
-                                _SubInfoChip(
-                                  label: l10n.t('Format'),
-                                  value: coordinateFormat.shortName,
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            AnimatedSwitcher(
-                              duration: const Duration(milliseconds: 220),
-                              child: Text(
-                                coordinateText,
-                                key: ValueKey(coordinateText),
-                                textAlign: TextAlign.center,
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        '${l10n.t('Datum')} · ${l10n.t(ref.watch(selectedReferenceNameProvider))}   ·   ${l10n.t('Updated')} $lastUpdateText',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: Colors.white54,
-                          fontWeight: FontWeight.w500,
-                        ),
-                      ),
-                    ],
-                  ),
                 ),
-                // FAB camera button
-                Positioned(
-                  right: 24,
-                  bottom: -24,
-                  child: _CameraFab(
-                    isLoading: _isCapturingPhoto,
-                    onTap: _isCapturingPhoto ? null : _openGeoCamera,
-                    color: headerColor,
+                PopupMenuButton<MyLocationAction>(
+                  tooltip: l10n.t('More'),
+                  padding: EdgeInsets.zero,
+                  color: theme.colorScheme.surface,
+                  icon: Container(
+                    width: 44,
+                    height: 44,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: HugeIcon(
+                      icon: HugeIcons.strokeRoundedMoreHorizontal,
+                      size: 20,
+                      color: theme.colorScheme.onSurface,
+                    ),
                   ),
+                  onSelected: (action) {
+                    if (action == MyLocationAction.savePoint &&
+                        ref
+                                .read(entitlementProvider)
+                                .asData
+                                ?.value['land.create_and_save']
+                                ?.allowed ==
+                            false) {
+                      openPlansAccess(context);
+                      return;
+                    }
+                    widget.onMenuAction?.call(action);
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: MyLocationAction.copyBoth,
+                      child: Text(l10n.t('Copy coordinates')),
+                    ),
+                    PopupMenuItem(
+                      value: MyLocationAction.share,
+                      child: Text(l10n.t('Share location')),
+                    ),
+                    PopupMenuItem(
+                      value: MyLocationAction.savePoint,
+                      child: FeatureAccessLock(
+                        features: const ['land.create_and_save'],
+                        child: Text(l10n.t('Save location')),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-
-            const SizedBox(height: 40),
-
-            if (_blockReason != null) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: Card(
-                  elevation: 0,
-                  color: theme.colorScheme.surface,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                    side: BorderSide(color: theme.colorScheme.outlineVariant),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Row(
-                      children: [
-                        HugeIcon(
-                          icon: HugeIcons.strokeRoundedLocationOffline01,
-                          color: theme.colorScheme.primary,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                l10n.t('Live location is unavailable'),
-                                style: TextStyle(fontWeight: FontWeight.w700),
-                              ),
-                              SizedBox(height: 4),
-                              Text(
-                                l10n.t(
-                                  'Live coordinates and GPS tracking are off. Other app features remain available.',
-                                ),
-                                style: TextStyle(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                  height: 1.3,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        TextButton(
-                          onPressed: _enableLiveLocation,
-                          child: Text(l10n.t('Enable')),
-                        ),
-                      ],
+          ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surfaceContainerHighest,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: _NavigateModeButton(
+                      label: l10n.t('My Location'),
+                      icon: HugeIcons.strokeRoundedGps01,
+                      selected: !_showCompass,
+                      onTap: _showCompass
+                          ? () => setState(() => _showCompass = false)
+                          : null,
                     ),
                   ),
-                ),
-              ),
-              const SizedBox(height: 16),
-            ],
-
-            // ── Stats grid ───────────────────────────────
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _StatsGrid(
-                altitude: altitudeText,
-                accuracy: accuracyText,
-                quality: quality,
-                qualityColor: qualityColor,
-                age: ageText,
-                speed: speedText,
-                isStreaming: _isStreaming,
-              ),
-            ),
-
-            const SizedBox(height: 16),
-
-            // ── Recent media ─────────────────────────────
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: _RecentMediaStrip(
-                media: _recentMedia,
-                isLoggedIn: ref.watch(authSessionProvider).isLoggedIn,
-                onViewMore: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => const LocationMediaPage(),
+                  Expanded(
+                    child: _NavigateModeButton(
+                      label: l10n.t('Compass'),
+                      icon: HugeIcons.strokeRoundedCompass01,
+                      selected: _showCompass,
+                      onTap: _showCompass
+                          ? null
+                          : () => setState(() => _showCompass = true),
+                    ),
                   ),
-                ),
-                onOpenItem: _showCaptureDetails,
-                onCapture: _openGeoCamera,
+                ],
               ),
             ),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: _showCompass
+                ? _CompassPage(isActive: widget.isTabActive)
+                : SingleChildScrollView(
+                    child: Container(
+                      color: theme.scaffoldBackgroundColor,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          // ── Header card ──────────────────────────────
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                Container(
+                                  width: double.infinity,
+                                  padding: const EdgeInsets.fromLTRB(
+                                    20,
+                                    20,
+                                    20,
+                                    44,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: headerColor,
+                                    borderRadius: BorderRadius.circular(22),
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.center,
+                                    children: [
+                                      // Live location status
+                                      _LiveStatusPill(
+                                        isLive: isLive,
+                                        isLoading: _isInitializing,
+                                      ),
+                                      const SizedBox(height: 24),
 
-            const SizedBox(height: 32),
-          ],
-        ),
+                                      // UTM coordinates — hero numbers
+                                      _CoordDisplay(
+                                        label: l10n.t('EASTING'),
+                                        value: eastingText,
+                                        theme: theme,
+                                      ),
+                                      const SizedBox(height: 18),
+                                      _CoordDisplay(
+                                        label: l10n.t('NORTHING'),
+                                        value: northingText,
+                                        theme: theme,
+                                      ),
+                                      const SizedBox(height: 18),
+
+                                      // Zone + selected coordinate format
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 16,
+                                          vertical: 10,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: Colors.white.withValues(
+                                            alpha: 0.12,
+                                          ),
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                        child: Column(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Row(
+                                              mainAxisSize: MainAxisSize.min,
+                                              children: [
+                                                _SubInfoChip(
+                                                  label: l10n.t('Zone'),
+                                                  value: utmZoneText,
+                                                ),
+                                                _SubInfoDot(),
+                                                _SubInfoChip(
+                                                  label: l10n.t('Format'),
+                                                  value: coordinateFormat
+                                                      .shortName,
+                                                ),
+                                              ],
+                                            ),
+                                            const SizedBox(height: 6),
+                                            AnimatedSwitcher(
+                                              duration: const Duration(
+                                                milliseconds: 220,
+                                              ),
+                                              child: Text(
+                                                coordinateText,
+                                                key: ValueKey(coordinateText),
+                                                textAlign: TextAlign.center,
+                                                maxLines: 2,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: const TextStyle(
+                                                  color: Colors.white,
+                                                  fontSize: 13,
+                                                  fontWeight: FontWeight.w700,
+                                                ),
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(height: 10),
+                                      Text(
+                                        '${l10n.t('Datum')} · ${l10n.t(ref.watch(selectedReferenceNameProvider))}   ·   ${l10n.t('Updated')} $lastUpdateText',
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              color: Colors.white54,
+                                              fontWeight: FontWeight.w500,
+                                            ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                // FAB camera button
+                                Positioned(
+                                  right: 20,
+                                  bottom: -24,
+                                  child: _CameraFab(
+                                    isLoading: _isCapturingPhoto,
+                                    onTap: _isCapturingPhoto
+                                        ? null
+                                        : _openGeoCamera,
+                                    color: headerColor,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
+                          const SizedBox(height: 40),
+
+                          if (_blockReason != null) ...[
+                            Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                              ),
+                              child: Card(
+                                elevation: 0,
+                                color: theme.colorScheme.surface,
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Row(
+                                    children: [
+                                      HugeIcon(
+                                        icon: HugeIcons
+                                            .strokeRoundedLocationOffline01,
+                                        color: theme.colorScheme.primary,
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              l10n.t(
+                                                'Live location is unavailable',
+                                              ),
+                                              style: TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                            SizedBox(height: 4),
+                                            Text(
+                                              l10n.t(
+                                                'Live coordinates and GPS tracking are off. Other app features remain available.',
+                                              ),
+                                              style: TextStyle(
+                                                color: theme
+                                                    .colorScheme
+                                                    .onSurfaceVariant,
+                                                height: 1.3,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      TextButton(
+                                        onPressed: _enableLiveLocation,
+                                        child: Text(l10n.t('Enable')),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 16),
+                          ],
+
+                          // ── Stats grid ───────────────────────────────
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: _StatsGrid(
+                              altitude: altitudeText,
+                              accuracy: accuracyText,
+                              quality: quality,
+                              qualityColor: qualityColor,
+                              age: ageText,
+                              speed: speedText,
+                              isStreaming: _isStreaming,
+                            ),
+                          ),
+
+                          const SizedBox(height: 16),
+
+                          // ── Recent media ─────────────────────────────
+                          Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: _RecentMediaStrip(
+                              media: _recentMedia,
+                              isLoggedIn: ref
+                                  .watch(authSessionProvider)
+                                  .isLoggedIn,
+                              onViewMore: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => const LocationMediaPage(),
+                                ),
+                              ),
+                              onOpenItem: _showCaptureDetails,
+                              onCapture: _openGeoCamera,
+                            ),
+                          ),
+
+                          const SizedBox(height: 32),
+                        ],
+                      ),
+                    ),
+                  ),
+          ),
+        ],
       ),
     );
   }
@@ -1576,15 +1653,17 @@ class _MyLocationPageState extends ConsumerState<MyLocationPage>
   }
 
   Color _qualityColor(String quality) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
     switch (quality) {
       case 'Good':
-        return const Color(0xFF1B8F4B);
+        return dark ? const Color(0xFF4ADE80) : const Color(0xFF1B8F4B);
       case 'Fair':
-        return const Color(0xFFC67B12);
+        return dark ? const Color(0xFFFBBF24) : const Color(0xFFC67B12);
       case 'Poor':
-        return const Color(0xFFC94835);
+        return dark ? const Color(0xFFFF7B72) : const Color(0xFFC94835);
       default:
-        return const Color(0xFF6E7781);
+        return theme.colorScheme.onSurfaceVariant;
     }
   }
 
@@ -1611,67 +1690,81 @@ class _MyLocationPageState extends ConsumerState<MyLocationPage>
 // Small header UI helpers
 // ─────────────────────────────────────────────────────────
 
-class _HeaderCompassButton extends StatelessWidget {
-  final Future<void> Function() onTap;
+class _NavigateModeButton extends StatelessWidget {
+  const _NavigateModeButton({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    this.onTap,
+  });
 
-  const _HeaderCompassButton({required this.onTap});
+  final String label;
+  final List<List<dynamic>> icon;
+  final bool selected;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<CompassEvent>(
-      stream: FlutterCompass.events,
-      builder: (context, snapshot) {
-        final heading = snapshot.data?.heading;
-        final hasHeading = heading != null;
-
-        return GestureDetector(
-          onTap: onTap,
-          child: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.15),
-              shape: BoxShape.circle,
-              border: Border.all(
-                color: Colors.white.withValues(alpha: hasHeading ? 0.35 : 0.18),
-              ),
-            ),
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                Transform.rotate(
-                  angle: hasHeading ? -(heading * pi / 180) : 0,
-                  child: const HugeIcon(
-                    icon: HugeIcons.strokeRoundedCompass01,
-                    color: Colors.white,
-                    size: 22,
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        decoration: BoxDecoration(
+          color: selected ? colors.surface : Colors.transparent,
+          borderRadius: BorderRadius.circular(11),
+          boxShadow: selected
+              ? [
+                  BoxShadow(
+                    color: colors.shadow.withValues(alpha: 0.08),
+                    blurRadius: 5,
+                    offset: const Offset(0, 2),
                   ),
+                ]
+              : null,
+        ),
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(11),
+          child: SizedBox(
+            height: 40,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                HugeIcon(
+                  icon: icon,
+                  size: 16,
+                  color: selected ? colors.onSurface : colors.onSurfaceVariant,
                 ),
-                Positioned(
-                  right: 8,
-                  top: 8,
-                  child: Container(
-                    width: 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: hasHeading
-                          ? const Color(0xFF3EE58F)
-                          : Colors.white.withValues(alpha: 0.45),
-                      shape: BoxShape.circle,
+                const SizedBox(width: 7),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: selected
+                          ? colors.onSurface
+                          : colors.onSurfaceVariant,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                     ),
                   ),
                 ),
               ],
             ),
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }
 
 class _CompassPage extends ConsumerStatefulWidget {
-  const _CompassPage();
+  const _CompassPage({required this.isActive});
+
+  final bool isActive;
 
   @override
   ConsumerState<_CompassPage> createState() => _CompassPageState();
@@ -1689,15 +1782,36 @@ class _CompassPageState extends ConsumerState<_CompassPage> {
   @override
   void initState() {
     super.initState();
-    _checkPermissionAndStart();
+    if (widget.isActive) _checkPermissionAndStart();
+  }
+
+  @override
+  void didUpdateWidget(covariant _CompassPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.isActive && !oldWidget.isActive) {
+      _checkPermissionAndStart();
+    } else if (!widget.isActive && oldWidget.isActive) {
+      unawaited(_compassSubscription?.cancel());
+      unawaited(_positionSubscription?.cancel());
+      _compassSubscription = null;
+      _positionSubscription = null;
+      setState(() {
+        _heading = null;
+        _accuracy = null;
+        _currentPosition = null;
+        _hasPermission = false;
+        _checkingPermission = true;
+      });
+    }
   }
 
   Future<void> _checkPermissionAndStart() async {
+    if (!widget.isActive) return;
     if (Platform.isAndroid) {
       var status = await Permission.locationWhenInUse.status;
       if (!status.isGranted) {
         status = await Permission.locationWhenInUse.request();
-        if (!mounted) return;
+        if (!mounted || !widget.isActive) return;
         if (!status.isGranted) {
           setState(() {
             _hasPermission = false;
@@ -1707,7 +1821,7 @@ class _CompassPageState extends ConsumerState<_CompassPage> {
         }
       }
     }
-    if (!mounted) return;
+    if (!mounted || !widget.isActive) return;
     setState(() {
       _hasPermission = true;
       _checkingPermission = false;
@@ -1719,7 +1833,7 @@ class _CompassPageState extends ConsumerState<_CompassPage> {
   void _startListening() {
     _compassSubscription?.cancel();
     _compassSubscription = FlutterCompass.events?.listen((event) {
-      if (!mounted) return;
+      if (!mounted || !widget.isActive) return;
       final h = event.heading;
       if (h == null) return;
       setState(() {
@@ -1737,7 +1851,7 @@ class _CompassPageState extends ConsumerState<_CompassPage> {
           ),
         )
         .then((position) {
-          if (!mounted) return;
+          if (!mounted || !widget.isActive) return;
           setState(() => _currentPosition = position);
         })
         .catchError((_) {});
@@ -1749,7 +1863,7 @@ class _CompassPageState extends ConsumerState<_CompassPage> {
             distanceFilter: 5,
           ),
         ).listen((position) {
-          if (!mounted) return;
+          if (!mounted || !widget.isActive) return;
           setState(() => _currentPosition = position);
         }, onError: (_) {});
   }
@@ -1879,10 +1993,16 @@ class _CompassPageState extends ConsumerState<_CompassPage> {
 
   Color _accuracyColor() {
     final a = _accuracy;
-    if (a == null) return const Color(0xFF667085);
-    if (a <= 10) return const Color(0xFF14804A);
-    if (a <= 25) return const Color(0xFFB54708);
-    return const Color(0xFFB42318);
+    final theme = Theme.of(context);
+    if (a == null) return theme.colorScheme.onSurfaceVariant;
+    final dark = theme.brightness == Brightness.dark;
+    if (a <= 10) {
+      return dark ? const Color(0xFF4ADE80) : const Color(0xFF14804A);
+    }
+    if (a <= 25) {
+      return dark ? const Color(0xFFFBBF24) : const Color(0xFFB54708);
+    }
+    return dark ? const Color(0xFFFF7B72) : const Color(0xFFB42318);
   }
 
   @override
@@ -1891,251 +2011,214 @@ class _CompassPageState extends ConsumerState<_CompassPage> {
     final primary = theme.colorScheme.primary;
     final colors = theme.colorScheme;
 
-    return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 8, 16, 0),
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: () => Navigator.of(context).pop(),
-                    icon: HugeIcon(icon: HugeIcons.strokeRoundedArrowLeft01),
-                    color: colors.onSurface,
-                  ),
-                  const Spacer(),
-                  Text(
-                    context.l10n.t('Compass'),
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w800,
-                      color: colors.onSurface,
-                    ),
-                  ),
-                  const Spacer(),
-                  const SizedBox(width: 48),
-                ],
-              ),
-            ),
-            Expanded(
-              child: _checkingPermission
-                  ? const Center(child: CircularProgressIndicator())
-                  : !_hasPermission
-                  ? _buildPermissionDenied()
-                  : LayoutBuilder(
-                      builder: (context, constraints) {
-                        final dialSize = min(constraints.maxWidth - 32, 340.0);
-                        return SingleChildScrollView(
-                          physics: const BouncingScrollPhysics(),
-                          child: Padding(
-                            padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
-                            child: Column(
-                              children: [
-                                // Compass dial
-                                SizedBox(
-                                  width: dialSize,
-                                  height: dialSize,
-                                  child: CustomPaint(
-                                    painter: _CompassRingPainter(
-                                      heading: _heading ?? 0,
-                                      l10n: context.l10n,
-                                    ),
-                                    child: Stack(
-                                      alignment: Alignment.center,
-                                      children: [
-                                        // Compass ring rotates
-                                        Transform.rotate(
-                                          angle:
-                                              -((_displayHeading ?? 0) *
-                                                  pi /
-                                                  180),
-                                          child: CustomPaint(
-                                            size: Size.square(dialSize),
-                                            painter: _CompassRingPainter(
-                                              heading:
-                                                  0, // ring handles labels only
-                                              l10n: context.l10n,
-                                            ),
-                                          ),
-                                        ),
-
-                                        // Crosshair stays fixed
-                                        CustomPaint(
-                                          size: Size.square(dialSize),
-                                          painter: _CrosshairPainter(),
-                                        ),
-
-                                        // Fixed North indicator
-                                        Positioned(
-                                          top: dialSize * 0.04,
-                                          child: CustomPaint(
-                                            size: const Size(24, 30),
-                                            painter: _NorthTrianglePainter(),
-                                          ),
-                                        ),
-
-                                        // Center point
-                                        Container(
-                                          width: 10,
-                                          height: 10,
-                                          decoration: const BoxDecoration(
-                                            color: Color(0xFF18212F),
-                                            shape: BoxShape.circle,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
+    return Column(
+      children: [
+        Expanded(
+          child: _checkingPermission
+              ? const Center(child: CircularProgressIndicator())
+              : !_hasPermission
+              ? _buildPermissionDenied()
+              : LayoutBuilder(
+                  builder: (context, constraints) {
+                    final dialSize = min(constraints.maxWidth - 32, 340.0);
+                    return SingleChildScrollView(
+                      physics: const BouncingScrollPhysics(),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 24, 16, 32),
+                        child: Column(
+                          children: [
+                            // Compass dial
+                            SizedBox(
+                              width: dialSize,
+                              height: dialSize,
+                              child: CustomPaint(
+                                painter: _CompassRingPainter(
+                                  heading: _heading ?? 0,
+                                  l10n: context.l10n,
+                                  colors: colors,
                                 ),
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    // Compass ring rotates
+                                    Transform.rotate(
+                                      angle:
+                                          -((_displayHeading ?? 0) * pi / 180),
+                                      child: CustomPaint(
+                                        size: Size.square(dialSize),
+                                        painter: _CompassRingPainter(
+                                          heading:
+                                              0, // ring handles labels only
+                                          l10n: context.l10n,
+                                          colors: colors,
+                                        ),
+                                      ),
+                                    ),
 
-                                const SizedBox(height: 32),
+                                    // Crosshair stays fixed
+                                    CustomPaint(
+                                      size: Size.square(dialSize),
+                                      painter: _CrosshairPainter(
+                                        color: colors.onSurfaceVariant,
+                                      ),
+                                    ),
 
-                                // Heading display
-                                Text(
-                                  '$_headingText $_shortDirectionText',
-                                  style: theme.textTheme.displayMedium
-                                      ?.copyWith(
+                                    // Fixed North indicator
+                                    Positioned(
+                                      top: dialSize * 0.04,
+                                      child: CustomPaint(
+                                        size: const Size(24, 30),
+                                        painter: _NorthTrianglePainter(),
+                                      ),
+                                    ),
+
+                                    // Center point
+                                    Container(
+                                      width: 10,
+                                      height: 10,
+                                      decoration: BoxDecoration(
                                         color: colors.onSurface,
-                                        fontWeight: FontWeight.w900,
-                                        fontSize: 48,
+                                        shape: BoxShape.circle,
                                       ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(
-                                  _directionText,
-                                  style: theme.textTheme.titleMedium?.copyWith(
-                                    color: primary,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-
-                                const SizedBox(height: 24),
-
-                                // GPS details — listed layout
-                                Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.all(16),
-                                  decoration: BoxDecoration(
-                                    color: colors.surface,
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(
-                                      color: colors.outlineVariant,
                                     ),
-                                  ),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      // Compass accuracy
-                                      _CompassDetailRow(
-                                        icon: HugeIcons.strokeRoundedLocation01,
-                                        iconColor: _accuracyColor(),
-                                        label: context.l10n.t(
-                                          'Compass accuracy',
-                                        ),
-                                        value: _accuracyText,
-                                        badge: _accuracyQualityText,
-                                        badgeColor: _accuracyColor(),
-                                      ),
-                                      const Divider(height: 20),
-                                      // UTM Zone
-                                      _CompassDetailRow(
-                                        icon: HugeIcons.strokeRoundedGrid,
-                                        iconColor: const Color(0xFF667085),
-                                        label: context.l10n.t('UTM Zone'),
-                                        value: _utmZoneText,
-                                      ),
-                                      const Divider(height: 20),
-                                      // Easting
-                                      _CompassDetailRow(
-                                        icon:
-                                            HugeIcons.strokeRoundedArrowRight01,
-                                        iconColor: primary,
-                                        label: context.l10n.t('Easting'),
-                                        value: _eastingText,
-                                        badge: context.l10n.t('E'),
-                                        badgeColor: primary,
-                                      ),
-                                      const Divider(height: 20),
-                                      // Northing
-                                      _CompassDetailRow(
-                                        icon: HugeIcons.strokeRoundedArrowUp01,
-                                        iconColor: primary,
-                                        label: context.l10n.t('Northing'),
-                                        value: _northingText,
-                                        badge: context.l10n.t('N'),
-                                        badgeColor: primary,
-                                      ),
-                                    ],
-                                  ),
+                                  ],
                                 ),
-
-                                const SizedBox(height: 12),
-
-                                // Status row
-                                Container(
-                                  width: double.infinity,
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 16,
-                                    vertical: 12,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: _heading == null
-                                        ? colors.errorContainer
-                                        : colors.tertiaryContainer,
-                                    borderRadius: BorderRadius.circular(12),
-                                    border: Border.all(
-                                      color: colors.outlineVariant,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    children: [
-                                      HugeIcon(
-                                        icon: _heading == null
-                                            ? HugeIcons.strokeRoundedCompass01
-                                            : HugeIcons.strokeRoundedCompass01,
-                                        color: _heading == null
-                                            ? colors.onErrorContainer
-                                            : colors.onTertiaryContainer,
-                                        size: 18,
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Expanded(
-                                        child: Text(
-                                          _heading == null
-                                              ? context.l10n.t(
-                                                  'Compass sensor unavailable on this device.',
-                                                )
-                                              : context.l10n.t(
-                                                  'Live compass · {north}',
-                                                  params: {
-                                                    'north': _northTypeLabel,
-                                                  },
-                                                ),
-                                          style: theme.textTheme.bodySmall
-                                              ?.copyWith(
-                                                color: _heading == null
-                                                    ? colors.onErrorContainer
-                                                    : colors
-                                                          .onTertiaryContainer,
-                                                fontWeight: FontWeight.w600,
-                                              ),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
+                              ),
                             ),
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ],
+
+                            const SizedBox(height: 32),
+
+                            // Heading display
+                            Text(
+                              '$_headingText $_shortDirectionText',
+                              style: theme.textTheme.displayMedium?.copyWith(
+                                color: colors.onSurface,
+                                fontWeight: FontWeight.w900,
+                                fontSize: 48,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              _directionText,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: primary,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+
+                            const SizedBox(height: 24),
+
+                            // GPS details — listed layout
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: colors.surface,
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // Compass accuracy
+                                  _CompassDetailRow(
+                                    icon: HugeIcons.strokeRoundedLocation01,
+                                    iconColor: _accuracyColor(),
+                                    label: context.l10n.t('Compass accuracy'),
+                                    value: _accuracyText,
+                                    badge: _accuracyQualityText,
+                                    badgeColor: _accuracyColor(),
+                                  ),
+                                  const Divider(height: 20),
+                                  // UTM Zone
+                                  _CompassDetailRow(
+                                    icon: HugeIcons.strokeRoundedGrid,
+                                    iconColor: colors.onSurfaceVariant,
+                                    label: context.l10n.t('UTM Zone'),
+                                    value: _utmZoneText,
+                                  ),
+                                  const Divider(height: 20),
+                                  // Easting
+                                  _CompassDetailRow(
+                                    icon: HugeIcons.strokeRoundedArrowRight01,
+                                    iconColor: primary,
+                                    label: context.l10n.t('Easting'),
+                                    value: _eastingText,
+                                    badge: context.l10n.t('E'),
+                                    badgeColor: primary,
+                                  ),
+                                  const Divider(height: 20),
+                                  // Northing
+                                  _CompassDetailRow(
+                                    icon: HugeIcons.strokeRoundedArrowUp01,
+                                    iconColor: primary,
+                                    label: context.l10n.t('Northing'),
+                                    value: _northingText,
+                                    badge: context.l10n.t('N'),
+                                    badgeColor: primary,
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            const SizedBox(height: 12),
+
+                            // Status row
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 16,
+                                vertical: 12,
+                              ),
+                              decoration: BoxDecoration(
+                                color: _heading == null
+                                    ? colors.errorContainer
+                                    : colors.tertiaryContainer,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                children: [
+                                  HugeIcon(
+                                    icon: _heading == null
+                                        ? HugeIcons.strokeRoundedCompass01
+                                        : HugeIcons.strokeRoundedCompass01,
+                                    color: _heading == null
+                                        ? colors.onErrorContainer
+                                        : colors.onTertiaryContainer,
+                                    size: 18,
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      _heading == null
+                                          ? context.l10n.t(
+                                              'Compass sensor unavailable on this device.',
+                                            )
+                                          : context.l10n.t(
+                                              'Live compass · {north}',
+                                              params: {
+                                                'north': _northTypeLabel,
+                                              },
+                                            ),
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: _heading == null
+                                                ? colors.onErrorContainer
+                                                : colors.onTertiaryContainer,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
         ),
-      ),
+      ],
     );
   }
 
@@ -2182,8 +2265,13 @@ class _CompassPageState extends ConsumerState<_CompassPage> {
 class _CompassRingPainter extends CustomPainter {
   final double heading;
   final AppLocalizations l10n;
+  final ColorScheme colors;
 
-  const _CompassRingPainter({required this.heading, required this.l10n});
+  const _CompassRingPainter({
+    required this.heading,
+    required this.l10n,
+    required this.colors,
+  });
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -2193,29 +2281,13 @@ class _CompassRingPainter extends CustomPainter {
     final innerR = radius * 0.58;
 
     // Background circle
-    canvas.drawCircle(center, outerR, Paint()..color = const Color(0xFFF8F8F8));
-
-    // Outer border
     canvas.drawCircle(
       center,
       outerR,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.5
-        ..color = const Color(0xFFE0E0E0),
+      Paint()..color = colors.surfaceContainerHigh,
     );
 
-    // Inner empty circle (white area where crosshair lives)
-    canvas.drawCircle(center, innerR, Paint()..color = Colors.white);
-
-    canvas.drawCircle(
-      center,
-      innerR,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.0
-        ..color = const Color(0xFFE0E0E0),
-    );
+    canvas.drawCircle(center, innerR, Paint()..color = colors.surface);
 
     // Rotate the ring based on heading
     canvas.save();
@@ -2247,8 +2319,8 @@ class _CompassRingPainter extends CustomPainter {
             ? 1.8
             : 1.0
         ..color = isCardinal
-            ? const Color(0xFF18212F)
-            : const Color(0xFF18212F).withValues(alpha: isMajor ? 0.55 : 0.28);
+            ? colors.onSurface
+            : colors.onSurface.withValues(alpha: isMajor ? 0.55 : 0.28);
 
       canvas.drawLine(
         Offset(
@@ -2268,8 +2340,8 @@ class _CompassRingPainter extends CustomPainter {
         final tp = TextPainter(
           text: TextSpan(
             text: '$i',
-            style: const TextStyle(
-              color: Color(0xFF555555),
+            style: TextStyle(
+              color: colors.onSurfaceVariant,
               fontSize: 11,
               fontWeight: FontWeight.w600,
             ),
@@ -2297,7 +2369,7 @@ class _CompassRingPainter extends CustomPainter {
         text: TextSpan(
           text: l10n.compassAbbreviation(letter),
           style: TextStyle(
-            color: isNorth ? const Color(0xFF18212F) : const Color(0xFF444444),
+            color: isNorth ? colors.primary : colors.onSurfaceVariant,
             fontSize: isNorth ? 22 : 18,
             fontWeight: FontWeight.w900,
           ),
@@ -2318,11 +2390,17 @@ class _CompassRingPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _CompassRingPainter old) =>
-      old.heading != heading || old.l10n.locale != l10n.locale;
+      old.heading != heading ||
+      old.l10n.locale != l10n.locale ||
+      old.colors != colors;
 }
 
 /// Static crosshair lines inside the inner circle.
 class _CrosshairPainter extends CustomPainter {
+  const _CrosshairPainter({required this.color});
+
+  final Color color;
+
   @override
   void paint(Canvas canvas, Size size) {
     final center = Offset(size.width / 2, size.height / 2);
@@ -2330,7 +2408,7 @@ class _CrosshairPainter extends CustomPainter {
     final gap = 10.0;
 
     final paint = Paint()
-      ..color = const Color(0xFF18212F).withValues(alpha: 0.25)
+      ..color = color.withValues(alpha: 0.35)
       ..strokeWidth = 1.0;
 
     // Horizontal line (left half)
@@ -2360,7 +2438,7 @@ class _CrosshairPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant CustomPainter old) => false;
+  bool shouldRepaint(covariant _CrosshairPainter old) => old.color != color;
 }
 
 /// Fixed red triangle at the bottom of the dial pointing up toward north.
@@ -2477,7 +2555,6 @@ class _LiveStatusPill extends StatelessWidget {
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.18),
         borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: color.withValues(alpha: 0.6)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -2548,6 +2625,7 @@ class _CoordDisplay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     return Column(
       children: [
         Text(
@@ -2703,6 +2781,15 @@ class _StatsGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final trackingColor = isStreaming
+        ? dark
+              ? const Color(0xFF4ADE80)
+              : const Color(0xFF1B8F4B)
+        : dark
+        ? const Color(0xFFFF7B72)
+        : const Color(0xFFC94835);
     return Column(
       children: [
         Row(
@@ -2712,7 +2799,9 @@ class _StatsGrid extends StatelessWidget {
                 icon: HugeIcons.strokeRoundedMountain,
                 label: context.l10n.t('Altitude'),
                 value: altitude,
-                iconColor: const Color(0xFF0284C7),
+                iconColor: dark
+                    ? theme.colorScheme.primary
+                    : const Color(0xFF0284C7),
               ),
             ),
             const SizedBox(width: 10),
@@ -2745,7 +2834,9 @@ class _StatsGrid extends StatelessWidget {
                 icon: HugeIcons.strokeRoundedClock01,
                 label: context.l10n.t('Location age'),
                 value: age,
-                iconColor: const Color(0xFF7C3AED),
+                iconColor: dark
+                    ? theme.colorScheme.tertiary
+                    : const Color(0xFF7C3AED),
               ),
             ),
           ],
@@ -2758,12 +2849,8 @@ class _StatsGrid extends StatelessWidget {
                 icon: HugeIcons.strokeRoundedGps01,
                 label: context.l10n.t('Tracking'),
                 value: isStreaming ? 'Live' : 'Stopped',
-                valueColor: isStreaming
-                    ? const Color(0xFF1B8F4B)
-                    : const Color(0xFFC94835),
-                iconColor: isStreaming
-                    ? const Color(0xFF1B8F4B)
-                    : const Color(0xFFC94835),
+                valueColor: trackingColor,
+                iconColor: trackingColor,
               ),
             ),
             const SizedBox(width: 10),
@@ -2772,7 +2859,9 @@ class _StatsGrid extends StatelessWidget {
                 icon: HugeIcons.strokeRoundedDashboardSpeed01,
                 label: context.l10n.t('Speed'),
                 value: speed,
-                iconColor: const Color(0xFF0369A1),
+                iconColor: dark
+                    ? theme.colorScheme.secondary
+                    : const Color(0xFF0369A1),
               ),
             ),
           ],
@@ -3616,7 +3705,7 @@ class _GeoCameraCapturePageState extends State<_GeoCameraCapturePage> {
                             ? HugeIcons.strokeRoundedCamera01
                             : HugeIcons.strokeRoundedCamera01,
                         color: Colors.white70,
-                        size: 48,
+                        size: 34,
                       ),
                       const SizedBox(height: 16),
                       Text(
@@ -4015,16 +4104,16 @@ class _CameraBottomControls extends StatelessWidget {
                 GestureDetector(
                   onTap: onCapture,
                   child: Container(
-                    width: 72,
-                    height: 72,
+                    width: 64,
+                    height: 64,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(color: Colors.white, width: 3),
                     ),
                     child: Center(
                       child: Container(
-                        width: 54,
-                        height: 54,
+                        width: 48,
+                        height: 48,
                         decoration: BoxDecoration(
                           color: Colors.white,
                           shape: BoxShape.circle,
@@ -4038,7 +4127,7 @@ class _CameraBottomControls extends StatelessWidget {
                         ),
                         child: isTakingPhoto
                             ? const Padding(
-                                padding: EdgeInsets.all(14),
+                                padding: EdgeInsets.all(12),
                                 child: CircularProgressIndicator(
                                   strokeWidth: 2.5,
                                 ),
@@ -4046,8 +4135,8 @@ class _CameraBottomControls extends StatelessWidget {
                             : isRecordingVideo
                             ? Center(
                                 child: Container(
-                                  width: 22,
-                                  height: 22,
+                                  width: 18,
+                                  height: 18,
                                   decoration: BoxDecoration(
                                     color: const Color(0xFFC94835),
                                     borderRadius: BorderRadius.circular(6),
@@ -4061,7 +4150,7 @@ class _CameraBottomControls extends StatelessWidget {
                                 color: videoMode
                                     ? const Color(0xFFC94835)
                                     : Colors.black87,
-                                size: 24,
+                                size: 20,
                               ),
                       ),
                     ),
@@ -4224,7 +4313,7 @@ class _GeoPhotoCanvas extends StatelessWidget {
               child: HugeIcon(
                 icon: HugeIcons.strokeRoundedPlayCircle,
                 color: Colors.white,
-                size: 74,
+                size: 44,
               ),
             ),
           )
@@ -4321,7 +4410,7 @@ class _TopIconButton extends StatelessWidget {
           color: Colors.black.withValues(alpha: 0.42),
           shape: BoxShape.circle,
         ),
-        child: HugeIcon(icon: icon, color: Colors.white),
+        child: HugeIcon(icon: icon, color: Colors.white, size: 20),
       ),
     );
   }
@@ -4521,7 +4610,7 @@ class _CapturedMediaPreviewState extends State<_CapturedMediaPreview> {
                   child: HugeIcon(
                     icon: HugeIcons.strokeRoundedPlayCircle,
                     color: Colors.white,
-                    size: 74,
+                    size: 44,
                   ),
                 ),
               ),
@@ -4601,9 +4690,8 @@ class _RecentMediaStrip extends StatelessWidget {
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 16),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: theme.colorScheme.surface,
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: Colors.grey.shade200),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
@@ -4612,7 +4700,7 @@ class _RecentMediaStrip extends StatelessWidget {
                     icon: isLoggedIn
                         ? HugeIcons.strokeRoundedAlbum02
                         : HugeIcons.strokeRoundedCamera01,
-                    color: Colors.grey.shade400,
+                    color: theme.colorScheme.onSurfaceVariant,
                     size: 28,
                   ),
                   const SizedBox(width: 12),
@@ -4628,7 +4716,7 @@ class _RecentMediaStrip extends StatelessWidget {
                         ),
                         style: theme.textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.w600,
-                          color: Colors.black54,
+                          color: theme.colorScheme.onSurface,
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -4670,7 +4758,7 @@ class _RecentMediaStrip extends StatelessWidget {
                   child: Ink(
                     width: 150,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: theme.colorScheme.surface,
                       borderRadius: BorderRadius.circular(14),
                       boxShadow: [
                         BoxShadow(
@@ -4788,29 +4876,16 @@ List<String> _buildOverlayLines({
   final area = PlacemarkDisplay.place(placemark);
 
   final lines = <String>[
-    l10n.t(
-      'Date {date}',
-      params: {'date': _formatCaptureDateTime(capture.capturedAt)},
-    ),
-    if (street.isNotEmpty)
-      l10n.t('Street {street}', params: {'street': street}),
-    if (area.isNotEmpty) l10n.t('Place {place}', params: {'place': area}),
+    _formatCaptureDateTime(capture.capturedAt),
+    if (street.isNotEmpty) street,
+    if (area.isNotEmpty) area,
     if (position != null)
-      l10n.t(
-        'Coordinates {coordinates}',
-        params: {
-          'coordinates': CoordinateFormatter.format(
-            position.latitude,
-            position.longitude,
-            coordinateFormat,
-          ),
-        },
+      CoordinateFormatter.format(
+        position.latitude,
+        position.longitude,
+        coordinateFormat,
       ),
-    if (position != null)
-      l10n.t(
-        'Accuracy {accuracy}',
-        params: {'accuracy': _formatOverlayDistance(position.accuracy, unit)},
-      ),
+    if (position != null) _formatOverlayDistance(position.accuracy, unit),
   ];
 
   if (includeLocationNote && capture.locationError != null) {

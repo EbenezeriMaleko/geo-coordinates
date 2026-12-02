@@ -178,9 +178,9 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
       if (!mounted) return;
       ref.invalidate(organizationPageProvider(query));
       setState(() => page = 1);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Member removed from team.')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Member removed from team.')));
     } catch (failure) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -195,25 +195,27 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
   }
 
   InputDecoration _fieldDecoration(String label) {
-    OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide(color: c, width: w),
-    );
+    OutlineInputBorder border([BorderSide side = BorderSide.none]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: side,
+        );
+    final colors = Theme.of(context).colorScheme;
     return InputDecoration(
       labelText: label,
       filled: true,
-      fillColor: Theme.of(context).colorScheme.surfaceContainerLow,
-      labelStyle: TextStyle(fontSize: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
+      fillColor: colors.onSurface.withValues(alpha: 0.06),
+      labelStyle: TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
       floatingLabelStyle: TextStyle(
         fontSize: 13,
         fontWeight: FontWeight.w600,
-        color: Theme.of(context).colorScheme.primary,
+        color: colors.primary,
       ),
-      border: border(Theme.of(context).colorScheme.outlineVariant),
-      enabledBorder: border(Theme.of(context).colorScheme.outlineVariant),
-      focusedBorder: border(Theme.of(context).colorScheme.primary, 1.6),
-      errorBorder: border(Colors.red.shade400),
-      focusedErrorBorder: border(Colors.red.shade400, 1.6),
+      border: border(),
+      enabledBorder: border(),
+      focusedBorder: border(BorderSide(color: colors.primary, width: 1.6)),
+      errorBorder: border(BorderSide(color: colors.error)),
+      focusedErrorBorder: border(BorderSide(color: colors.error, width: 1.6)),
     );
   }
 
@@ -253,10 +255,7 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
             child: Dialog(
               backgroundColor: Theme.of(context).colorScheme.surface,
               surfaceTintColor: Colors.transparent,
-              insetPadding: EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 24,
-              ),
+              insetPadding: EdgeInsets.symmetric(horizontal: 20, vertical: 24),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(24),
               ),
@@ -271,11 +270,17 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                         width: 52,
                         height: 52,
                         decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.10),
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.primary.withValues(alpha: 0.10),
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
-                        child: HugeIcon(icon: icon, color: Theme.of(context).colorScheme.primary, size: 24),
+                        child: HugeIcon(
+                          icon: icon,
+                          color: Theme.of(context).colorScheme.primary,
+                          size: 24,
+                        ),
                       ),
                       SizedBox(height: 12),
                       Text(
@@ -320,7 +325,9 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                           style: TextStyle(
                             fontSize: 13.5,
                             height: 1.45,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                           ),
                         ),
                       if (error != null)
@@ -348,7 +355,9 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                         width: double.infinity,
                         child: FilledButton(
                           style: FilledButton.styleFrom(
-                            backgroundColor: Theme.of(context).colorScheme.primary,
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.primary,
                             padding: EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
@@ -449,7 +458,9 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                             style: TextStyle(
                               fontSize: 14,
                               fontWeight: FontWeight.w600,
-                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ),
@@ -524,16 +535,19 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
           duration: Duration(milliseconds: 150),
           padding: EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onPrimary,
+            color: selected
+                ? Theme.of(context).colorScheme.primary
+                : Theme.of(context).colorScheme.surfaceContainerLow,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.outlineVariant),
           ),
           child: Text(
             label,
             style: TextStyle(
               fontSize: 12.5,
               fontWeight: FontWeight.w600,
-              color: selected ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).colorScheme.onSurfaceVariant,
+              color: selected
+                  ? Theme.of(context).colorScheme.onPrimary
+                  : Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ),
@@ -551,7 +565,9 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
     return Padding(
       padding: EdgeInsets.only(left: 6),
       child: Material(
-        color: (enabled ? color : Theme.of(context).colorScheme.onSurfaceVariant).withValues(alpha: 0.08),
+        color:
+            (enabled ? color : Theme.of(context).colorScheme.onSurfaceVariant)
+                .withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(10),
         child: InkWell(
           borderRadius: BorderRadius.circular(10),
@@ -564,7 +580,9 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
               child: Center(
                 child: HugeIcon(
                   icon: icon,
-                  color: enabled ? color : Theme.of(context).colorScheme.onSurfaceVariant,
+                  color: enabled
+                      ? color
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
                   size: 18,
                 ),
               ),
@@ -588,7 +606,7 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
             padding: EdgeInsets.all(14),
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
             ),
             child: child,
           ),
@@ -610,6 +628,18 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
     final canWrite = data['can_write'] == true && mayWrite;
     final canManage = data['can_manage'] == true && mayReduce;
     final description = item['description']?.toString();
+    final colors = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final activeStatusColor = dark
+        ? const Color(0xFF81D9A7)
+        : const Color(0xFF1B7F4B);
+    final activeStatusBackground = dark
+        ? const Color(0xFF1B7F4B).withValues(alpha: 0.22)
+        : const Color(0xFFE6F5EC);
+    final statusColor = archived ? colors.onSurfaceVariant : activeStatusColor;
+    final statusBackground = archived
+        ? colors.surfaceContainerHighest
+        : activeStatusBackground;
 
     Widget? trailing;
     if (canManage) {
@@ -681,13 +711,15 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
             )
           : null,
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primary.withValues(alpha: archived ? 0.05 : 0.10),
+              color: Theme.of(
+                context,
+              ).colorScheme.primary.withValues(alpha: archived ? 0.05 : 0.10),
               borderRadius: BorderRadius.circular(13),
             ),
             alignment: Alignment.center,
@@ -695,7 +727,9 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
               icon: isTeam
                   ? HugeIcons.strokeRoundedUserGroup
                   : HugeIcons.strokeRoundedFolder01,
-              color: archived ? Theme.of(context).colorScheme.onSurfaceVariant : Theme.of(context).colorScheme.primary,
+              color: archived
+                  ? Theme.of(context).colorScheme.onSurfaceVariant
+                  : Theme.of(context).colorScheme.primary,
               size: 22,
             ),
           ),
@@ -704,33 +738,40 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  item['name']?.toString() ?? 'Unnamed',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
-                    color: archived ? Theme.of(context).colorScheme.onSurfaceVariant : Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-                SizedBox(height: 6),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 6,
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    archived
-                        ? _chip('Archived', Theme.of(context).colorScheme.onSurfaceVariant, Theme.of(context).colorScheme.surfaceContainerHighest)
-                        : _chip('Active', Theme.of(context).colorScheme.onSecondaryContainer, Theme.of(context).colorScheme.secondaryContainer),
-                    if (isTeam)
-                      _chip(
-                        '${item['members_count'] ?? 0} members',
-                        Theme.of(context).colorScheme.primary,
-                        Theme.of(context).colorScheme.primary.withValues(alpha: 0.10),
-                        icon: HugeIcons.strokeRoundedUser,
+                    Expanded(
+                      child: Text(
+                        item['name']?.toString() ?? 'Unnamed',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w700,
+                          color: archived
+                              ? colors.onSurfaceVariant
+                              : colors.onSurface,
+                        ),
                       ),
+                    ),
+                    SizedBox(width: 8),
+                    _chip(
+                      archived ? 'Archived' : 'Active',
+                      statusColor,
+                      statusBackground,
+                    ),
                   ],
                 ),
+                if (isTeam) ...[
+                  SizedBox(height: 6),
+                  _chip(
+                    '${item['members_count'] ?? 0} members',
+                    colors.primary,
+                    colors.primary.withValues(alpha: 0.10),
+                    icon: HugeIcons.strokeRoundedUser,
+                  ),
+                ],
                 if (description != null && description.trim().isNotEmpty) ...[
                   SizedBox(height: 8),
                   Text(
@@ -776,7 +817,11 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
             width: 46,
             height: 46,
             decoration: BoxDecoration(
-              color: isLead ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.primary.withValues(alpha: 0.10),
+              color: isLead
+                  ? Theme.of(context).colorScheme.primary
+                  : Theme.of(
+                      context,
+                    ).colorScheme.primary.withValues(alpha: 0.10),
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
@@ -785,7 +830,9 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
               style: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w800,
-                color: isLead ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).colorScheme.primary,
+                color: isLead
+                    ? Theme.of(context).colorScheme.onPrimary
+                    : Theme.of(context).colorScheme.primary,
               ),
             ),
           ),
@@ -830,7 +877,11 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                           icon: HugeIcons.strokeRoundedStar,
                         ),
                       if (inactive)
-                        _chip('Inactive', Theme.of(context).colorScheme.onSurfaceVariant, Theme.of(context).colorScheme.surfaceContainerHighest),
+                        _chip(
+                          'Inactive',
+                          Theme.of(context).colorScheme.onSurfaceVariant,
+                          Theme.of(context).colorScheme.surfaceContainerHighest,
+                        ),
                     ],
                   ),
                 ],
@@ -842,7 +893,9 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
               _iconAction(
                 icon: HugeIcons.strokeRoundedStar,
                 tooltip: isLead ? 'Remove team lead' : 'Set team lead',
-                color: isLead ? Theme.of(context).colorScheme.onTertiaryContainer : Theme.of(context).colorScheme.primary,
+                color: isLead
+                    ? Theme.of(context).colorScheme.onTertiaryContainer
+                    : Theme.of(context).colorScheme.primary,
                 onPressed: removingMember || (inactive && !isLead)
                     ? null
                     : () => setTeamLeader(
@@ -874,7 +927,9 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
             width: 72,
             height: 72,
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.08),
+              color: Theme.of(
+                context,
+              ).colorScheme.primary.withValues(alpha: 0.08),
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
@@ -904,10 +959,7 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
 
   Widget _pager(int last) {
     return Container(
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.surface,
-        border: Border(top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant)),
-      ),
+      decoration: BoxDecoration(color: Theme.of(context).colorScheme.surface),
       child: SafeArea(
         top: false,
         child: Padding(
@@ -956,8 +1008,9 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
     final baseTheme = Theme.of(context);
     final permissionState = ref.watch(workspacePermissionsProvider);
     final permissions = permissionState.asData?.value ?? <String, bool>{};
-    final managePermission =
-        permissionState.asData?.value['organization.manage'];
+    final managePermission = permissionState.isLoading
+        ? null
+        : permissionState.asData?.value['organization.manage'] == true;
     final mayWrite = managePermission == true;
     final mayReduce = permissions['organization.reduce'] == true;
     ref.listen(workspaceProvider.select((s) => s.activeCompanyId), (_, _) {
@@ -1003,6 +1056,7 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
           surfaceTintColor: Colors.transparent,
           scrolledUnderElevation: 0,
           elevation: 0,
+          iconTheme: IconThemeData(color: baseTheme.colorScheme.onSurface),
           leading: AppBackButton(),
           title: Text(
             widget.teamName ?? (kind == 'teams' ? 'Teams' : 'Projects & Jobs'),
@@ -1036,7 +1090,9 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                         children: [
                           HugeIcon(
                             icon: HugeIcons.strokeRoundedFolder01,
-                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.onSurfaceVariant,
                             size: 40,
                           ),
                           SizedBox(height: 12),
@@ -1046,7 +1102,9 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                             style: TextStyle(
                               fontSize: 13.5,
                               height: 1.45,
-                              color: Theme.of(context).colorScheme.onSurfaceVariant,
+                              color: Theme.of(
+                                context,
+                              ).colorScheme.onSurfaceVariant,
                             ),
                           ),
                         ],
@@ -1109,8 +1167,8 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                                         baseTheme.colorScheme.onSurfaceVariant,
                                   ),
                                   filled: true,
-                                  fillColor:
-                                      baseTheme.colorScheme.surfaceContainerLow,
+                                  fillColor: baseTheme.colorScheme.onSurface
+                                      .withValues(alpha: 0.06),
                                   contentPadding: EdgeInsets.symmetric(
                                     vertical: 14,
                                   ),
@@ -1125,24 +1183,18 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                                     ),
                                   ),
                                   border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: BorderSide(
-                                      color:
-                                          baseTheme.colorScheme.outlineVariant,
-                                    ),
+                                    borderRadius: BorderRadius.circular(14),
+                                    borderSide: BorderSide.none,
                                   ),
                                   enabledBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                    borderSide: BorderSide(
-                                      color:
-                                          baseTheme.colorScheme.outlineVariant,
-                                    ),
+                                    borderRadius: BorderRadius.circular(14),
+                                    borderSide: BorderSide.none,
                                   ),
                                   focusedBorder: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
+                                    borderRadius: BorderRadius.circular(14),
                                     borderSide: BorderSide(
                                       color: baseTheme.colorScheme.primary,
-                                      width: 1.6,
+                                      width: 1.5,
                                     ),
                                   ),
                                 ),
@@ -1176,10 +1228,6 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                           ],
                         ),
                       ),
-                      Divider(
-                        height: 1,
-                        color: baseTheme.colorScheme.outlineVariant,
-                      ),
                       Expanded(
                         child: response!.when(
                           loading: () =>
@@ -1192,7 +1240,9 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                                 children: [
                                   HugeIcon(
                                     icon: HugeIcons.strokeRoundedWifiOff01,
-                                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
                                     size: 40,
                                   ),
                                   SizedBox(height: 12),
@@ -1205,7 +1255,9 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                                     style: TextStyle(
                                       fontSize: 14,
                                       height: 1.4,
-                                      color: Theme.of(context).colorScheme.onSurface,
+                                      color: Theme.of(
+                                        context,
+                                      ).colorScheme.onSurface,
                                     ),
                                   ),
                                   SizedBox(height: 12),
@@ -1243,12 +1295,7 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                             return Column(
                               children: [
                                 Padding(
-                                  padding: EdgeInsets.fromLTRB(
-                                    20,
-                                    12,
-                                    16,
-                                    0,
-                                  ),
+                                  padding: EdgeInsets.fromLTRB(20, 12, 16, 0),
                                   child: Row(
                                     children: [
                                       Expanded(
@@ -1257,7 +1304,9 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                                           style: TextStyle(
                                             fontSize: 12.5,
                                             fontWeight: FontWeight.w600,
-                                            color: Theme.of(context).colorScheme.onSurfaceVariant,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.onSurfaceVariant,
                                           ),
                                         ),
                                       ),
@@ -1282,7 +1331,9 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                                                 )
                                               : () => editItem(query),
                                           style: FilledButton.styleFrom(
-                                            backgroundColor: Theme.of(context).colorScheme.primary,
+                                            backgroundColor: Theme.of(
+                                              context,
+                                            ).colorScheme.primary,
                                             padding: EdgeInsets.symmetric(
                                               horizontal: 14,
                                               vertical: 10,
@@ -1298,7 +1349,9 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                                                       .strokeRoundedUserAdd01
                                                 : HugeIcons
                                                       .strokeRoundedAddCircle,
-                                            color: Theme.of(context).colorScheme.onPrimary,
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.onPrimary,
                                             size: 18,
                                           ),
                                           label: Text(
@@ -1321,8 +1374,7 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                                   child: RefreshIndicator(
                                     onRefresh: refresh,
                                     child: ListView(
-                                      physics:
-                                          AlwaysScrollableScrollPhysics(),
+                                      physics: AlwaysScrollableScrollPhysics(),
                                       padding: EdgeInsets.fromLTRB(
                                         16,
                                         12,
@@ -1387,7 +1439,9 @@ class _ConfirmSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = destructive ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.primary;
+    final color = destructive
+        ? Theme.of(context).colorScheme.error
+        : Theme.of(context).colorScheme.primary;
     return SafeArea(
       top: false,
       child: Padding(
@@ -1448,10 +1502,7 @@ class _ConfirmSheet extends StatelessWidget {
                 ),
                 child: Text(
                   confirmLabel,
-                  style: TextStyle(
-                    fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
                 ),
               ),
             ),

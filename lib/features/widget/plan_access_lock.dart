@@ -142,8 +142,17 @@ class WorkspaceActionLock extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (roleAllowed == null) return const SizedBox.shrink();
     if (roleAllowed == false) return const SizedBox.shrink();
+    if (roleAllowed == null) {
+      return Semantics(
+        button: true,
+        enabled: false,
+        label: 'Checking workspace permissions',
+        child: ExcludeSemantics(
+          child: IgnorePointer(child: Opacity(opacity: 0.6, child: child)),
+        ),
+      );
+    }
     return PlanAccessLock(locked: !actionAllowed, child: child);
   }
 }

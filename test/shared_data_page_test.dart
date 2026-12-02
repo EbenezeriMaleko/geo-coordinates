@@ -337,6 +337,40 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('shared-data tabs fit a narrow screen with larger text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authSessionProvider.overrideWith(_Session.new),
+          workspaceProvider.overrideWith(_Workspace.new),
+          sharedDataServiceProvider.overrideWithValue(_Shares(canManage: true)),
+        ],
+        child: MaterialApp(
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(
+              context,
+            ).copyWith(textScaler: const TextScaler.linear(1.4)),
+            child: child!,
+          ),
+          home: const SharedDataPage(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Teams'), findsOneWidget);
+    expect(find.text('Handover'), findsOneWidget);
+    expect(find.text('Links'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('manager sees revoke action for active shares', (tester) async {
     await tester.pumpWidget(
       ProviderScope(

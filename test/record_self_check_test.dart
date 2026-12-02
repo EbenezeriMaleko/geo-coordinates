@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:hugeicons/hugeicons.dart';
+import 'package:taref_gps/core/theme/app_theme.dart';
 import 'package:taref_gps/features/auth/models/auth_models.dart';
 import 'package:taref_gps/features/auth/providers/auth_provider.dart';
 import 'package:taref_gps/features/land_map/ui/record_self_check_page.dart';
@@ -99,6 +101,66 @@ void main() {
     expect(find.text('Outside tolerance'), findsOneWidget);
     expect(find.text('8.10 m'), findsOneWidget);
     expect(find.text('Survey Lead'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('self-check results support dark mode', (tester) async {
+    final client = MockClient((_) async {
+      return http.Response(
+        jsonEncode({
+          'data': [
+            {
+              'land_point_id': 12,
+              'difference_meters': 3.25,
+              'tolerance_meters': 5,
+              'device_accuracy_meters': 2.4,
+              'within_tolerance': true,
+              'checker': {'name': 'Field Operator'},
+              'created_at': '2026-11-26T08:30:00Z',
+            },
+          ],
+        }),
+        200,
+      );
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authSessionProvider.overrideWith(_Session.new),
+          workspaceProvider.overrideWith(_Workspace.new),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.dark,
+          home: RecordSelfCheckPage(
+            record: '44',
+            company: null,
+            client: client,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final colors = AppTheme.dark.colorScheme;
+    final backIcon = tester.widget<HugeIcon>(
+      find.descendant(
+        of: find.byTooltip('Back'),
+        matching: find.byType(HugeIcon),
+      ),
+    );
+    expect(backIcon.color, colors.primary);
+    expect(
+      tester.widget<Text>(find.text('Difference')).style?.color,
+      colors.onSurfaceVariant,
+    );
+    expect(
+      tester
+          .widget<Text>(find.text('1 latest point checks passed.'))
+          .style
+          ?.color,
+      const Color(0xFFD1FAE5),
+    );
     expect(tester.takeException(), isNull);
   });
 }

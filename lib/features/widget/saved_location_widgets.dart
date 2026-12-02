@@ -74,52 +74,55 @@ class SavedPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return Padding(
-      padding: const EdgeInsets.only(right: 2),
+      padding: const EdgeInsets.symmetric(horizontal: 1),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(10),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+          alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: selected
-                ? Theme.of(context).colorScheme.surface
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(8),
-            border: selected
-                ? Border.all(
-                    color: Theme.of(context).colorScheme.outlineVariant,
-                  )
+            color: selected ? scheme.surfaceContainerHighest : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+            boxShadow: selected
+                ? [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.12),
+                      blurRadius: 6,
+                      offset: const Offset(0, 2),
+                    ),
+                  ]
                 : null,
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  fontSize: 12.5,
-                  fontWeight: FontWeight.w600,
-                  color: selected
-                      ? accent
-                      : Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
-              ),
-              if (count != null) ...[
-                const SizedBox(width: 6),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
                 Text(
-                  '$count',
+                  label,
                   style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: selected
-                        ? accent
-                        : Theme.of(context).colorScheme.onSurfaceVariant,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w600,
+                    color: selected ? accent : scheme.onSurfaceVariant,
                   ),
                 ),
+                if (count != null) ...[
+                  const SizedBox(width: 6),
+                  Text(
+                    '$count',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: selected ? accent : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),
@@ -147,7 +150,6 @@ class SavedActiveTag extends StatelessWidget {
       decoration: BoxDecoration(
         color: accent.withValues(alpha: 0.10),
         borderRadius: BorderRadius.circular(AppRadii.large),
-        border: Border.all(color: accent.withValues(alpha: 0.24)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -200,7 +202,6 @@ class SavedInfoBanner extends StatelessWidget {
       decoration: BoxDecoration(
         color: accent.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(AppRadii.large),
-        border: Border.all(color: accent.withValues(alpha: 0.18)),
       ),
       child: Row(
         children: [
@@ -803,9 +804,9 @@ class _SavedTextInputSheetState extends State<SavedTextInputSheet> {
   @override
   Widget build(BuildContext context) {
     final accent = widget.accent;
-    OutlineInputBorder border(Color c, [double w = 1]) => OutlineInputBorder(
+    OutlineInputBorder border(Color c, [double w = 0]) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
-      borderSide: BorderSide(color: c, width: w),
+      borderSide: w == 0 ? BorderSide.none : BorderSide(color: c, width: w),
     );
 
     return Padding(
@@ -866,7 +867,7 @@ class _SavedTextInputSheetState extends State<SavedTextInputSheet> {
                         decoration: InputDecoration(
                           labelText: widget.label,
                           filled: true,
-                          fillColor: Theme.of(context).colorScheme.surface,
+                          fillColor: Theme.of(context).colorScheme.surfaceContainerHigh,   // was surface
                           labelStyle: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(
                                 color: Theme.of(
@@ -878,10 +879,9 @@ class _SavedTextInputSheetState extends State<SavedTextInputSheet> {
                             fontWeight: FontWeight.w600,
                             color: accent,
                           ),
-                          border: border(Theme.of(context).colorScheme.outline),
-                          enabledBorder: border(
-                            Theme.of(context).colorScheme.outline,
-                          ),
+                          border: border(Colors.transparent),                              // was outline
+                          enabledBorder: border(Colors.transparent),                       // was outline
+
                           focusedBorder: border(accent, 1.6),
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 14,
@@ -967,10 +967,9 @@ class SavedSearchHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Theme.of(context).colorScheme.surface,
+      color: Theme.of(context).colorScheme.surfaceContainerHigh,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(14),
       ),
       clipBehavior: Clip.antiAlias,
       child: Padding(

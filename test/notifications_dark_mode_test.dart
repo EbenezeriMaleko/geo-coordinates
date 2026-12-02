@@ -27,7 +27,13 @@ void main() {
     await tester.pump();
 
     final scaffold = tester.widget<Scaffold>(find.byType(Scaffold).first);
-    expect(scaffold.backgroundColor, AppTheme.dark.scaffoldBackgroundColor);
+    final theme = Theme.of(tester.element(find.byType(Scaffold).first));
+    expect(
+      scaffold.backgroundColor ?? theme.scaffoldBackgroundColor,
+      AppTheme.dark.scaffoldBackgroundColor,
+    );
+    final appBar = tester.widget<AppBar>(find.byType(AppBar));
+    expect(appBar.iconTheme?.color, AppTheme.dark.colorScheme.onSurface);
 
     final title = tester.widget<Text>(find.text('Notifications'));
     expect(title.style?.color, AppTheme.dark.colorScheme.onSurface);
@@ -36,6 +42,17 @@ void main() {
       find.text('Mobile push notifications'),
     );
     expect(pushTitle.style?.color, AppTheme.dark.colorScheme.onSurface);
+    final pushCard = tester.widget<Container>(
+      find
+          .ancestor(
+            of: find.text('Mobile push notifications'),
+            matching: find.byType(Container),
+          )
+          .first,
+    );
+    final decoration = pushCard.decoration as BoxDecoration;
+    expect(decoration.color, AppTheme.dark.colorScheme.surfaceContainerLow);
+    expect(decoration.border, isNull);
 
     expect(find.text('Sign in to view notifications.'), findsOneWidget);
     expect(tester.takeException(), isNull);

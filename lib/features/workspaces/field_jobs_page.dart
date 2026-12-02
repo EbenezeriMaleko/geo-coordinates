@@ -448,7 +448,6 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                 decoration: BoxDecoration(
                   color: scheme.surfaceContainerLow,
                   borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: scheme.outline),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -669,7 +668,9 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
     final baseTheme = Theme.of(context);
     final permissionState = ref.watch(workspacePermissionsProvider);
     final permissions = permissionState.asData?.value ?? <String, bool>{};
-    final managePermission = permissionState.asData?.value['jobs.manage'];
+    final managePermission = permissionState.isLoading
+        ? null
+        : permissionState.asData?.value['jobs.manage'] == true;
     final mayManage = managePermission == true;
     final mayProgress = permissions['jobs.progress'] == true;
     ref.listen(workspaceProvider.select((s) => s.activeCompanyId), (_, _) {
@@ -711,6 +712,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
           surfaceTintColor: Colors.transparent,
           scrolledUnderElevation: 0,
           elevation: 0,
+          iconTheme: IconThemeData(color: baseTheme.colorScheme.onSurface),
           leading: AppBackButton(),
           title: Text(
             'Projects & Jobs',
@@ -813,8 +815,8 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                                   color: baseTheme.colorScheme.onSurfaceVariant,
                                 ),
                                 filled: true,
-                                fillColor:
-                                    baseTheme.colorScheme.surfaceContainerHigh,
+                                fillColor: baseTheme.colorScheme.onSurface
+                                    .withValues(alpha: 0.06),
                                 contentPadding: EdgeInsets.symmetric(
                                   vertical: 14,
                                 ),
@@ -833,7 +835,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                                 ),
                                 enabledBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(14),
-                                  borderSide: BorderSide.none
+                                  borderSide: BorderSide.none,
                                 ),
                                 focusedBorder: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(14),

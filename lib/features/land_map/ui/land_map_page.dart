@@ -18,7 +18,6 @@ import 'package:taref_gps/features/land_map/services/routing_service.dart';
 import 'package:uuid/uuid.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../models/coordinate_format.dart';
 import '../services/coordinate_converter.dart';
@@ -1124,6 +1123,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
       return await showModalBottomSheet<_MarkerDraft>(
         context: context,
         isScrollControlled: true,
+        useSafeArea: true,
         backgroundColor: Theme.of(context).colorScheme.surface,
         shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -2029,21 +2029,6 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
     _clearRoute();
   }
 
-  Future<void> _openNavigationInGoogleMaps(LatLng destination) async {
-    final uri = Uri.https('www.google.com', '/maps/dir/', {
-      'api': '1',
-      'destination': '${destination.latitude},${destination.longitude}',
-    });
-    try {
-      if (!await launchUrl(uri, mode: LaunchMode.externalApplication) &&
-          mounted) {
-        _snack(context.l10n.t('Could not open Google Maps.'));
-      }
-    } catch (_) {
-      if (mounted) _snack(context.l10n.t('Could not open Google Maps.'));
-    }
-  }
-
   void _clearViewedRecord() {
     ref.read(landMapProvider.notifier).clearPoints();
     ref.read(landMapProvider.notifier).exitEditingMode();
@@ -2854,9 +2839,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
       TextSpan(
         children: [
           TextSpan(text: context.l10n.t(label)),
-          const TextSpan(
+          TextSpan(
             text: ' *',
-            style: TextStyle(color: Color(0xFFDC2626)),
+            style: TextStyle(color: Theme.of(context).colorScheme.error),
           ),
         ],
       ),
@@ -2871,6 +2856,11 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
     required dynamic icon,
   }) {
     final colors = Theme.of(context).colorScheme;
+    OutlineInputBorder border([BorderSide side = BorderSide.none]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: side,
+        );
     return InputDecoration(
       hintText: hint,
       hintStyle: GoogleFonts.poppins(
@@ -2886,33 +2876,24 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
         ),
       ),
       filled: true,
-      fillColor: colors.surfaceContainerLow,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: colors.outlineVariant),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: colors.outlineVariant),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: _workspaceAccent, width: 1.8),
-      ),
-      errorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFEF4444), width: 1.5),
-      ),
-      focusedErrorBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFEF4444), width: 1.8),
-      ),
+      fillColor: colors.onSurface.withValues(alpha: 0.06),
+      border: border(),
+      enabledBorder: border(),
+      disabledBorder: border(),
+      focusedBorder: border(BorderSide(color: colors.primary, width: 1.5)),
+      errorBorder: border(BorderSide(color: colors.error)),
+      focusedErrorBorder: border(BorderSide(color: colors.error, width: 1.5)),
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
     );
   }
 
   InputDecoration _pointLabelDecoration({required String hint}) {
     final colors = Theme.of(context).colorScheme;
+    OutlineInputBorder border([BorderSide side = BorderSide.none]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: side,
+        );
     return InputDecoration(
       hintText: hint,
       hintStyle: GoogleFonts.poppins(
@@ -2920,29 +2901,25 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
         fontSize: 13,
       ),
       filled: true,
-      fillColor: colors.surfaceContainerLow,
-      border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: colors.outlineVariant),
-      ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: colors.outlineVariant),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: BorderSide(color: _workspaceAccent, width: 1.6),
-      ),
+      fillColor: colors.onSurface.withValues(alpha: 0.06),
+      border: border(),
+      enabledBorder: border(),
+      disabledBorder: border(),
+      focusedBorder: border(BorderSide(color: colors.primary, width: 1.5)),
       contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       isDense: true,
     );
   }
 
   void _showMarkerActions(_PlacedMarker marker) {
+    final colors = Theme.of(context).colorScheme;
     showModalBottomSheet(
       context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: colors.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetContext) => SafeArea(
         child: Padding(
@@ -2962,13 +2939,13 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                 },
               ),
               ListTile(
-                leading: const HugeIcon(
+                leading: HugeIcon(
                   size: 20,
                   icon: HugeIcons.strokeRoundedDelete02,
-                  color: Colors.red,
+                  color: colors.error,
                 ),
                 title: Text(sheetContext.l10n.t('Delete marker')),
-                textColor: Colors.red,
+                textColor: colors.error,
                 onTap: () async {
                   Navigator.pop(sheetContext);
                   await _deleteMarker(marker.id);
@@ -3384,7 +3361,14 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
 
                 RichAttributionWidget(
                   showFlutterMapAttribution: false,
-                  attributions: [TextSourceAttribution('OSM contributors')],
+                  attributions: [
+                    TextSourceAttribution(
+                      _currentMapType == MapType.normal &&
+                              baseTheme.brightness == Brightness.dark
+                          ? 'Esri, HERE, Garmin, (c) OpenStreetMap contributors, and the GIS user community'
+                          : 'OSM contributors',
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -3784,8 +3768,6 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                 speed: speedText,
                 accuracy: accuracyText,
                 arrival: navigationArrival,
-                onOpenGoogleMaps: () =>
-                    _openNavigationInGoogleMaps(navigationTarget.point),
                 onStop: _clearNavigationTarget,
               ),
             ),
@@ -3888,15 +3870,16 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: baseTheme.colorScheme.surface,
+                    color: baseTheme.colorScheme.surfaceContainerHigh,
                     borderRadius: BorderRadius.circular(999),
-                    border: Border.all(
-                      color: baseTheme.colorScheme.outlineVariant,
-                    ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.08),
-                        blurRadius: 8,
+                        color: baseTheme.colorScheme.shadow.withValues(
+                          alpha: baseTheme.brightness == Brightness.dark
+                              ? 0.3
+                              : 0.12,
+                        ),
+                        blurRadius: 12,
                         offset: const Offset(0, 2),
                       ),
                     ],
@@ -3948,6 +3931,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
       double maxZoom = 20,
     }) {
       return TileLayer(
+        key: ValueKey(urlTemplate),
         urlTemplate: urlTemplate,
         userAgentPackageName: 'com.databenki.taref_gps',
         subdomains: subdomains,
@@ -3961,6 +3945,16 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
 
     switch (_currentMapType) {
       case MapType.normal:
+        if (Theme.of(context).brightness == Brightness.dark) {
+          return [
+            cachedTile(
+              'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+            ),
+            cachedTile(
+              'https://services.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}',
+            ),
+          ];
+        }
         return [cachedTile('https://tile.openstreetmap.org/{z}/{x}/{y}.png')];
       case MapType.satellite:
         return [
@@ -3994,6 +3988,8 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      showDragHandle: true,
+      backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -4160,7 +4156,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                         ),
                       ),
                       const SizedBox(height: 24),
-                      const Divider(),
+                      const SizedBox(height: 8),
                       const SizedBox(height: 16),
                       Text(
                         l10n.t('Layers'),
@@ -4361,11 +4357,6 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                             ? sheetColors.errorContainer
                             : sheetColors.tertiaryContainer,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                          color: fieldSheetIsError
-                              ? sheetColors.error.withValues(alpha: 0.35)
-                              : sheetColors.tertiary.withValues(alpha: 0.35),
-                        ),
                       ),
                       child: Row(
                         children: [
@@ -4694,13 +4685,8 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                     decoration: BoxDecoration(
                                       color: Theme.of(
                                         context,
-                                      ).colorScheme.surface,
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.outlineVariant,
-                                      ),
+                                      ).colorScheme.surfaceContainerLow,
+                                      borderRadius: BorderRadius.circular(14),
                                     ),
                                     child: Column(
                                       children: List.generate(pointsCount, (
@@ -5127,39 +5113,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                             style: const TextStyle(
                                               fontSize: 13,
                                             ),
-                                            decoration: InputDecoration(
-                                              hintText:
+                                            decoration: _pointLabelDecoration(
+                                              hint:
                                                   '${l10n.t('Point')} ${index + 1}',
-                                              hintStyle: TextStyle(
-                                                color: Theme.of(
-                                                  context,
-                                                ).colorScheme.onSurfaceVariant,
-                                                fontSize: 13,
-                                              ),
-                                              isDense: true,
-                                              contentPadding:
-                                                  const EdgeInsets.symmetric(
-                                                    horizontal: 10,
-                                                    vertical: 8,
-                                                  ),
-                                              border: OutlineInputBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                                borderSide: BorderSide(
-                                                  color: Theme.of(
-                                                    context,
-                                                  ).colorScheme.outlineVariant,
-                                                ),
-                                              ),
-                                              enabledBorder: OutlineInputBorder(
-                                                borderRadius:
-                                                    BorderRadius.circular(8),
-                                                borderSide: BorderSide(
-                                                  color: Theme.of(
-                                                    context,
-                                                  ).colorScheme.outlineVariant,
-                                                ),
-                                              ),
                                             ),
                                             onChanged: (value) {
                                               final updated = List<String>.from(
@@ -5258,11 +5214,15 @@ class _NavigationMapAction extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final foreground = isActive ? Colors.white : theme.colorScheme.onSurface;
+    final foreground = isActive
+        ? theme.colorScheme.onPrimary
+        : theme.colorScheme.onSurface;
     return Tooltip(
       message: label,
       child: Material(
-        color: isActive ? const Color(0xFF19375C) : theme.colorScheme.surface,
+        color: isActive
+            ? theme.colorScheme.primary
+            : theme.colorScheme.surfaceContainerHigh,
         elevation: 3,
         borderRadius: BorderRadius.circular(12),
         child: InkWell(
@@ -5319,13 +5279,14 @@ class _MapControlButton extends StatelessWidget {
         : (enabled ? accent : colors.onSurfaceVariant);
     return Container(
       decoration: BoxDecoration(
-        color: isActive ? accent : colors.surface,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isActive ? accent : colors.outlineVariant),
+        color: isActive ? accent : colors.surfaceContainerHigh,
+        borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.06),
-            blurRadius: 8,
+            color: colors.shadow.withValues(
+              alpha: colors.brightness == Brightness.dark ? 0.3 : 0.12,
+            ),
+            blurRadius: 12,
             offset: const Offset(0, 2),
           ),
         ],
@@ -5385,15 +5346,13 @@ class _MapTypeOption extends StatelessWidget {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
                   border: Border.all(
-                    color: isSelected
-                        ? const Color(0xFF0EA5E9)
-                        : colors.outlineVariant,
+                    color: isSelected ? colors.primary : colors.outlineVariant,
                     width: isSelected ? 3 : 1.5,
                   ),
                   boxShadow: [
                     if (isSelected)
                       BoxShadow(
-                        color: const Color(0xFF0EA5E9).withValues(alpha: 0.35),
+                        color: colors.primary.withValues(alpha: 0.35),
                         blurRadius: 10,
                         spreadRadius: 1,
                       ),
@@ -5415,9 +5374,7 @@ class _MapTypeOption extends StatelessWidget {
                         ),
                       ),
                     if (isSelected)
-                      Container(
-                        color: const Color(0xFF0EA5E9).withValues(alpha: 0.18),
-                      ),
+                      Container(color: colors.primary.withValues(alpha: 0.18)),
                   ],
                 ),
               ),
@@ -6216,9 +6173,11 @@ class _BottomActionBarState extends State<_BottomActionBar>
     final selected = await showModalBottomSheet<AreaDisplayUnit>(
       context: context,
       isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (sheetContext) => SafeArea(
         child: ConstrainedBox(
@@ -6319,7 +6278,9 @@ class _BottomActionBarState extends State<_BottomActionBar>
                               width: 24,
                               height: 24,
                               decoration: BoxDecoration(
-                                color: theme.colorScheme.surfaceContainerLow,
+                                color: theme.colorScheme.onSurface.withValues(
+                                  alpha: 0.06,
+                                ),
                                 shape: BoxShape.circle,
                               ),
                               child: Center(
@@ -6624,9 +6585,8 @@ class _BottomActionBarState extends State<_BottomActionBar>
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            color: theme.colorScheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(color: theme.colorScheme.outlineVariant),
+            color: theme.colorScheme.onSurface.withValues(alpha: 0.06),
+            borderRadius: BorderRadius.circular(14),
           ),
           child: Row(
             children: [
@@ -6703,7 +6663,9 @@ class _TabButton extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(vertical: 9),
           decoration: BoxDecoration(
-            color: isActive ? colors.primary : colors.surfaceContainerLow,
+            color: isActive
+                ? colors.primary
+                : colors.onSurface.withValues(alpha: 0.06),
             borderRadius: BorderRadius.circular(12),
           ),
           child: Row(
@@ -6754,11 +6716,8 @@ class _StatChip extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Expanded(
       child: Material(
-        color: colors.surfaceContainerLow,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
-          side: BorderSide(color: colors.outlineVariant),
-        ),
+        color: colors.onSurface.withValues(alpha: 0.06),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(10),
@@ -6835,9 +6794,8 @@ class _ActionBtn extends StatelessWidget {
         decoration: BoxDecoration(
           color: isPrimary
               ? (isEnabled ? colors.primary : colors.surfaceContainerHighest)
-              : colors.surface,
+              : colors.onSurface.withValues(alpha: 0.06),
           borderRadius: BorderRadius.circular(10),
-          border: isPrimary ? null : Border.all(color: colors.outlineVariant),
         ),
         child: Center(
           child: isLoading

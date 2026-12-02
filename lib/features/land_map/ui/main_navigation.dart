@@ -784,9 +784,15 @@ class _BottomNavItem extends StatelessWidget {
                   tween: ColorTween(
                     end: isSelected ? selectedColor : unselectedColor,
                   ),
-                  builder: (context, color, _) => SizedBox(
-                    width: 25,
-                    height: 30,
+                  builder: (context, color, _) => AnimatedContainer(
+                    duration: const Duration(milliseconds: 180),
+                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: isSelected
+                          ? selectedColor.withValues(alpha: 0.12)
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
                     child: HugeIcon(
                       icon: icon,
                       size: 20,

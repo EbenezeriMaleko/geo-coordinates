@@ -14,23 +14,24 @@ class RecordDetailValue extends StatelessWidget {
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
+      final colors = Theme.of(context).colorScheme;
       final stacked =
           constraints.maxWidth < 300 ||
           MediaQuery.textScalerOf(context).scale(12) > 16;
       final labelWidget = Text(
         label,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 12,
           fontWeight: FontWeight.w600,
-          color: Color(0xFF667085),
+          color: colors.onSurfaceVariant,
         ),
       );
       final valueWidget = Text(
         value,
-        style: const TextStyle(
+        style: TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w600,
-          color: Color(0xFF17212F),
+          color: colors.onSurface,
         ),
       );
       return Padding(

@@ -10,7 +10,6 @@ void main() {
       await tester.binding.setSurfaceSize(const Size(320, 700));
       addTearDown(() => tester.binding.setSurfaceSize(null));
       var stopped = 0;
-      var opened = 0;
 
       await tester.pumpWidget(
         MaterialApp(
@@ -30,7 +29,6 @@ void main() {
                   speed: '4.8 km/h',
                   accuracy: '±3.1 m',
                   arrival: '--',
-                  onOpenGoogleMaps: () => opened++,
                   onStop: () => stopped++,
                 ),
               ],
@@ -41,10 +39,12 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('Straight-line guidance'), findsOneWidget);
-      expect(find.text('Open in Google Maps'), findsOneWidget);
-      await tester.tap(find.text('Open in Google Maps'));
+      expect(find.text('Open in Google Maps'), findsNothing);
+      expect(
+        tester.getSize(find.byType(OutlinedButton)).width,
+        greaterThan(250),
+      );
       await tester.tap(find.text('Stop'));
-      expect(opened, 1);
       expect(stopped, 1);
     });
   }

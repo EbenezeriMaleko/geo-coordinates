@@ -98,7 +98,7 @@ class _FieldJobLinkPickerState extends ConsumerState<FieldJobLinkPicker> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
       child: Material(
-        color: colors.surface,
+        color: colors.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
@@ -110,10 +110,6 @@ class _FieldJobLinkPickerState extends ConsumerState<FieldJobLinkPicker> {
           },
           child: Container(
             padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: colors.outlineVariant),
-            ),
             child: Row(
               children: [
                 Container(
@@ -222,10 +218,7 @@ class _FieldJobLinkPickerState extends ConsumerState<FieldJobLinkPicker> {
   Widget _pager(int last) {
     final colors = Theme.of(context).colorScheme;
     return Container(
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border(top: BorderSide(color: colors.outlineVariant)),
-      ),
+      color: colors.surface,
       child: SafeArea(
         top: false,
         child: Padding(
@@ -292,6 +285,7 @@ class _FieldJobLinkPickerState extends ConsumerState<FieldJobLinkPicker> {
         surfaceTintColor: Colors.transparent,
         scrolledUnderElevation: 0,
         elevation: 0,
+        iconTheme: IconThemeData(color: colors.onSurface),
         leading: const AppBackButton(),
         title: Text(
           widget.team
@@ -322,7 +316,7 @@ class _FieldJobLinkPickerState extends ConsumerState<FieldJobLinkPicker> {
                       color: colors.onSurfaceVariant,
                     ),
                     filled: true,
-                    fillColor: colors.surfaceContainerLow,
+                    fillColor: colors.onSurface.withValues(alpha: 0.06),
                     contentPadding: const EdgeInsets.symmetric(vertical: 14),
                     prefixIcon: Padding(
                       padding: const EdgeInsets.all(14),
@@ -333,20 +327,20 @@ class _FieldJobLinkPickerState extends ConsumerState<FieldJobLinkPicker> {
                       ),
                     ),
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: colors.outlineVariant),
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
                     ),
                     enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: colors.outlineVariant),
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
                     ),
                     disabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: colors.outlineVariant),
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide.none,
                     ),
                     focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(12),
-                      borderSide: BorderSide(color: colors.primary, width: 1.6),
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: BorderSide(color: colors.primary, width: 1.5),
                     ),
                   ),
                   onChanged: (value) {
@@ -362,7 +356,6 @@ class _FieldJobLinkPickerState extends ConsumerState<FieldJobLinkPicker> {
                   },
                 ),
               ),
-              Divider(height: 1, color: colors.outlineVariant),
               Expanded(
                 child: options == null
                     ? Center(

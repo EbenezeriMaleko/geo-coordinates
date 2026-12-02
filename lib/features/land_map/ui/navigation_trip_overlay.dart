@@ -99,14 +99,12 @@ class NavigationTripPanel extends StatelessWidget {
     required this.speed,
     required this.accuracy,
     required this.arrival,
-    required this.onOpenGoogleMaps,
     required this.onStop,
   });
 
   final String speed;
   final String accuracy;
   final String arrival;
-  final VoidCallback onOpenGoogleMaps;
   final VoidCallback onStop;
 
   @override
@@ -159,42 +157,19 @@ class NavigationTripPanel extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                flex: 2,
-                child: OutlinedButton.icon(
-                  onPressed: onOpenGoogleMaps,
-                  icon: const HugeIcon(
-                    icon: HugeIcons.strokeRoundedMapsLocation01,
-                    size: 16,
-                  ),
-                  label: const Text(
-                    'Open in Google Maps',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 8),
-                    minimumSize: const Size(0, 44),
-                  ),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: onStop,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: theme.colorScheme.error,
+                side: BorderSide(
+                  color: theme.colorScheme.error.withValues(alpha: 0.35),
                 ),
+                minimumSize: const Size(0, 44),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: onStop,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: theme.colorScheme.error,
-                    side: BorderSide(
-                      color: theme.colorScheme.error.withValues(alpha: 0.35),
-                    ),
-                    minimumSize: const Size(0, 44),
-                  ),
-                  child: const Text('Stop'),
-                ),
-              ),
-            ],
+              child: const Text('Stop'),
+            ),
           ),
         ],
       ),

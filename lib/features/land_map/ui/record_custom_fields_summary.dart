@@ -144,9 +144,9 @@ class _RecordCustomFieldsSummaryState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE8ECF0)),
+        border: Border.all(color: colors.outlineVariant),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -159,10 +159,14 @@ class _RecordCustomFieldsSummaryState
                 color: colors.primary,
               ),
               const SizedBox(width: 8),
-              const Expanded(
+              Expanded(
                 child: Text(
                   'Custom fields',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: colors.onSurface,
+                  ),
                 ),
               ),
               if (!loading)
@@ -178,7 +182,7 @@ class _RecordCustomFieldsSummaryState
                 ),
             ],
           ),
-          const Divider(height: 20),
+          Divider(height: 20, color: colors.outlineVariant),
           if (!current)
             const _SummaryMessage(
               icon: HugeIcons.strokeRoundedAlertCircle,
@@ -211,7 +215,7 @@ class _RecordCustomFieldsSummaryState
             for (var index = 0; index < fields.length; index++) ...[
               _CustomFieldRow(field: fields[index]),
               if (index != fields.length - 1)
-                const Divider(height: 20, color: Color(0xFFE8ECF0)),
+                Divider(height: 20, color: colors.outlineVariant),
             ],
         ],
       ),
@@ -226,6 +230,7 @@ class _CustomFieldRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     final icon = switch (field.type) {
       'number' => HugeIcons.strokeRoundedCalculator01,
       'date' => HugeIcons.strokeRoundedCalendar03,
@@ -259,7 +264,10 @@ class _CustomFieldRow extends StatelessWidget {
             children: [
               Text(
                 field.name,
-                style: const TextStyle(fontSize: 11, color: Color(0xFF667085)),
+                style: TextStyle(
+                  fontSize: 11,
+                  color: colors.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 3),
               Text(
@@ -268,8 +276,8 @@ class _CustomFieldRow extends StatelessWidget {
                   fontSize: 13,
                   fontWeight: unset ? FontWeight.w400 : FontWeight.w600,
                   color: unset
-                      ? const Color(0xFF98A2B3)
-                      : const Color(0xFF17212F),
+                      ? colors.onSurfaceVariant
+                      : colors.onSurface,
                 ),
               ),
             ],
@@ -295,16 +303,20 @@ class _SummaryMessage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          HugeIcon(icon: icon, size: 18, color: const Color(0xFF98A2B3)),
+          HugeIcon(icon: icon, size: 18, color: colors.onSurfaceVariant),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               text,
-              style: const TextStyle(fontSize: 12, color: Color(0xFF667085)),
+              style: TextStyle(
+                fontSize: 12,
+                color: colors.onSurfaceVariant,
+              ),
             ),
           ),
           if (actionLabel != null && onAction != null)

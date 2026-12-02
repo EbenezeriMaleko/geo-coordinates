@@ -4,8 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hive/hive.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:taref_gps/core/theme/app_theme.dart';
 import 'package:taref_gps/features/auth/models/auth_models.dart';
 import 'package:taref_gps/features/auth/providers/auth_provider.dart';
 import 'package:taref_gps/features/workspaces/workspace_provider.dart';
@@ -120,4 +122,66 @@ void main() {
       },
     );
   }
+
+  testWidgets('custom fields use theme colors in dark mode', (tester) async {
+    final client = MockClient((_) async {
+      return http.Response(
+        jsonEncode({
+          'data': {
+            'fields': [
+              {'name': 'Inspection reference', 'type': 'text', 'value': 'QA-1'},
+            ],
+            'revision': 'a' * 64,
+            'can_edit_record': true,
+            'policy': {'editable': true},
+          },
+        }),
+        200,
+      );
+    });
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          authSessionProvider.overrideWith(_Session.new),
+          workspaceProvider.overrideWith(_Workspace.new),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.dark,
+          home: RecordCustomFieldsPage(
+            record: '1',
+            company: null,
+            client: client,
+          ),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final colors = AppTheme.dark.colorScheme;
+    final backIcon = tester.widget<HugeIcon>(
+      find.descendant(
+        of: find.byTooltip('Back'),
+        matching: find.byType(HugeIcon),
+      ),
+    );
+    expect(backIcon.color, colors.primary);
+    expect(
+      tester
+          .widget<InputDecorator>(find.byType(InputDecorator))
+          .decoration
+          .fillColor,
+      colors.surfaceContainerHighest,
+    );
+    expect(
+      tester
+          .widget<Text>(find.text('Additional information for this location.'))
+          .style
+          ?.color,
+      colors.onSurfaceVariant,
+    );
+    expect(tester.takeException(), isNull);
+    await tester.pumpWidget(const SizedBox());
+    await tester.pumpAndSettle();
+  });
 }

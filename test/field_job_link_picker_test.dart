@@ -135,7 +135,7 @@ void main() {
           .first,
     );
     final label = tester.widget<Text>(find.text('Survey project'));
-    expect(card.color, theme.colorScheme.surface);
+    expect(card.color, theme.colorScheme.surfaceContainerLow);
     expect(label.style?.color, theme.colorScheme.onSurface);
     expect(tester.takeException(), isNull);
   });

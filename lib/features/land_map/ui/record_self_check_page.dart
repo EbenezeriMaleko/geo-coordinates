@@ -163,14 +163,14 @@ class _RecordSelfCheckPageState extends ConsumerState<RecordSelfCheckPage> {
   Widget build(BuildContext context) {
     ref.watch(authSessionProvider);
     ref.watch(workspaceProvider);
-    const accent = Color(0xFF001F3F);
+    final accent = Theme.of(context).colorScheme.primary;
     return WorkspaceScaffold(
       company: widget.company != null,
       appBar: AppBar(
         leading: IconButton(
           tooltip: 'Back',
           onPressed: () => Navigator.of(context).maybePop(),
-          icon: const HugeIcon(
+          icon: HugeIcon(
             icon: HugeIcons.strokeRoundedArrowLeft01,
             size: 22,
             color: accent,
@@ -182,7 +182,7 @@ class _RecordSelfCheckPageState extends ConsumerState<RecordSelfCheckPage> {
           IconButton(
             tooltip: 'Refresh',
             onPressed: loading ? null : load,
-            icon: const HugeIcon(
+            icon: HugeIcon(
               icon: HugeIcons.strokeRoundedRefresh,
               size: 20,
               color: accent,
@@ -316,25 +316,34 @@ class _SelfCheckCard extends StatelessWidget {
           ),
           const Divider(height: 24),
           _metric(
+            context,
             'Difference',
             '${check.differenceMeters.toStringAsFixed(2)} m',
           ),
           _metric(
+            context,
             'Allowed tolerance',
             '${check.toleranceMeters.toStringAsFixed(2)} m',
           ),
           _metric(
+            context,
             'Device accuracy',
             '${check.deviceAccuracyMeters.toStringAsFixed(2)} m',
           ),
-          _metric('Checked by', check.checkerName ?? 'Unknown user'),
-          _metric('Checked at', dateLabel, last: true),
+          _metric(context, 'Checked by', check.checkerName ?? 'Unknown user'),
+          _metric(context, 'Checked at', dateLabel, last: true),
         ],
       ),
     );
   }
 
-  Widget _metric(String label, String value, {bool last = false}) {
+  Widget _metric(
+    BuildContext context,
+    String label,
+    String value, {
+    bool last = false,
+  }) {
+    final colors = Theme.of(context).colorScheme;
     return Padding(
       padding: EdgeInsets.only(bottom: last ? 0 : 10),
       child: Row(
@@ -342,7 +351,7 @@ class _SelfCheckCard extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(fontSize: 12, color: Color(0xFF667085)),
+              style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
             ),
           ),
           const SizedBox(width: 12),
@@ -350,7 +359,11 @@ class _SelfCheckCard extends StatelessWidget {
             child: Text(
               value,
               textAlign: TextAlign.right,
-              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: colors.onSurface,
+              ),
             ),
           ),
         ],
