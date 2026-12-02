@@ -63,7 +63,7 @@ class LibraryRecordScaffold extends StatelessWidget {
           ),
           floatingLabelStyle: TextStyle(
             color: accent,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
           ),
         ),
         filledButtonTheme: FilledButtonThemeData(
@@ -75,7 +75,7 @@ class LibraryRecordScaffold extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
             textStyle: const TextStyle(
               fontSize: 14.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ),
@@ -101,7 +101,7 @@ class LibraryRecordScaffold extends StatelessWidget {
           ),
           titleTextStyle: base.textTheme.bodyLarge?.copyWith(
             color: colors.onSurface,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
           ),
           subtitleTextStyle: base.textTheme.bodySmall?.copyWith(
             color: colors.onSurfaceVariant,

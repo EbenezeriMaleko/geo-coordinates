@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -6,9 +7,8 @@ import 'package:hugeicons/hugeicons.dart';
 
 import '../../../core/network/api_client.dart';
 import '../../auth/providers/auth_provider.dart';
-import '../../widget/app_backarrow.dart'; // adjust to your file name/path
+import '../../widget/app_backarrow.dart';
 import '../services/push_notification_service.dart';
-import '../services/notification_navigation.dart';
 
 class NotificationsPage extends ConsumerStatefulWidget {
   const NotificationsPage({super.key});
@@ -228,7 +228,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                   'Mobile push notifications',
                   style: TextStyle(
                     fontSize: 14.5,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: scheme.onSurface,
                   ),
                 ),
@@ -271,11 +271,13 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
           onTap: () async {
-            await _markRead(item);
-            if (!mounted) return;
-            await NotificationNavigation.open(
-              notificationsNavigatorKey,
-              item.data,
+            unawaited(_markRead(item));
+            await showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              useSafeArea: true,
+              backgroundColor: scheme.surface,
+              builder: (_) => _NotificationDetailsSheet(item: item),
             );
           },
           child: Padding(
@@ -312,7 +314,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                               style: TextStyle(
                                 fontSize: 14.5,
                                 fontWeight: unread
-                                    ? FontWeight.w700
+                                    ? FontWeight.w500
                                     : FontWeight.w500,
                                 color: scheme.onSurface,
                               ),
@@ -460,7 +462,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
               'Notifications',
               style: TextStyle(
                 fontSize: 17,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
@@ -477,7 +479,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
                   style: TextStyle(
                     color: Theme.of(context).colorScheme.onPrimary,
                     fontSize: 11.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
@@ -545,6 +547,111 @@ class _InboxItem {
           DateTime.tryParse(json['created_at']?.toString() ?? '') ??
           DateTime.now(),
       readAt: json['read_at']?.toString(),
+    );
+  }
+}
+
+class _NotificationDetailsSheet extends StatelessWidget {
+  const _NotificationDetailsSheet({required this.item});
+
+  final _InboxItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final localizations = MaterialLocalizations.of(context);
+    final receivedAt =
+        '${localizations.formatMediumDate(item.createdAt)} · '
+        '${localizations.formatTimeOfDay(TimeOfDay.fromDateTime(item.createdAt))}';
+
+    return SafeArea(
+      top: false,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 42,
+                  height: 42,
+                  decoration: BoxDecoration(
+                    color: colors.primary.withValues(alpha: 0.10),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  alignment: Alignment.center,
+                  child: HugeIcon(
+                    icon: HugeIcons.strokeRoundedMegaphone01,
+                    color: colors.primary,
+                    size: 21,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    'Notification details',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      fontWeight: FontWeight.w500,
+                      color: colors.onSurface,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            Text(
+              item.title,
+              style: theme.textTheme.titleLarge?.copyWith(
+                fontSize: 18,
+                fontWeight: FontWeight.w500,
+                color: colors.onSurface,
+              ),
+            ),
+            if (item.body.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(
+                item.body,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  height: 1.5,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ],
+            const SizedBox(height: 20),
+            Divider(color: colors.outlineVariant),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                HugeIcon(
+                  icon: HugeIcons.strokeRoundedClock01,
+                  color: colors.onSurfaceVariant,
+                  size: 16,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Received $receivedAt',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Close'),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

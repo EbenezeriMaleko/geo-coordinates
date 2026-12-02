@@ -22,7 +22,7 @@ class RecordDetailValue extends StatelessWidget {
         label,
         style: TextStyle(
           fontSize: 12,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
           color: colors.onSurfaceVariant,
         ),
       );
@@ -30,7 +30,7 @@ class RecordDetailValue extends StatelessWidget {
         value,
         style: TextStyle(
           fontSize: 13,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
           color: colors.onSurface,
         ),
       );

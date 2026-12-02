@@ -78,7 +78,7 @@ class PlanSummaryCard extends ConsumerWidget {
                           'CURRENT PLAN',
                           style: TextStyle(
                             fontSize: 10.5,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                             letterSpacing: 0.7,
                             color: scheme.onSurfaceVariant,
                           ),
@@ -90,7 +90,7 @@ class PlanSummaryCard extends ConsumerWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 16,
-                            fontWeight: FontWeight.w800,
+                            fontWeight: FontWeight.w500,
                             color: scheme.onSurface,
                           ),
                         ),
@@ -125,7 +125,7 @@ class PlanSummaryCard extends ConsumerWidget {
                         'Pending',
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: dark ? const Color(0xFFFFC36A) : _amber,
                         ),
                       ),

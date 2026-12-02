@@ -501,108 +501,113 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
           body: Column(
             children: [
               if (widget.showEmbeddedToolbar)
-  Padding(
-    padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-    child: Row(
-      children: [
-        // ── Normal mode: title + sort + more ──
-        if (!_selectionMode) ...[
-          Expanded(
-            child: Text(
-              l10n.t('Library'),
-              style: Theme.of(context)
-                  .textTheme
-                  .titleLarge
-                  ?.copyWith(fontWeight: FontWeight.w800),
-            ),
-          ),
-          IconButton.filledTonal(
-            onPressed: _showSortSheet,
-            style: IconButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
-              fixedSize: const Size(44, 44),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            icon: HugeIcon(
-              icon: HugeIcons.strokeRoundedSorting05,
-              size: 20,
-              color: _sort != _SavedSort.newest
-                  ? Theme.of(context).colorScheme.primary
-                  : Theme.of(context).colorScheme.onSurface,
-            ),
-            tooltip: l10n.t('Sort'),
-          ),
-          const SizedBox(width: 8),
-          IconButton.filledTonal(
-            onPressed: _showPageMenu,
-            style: IconButton.styleFrom(
-              backgroundColor: Theme.of(context).colorScheme.surfaceContainerHigh,
-              fixedSize: const Size(44, 44),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            icon: HugeIcon(
-              icon: HugeIcons.strokeRoundedMoreHorizontal,
-              size: 20,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
-            tooltip: l10n.t('More'),
-          ),
-        ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                  child: Row(
+                    children: [
+                      // ── Normal mode: title + sort + more ──
+                      if (!_selectionMode) ...[
+                        Expanded(
+                          child: Text(
+                            l10n.t('Library'),
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(fontWeight: FontWeight.w500),
+                          ),
+                        ),
+                        IconButton.filledTonal(
+                          onPressed: _showSortSheet,
+                          style: IconButton.styleFrom(
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainerHigh,
+                            fixedSize: const Size(44, 44),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          icon: HugeIcon(
+                            icon: HugeIcons.strokeRoundedSorting05,
+                            size: 20,
+                            color: _sort != _SavedSort.newest
+                                ? Theme.of(context).colorScheme.primary
+                                : Theme.of(context).colorScheme.onSurface,
+                          ),
+                          tooltip: l10n.t('Sort'),
+                        ),
+                        const SizedBox(width: 8),
+                        IconButton.filledTonal(
+                          onPressed: _showPageMenu,
+                          style: IconButton.styleFrom(
+                            backgroundColor: Theme.of(
+                              context,
+                            ).colorScheme.surfaceContainerHigh,
+                            fixedSize: const Size(44, 44),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          icon: HugeIcon(
+                            icon: HugeIcons.strokeRoundedMoreHorizontal,
+                            size: 20,
+                            color: Theme.of(context).colorScheme.onSurface,
+                          ),
+                          tooltip: l10n.t('More'),
+                        ),
+                      ],
 
-        // ── Selection mode: count + actions ──
-        if (_selectionMode) ...[
-          Text(
-            l10n.t(
-              '{count} selected',
-              params: {'count': '${_selectedIds.length}'},
-            ),
-            style: Theme.of(context)
-                .textTheme
-                .titleSmall
-                ?.copyWith(fontWeight: FontWeight.w700),
-          ),
-          const Spacer(),
-          IconButton(
-            onPressed:
-                _selectedIds.isEmpty ? null : _setGroupForSelectedItems,
-            icon: const HugeIcon(
-              icon: HugeIcons.strokeRoundedFolder01,
-              size: 20,
-            ),
-            tooltip: l10n.t('Set group'),
-          ),
-          IconButton(
-            onPressed: _selectedIds.isEmpty ? null : _shareSelectedItems,
-            icon: const HugeIcon(
-              icon: HugeIcons.strokeRoundedShare01,
-              size: 20,
-            ),
-            tooltip: l10n.t('Share selected'),
-          ),
-          IconButton(
-            onPressed: _selectedIds.isEmpty ? null : _deleteSelectedItems,
-            icon: const HugeIcon(
-              icon: HugeIcons.strokeRoundedDelete02,
-              size: 20,
-            ),
-            tooltip: l10n.t('Delete selected'),
-          ),
-          IconButton(
-            onPressed: _exitSelectionMode,
-            icon: const HugeIcon(
-              icon: HugeIcons.strokeRoundedCancel01,
-              size: 20,
-            ),
-            tooltip: l10n.t('Exit selection'),
-          ),
-        ],
-      ],
-    ),
-  ),
+                      // ── Selection mode: count + actions ──
+                      if (_selectionMode) ...[
+                        Text(
+                          l10n.t(
+                            '{count} selected',
+                            params: {'count': '${_selectedIds.length}'},
+                          ),
+                          style: Theme.of(context).textTheme.titleSmall
+                              ?.copyWith(fontWeight: FontWeight.w500),
+                        ),
+                        const Spacer(),
+                        IconButton(
+                          onPressed: _selectedIds.isEmpty
+                              ? null
+                              : _setGroupForSelectedItems,
+                          icon: const HugeIcon(
+                            icon: HugeIcons.strokeRoundedFolder01,
+                            size: 20,
+                          ),
+                          tooltip: l10n.t('Set group'),
+                        ),
+                        IconButton(
+                          onPressed: _selectedIds.isEmpty
+                              ? null
+                              : _shareSelectedItems,
+                          icon: const HugeIcon(
+                            icon: HugeIcons.strokeRoundedShare01,
+                            size: 20,
+                          ),
+                          tooltip: l10n.t('Share selected'),
+                        ),
+                        IconButton(
+                          onPressed: _selectedIds.isEmpty
+                              ? null
+                              : _deleteSelectedItems,
+                          icon: const HugeIcon(
+                            icon: HugeIcons.strokeRoundedDelete02,
+                            size: 20,
+                          ),
+                          tooltip: l10n.t('Delete selected'),
+                        ),
+                        IconButton(
+                          onPressed: _exitSelectionMode,
+                          icon: const HugeIcon(
+                            icon: HugeIcons.strokeRoundedCancel01,
+                            size: 20,
+                          ),
+                          tooltip: l10n.t('Exit selection'),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               if (_showSurveyInvitation && widget.isActive && !_selectionMode)
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
@@ -637,7 +642,7 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
                                     context,
                                   ).colorScheme.onPrimaryContainer,
                                   fontSize: 14,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ),
@@ -781,15 +786,20 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
                               ).colorScheme.surfaceContainerLow,
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child:Row(
+                            child: Row(
                               children: [
                                 Expanded(
                                   child: SavedPill(
                                     accent: _accent,
                                     label: l10n.t('All'),
                                     count: items.length,
-                                    selected: _contentSection == _SavedContentSection.all,
-                                    onTap: () => setState(() => _contentSection = _SavedContentSection.all),
+                                    selected:
+                                        _contentSection ==
+                                        _SavedContentSection.all,
+                                    onTap: () => setState(
+                                      () => _contentSection =
+                                          _SavedContentSection.all,
+                                    ),
                                   ),
                                 ),
                                 Expanded(
@@ -797,8 +807,13 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
                                     accent: _accent,
                                     label: l10n.t('Area'),
                                     count: counts.fields,
-                                    selected: _contentSection == _SavedContentSection.fields,
-                                    onTap: () => setState(() => _contentSection = _SavedContentSection.fields),
+                                    selected:
+                                        _contentSection ==
+                                        _SavedContentSection.fields,
+                                    onTap: () => setState(
+                                      () => _contentSection =
+                                          _SavedContentSection.fields,
+                                    ),
                                   ),
                                 ),
                                 Expanded(
@@ -806,8 +821,13 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
                                     accent: _accent,
                                     label: l10n.t('Route'),
                                     count: counts.distances,
-                                    selected: _contentSection == _SavedContentSection.distances,
-                                    onTap: () => setState(() => _contentSection = _SavedContentSection.distances),
+                                    selected:
+                                        _contentSection ==
+                                        _SavedContentSection.distances,
+                                    onTap: () => setState(
+                                      () => _contentSection =
+                                          _SavedContentSection.distances,
+                                    ),
                                   ),
                                 ),
                                 Expanded(
@@ -815,8 +835,13 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
                                     accent: _accent,
                                     label: l10n.t('Points'),
                                     count: counts.markers,
-                                    selected: _contentSection == _SavedContentSection.markers,
-                                    onTap: () => setState(() => _contentSection = _SavedContentSection.markers),
+                                    selected:
+                                        _contentSection ==
+                                        _SavedContentSection.markers,
+                                    onTap: () => setState(
+                                      () => _contentSection =
+                                          _SavedContentSection.markers,
+                                    ),
                                   ),
                                 ),
                               ],
@@ -841,7 +866,7 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
                                   selectedColor: _accent,
                                   labelStyle: TextStyle(
                                     fontSize: 12.5,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w500,
                                     color: _filter == _SavedFilter.cloudOnly
                                         ? colors.onPrimary
                                         : colors.onSurface,
@@ -855,11 +880,12 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
                                   side: BorderSide.none,
                                   shape: const StadiumBorder(),
                                   visualDensity: VisualDensity.compact,
-                                  backgroundColor: colors.surfaceContainerHigh,   // replaces colors.surface
+                                  backgroundColor: colors
+                                      .surfaceContainerHigh, // replaces colors.surface
                                 );
                               }
                               final group = groups[index];
-                              
+
                               return ChoiceChip(
                                 label: Text(
                                   group == 'General' || group == 'All groups'
@@ -1056,7 +1082,7 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
                 l10n.t('Add manually'),
                 style: TextStyle(
                   color: Theme.of(context).colorScheme.onPrimary,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),
@@ -3287,7 +3313,7 @@ class _SavedLocationCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontSize: 14.5,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
               SizedBox(height: compactMode ? 2 : 4),
@@ -3359,7 +3385,7 @@ class _SavedLocationCard extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodyMedium?.copyWith(
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   fontSize: 15,
                 ),
               ),
@@ -3434,7 +3460,7 @@ class _SavedLocationCard extends StatelessWidget {
                 name,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontSize: 14.5,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),
@@ -3468,7 +3494,7 @@ class _SavedLocationCard extends StatelessWidget {
             '${l10n.t('Group')}: $group',
             style: theme.textTheme.bodySmall?.copyWith(
               color: theme.colorScheme.primary,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -3535,7 +3561,7 @@ class _SavedLocationCard extends StatelessWidget {
                   child: Text(
                     '${l10n.t(_kindLabel)} · ${_measurementLabel(l10n)}',
                     style: theme.textTheme.labelSmall?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -3564,7 +3590,7 @@ class _SavedLocationCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.titleMedium?.copyWith(
                   fontSize: 14.5,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),
@@ -3749,7 +3775,7 @@ class _EditRemoteLandSheetState extends ConsumerState<_EditRemoteLandSheet> {
                 children: [
                   Text(
                     context.l10n.t('Edit cloud land'),
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.w500),
                   ),
                   const SizedBox(height: 18),
                   TextFormField(
@@ -4147,7 +4173,7 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                                   context.l10n.t(_typeBadgeLabel(type)),
                                   style: TextStyle(
                                     fontSize: 11,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w500,
                                     color: badgeColor,
                                   ),
                                 ),
@@ -4168,7 +4194,7 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: theme.textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w500,
                               color: theme.colorScheme.onSurface,
                               fontSize: 18,
                             ),
@@ -4467,7 +4493,7 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                 context.l10n.t('Details'),
                 style: TextStyle(
                   fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -4496,7 +4522,7 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
               'Customer & parcel',
               style: Theme.of(
                 context,
-              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+              ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w500),
             ),
             const SizedBox(height: 14),
           ],
@@ -4515,7 +4541,7 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
             'Measurements & dates',
             style: Theme.of(
               context,
-            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w500),
           ),
           const SizedBox(height: 14),
           if (perimeterText != null)
@@ -4605,7 +4631,7 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                 ),
                 style: TextStyle(
                   fontSize: 13,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -4689,7 +4715,7 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                             label,
                             style: TextStyle(
                               fontSize: 13,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                               color: theme.colorScheme.onSurface,
                             ),
                           ),
@@ -4726,7 +4752,7 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                                 fontSize: 10,
                                 fontWeight: accuracy == null
                                     ? FontWeight.w400
-                                    : FontWeight.w600,
+                                    : FontWeight.w500,
                                 color: accuracy == null
                                     ? theme.colorScheme.onSurfaceVariant
                                     : theme.colorScheme.primary,
@@ -4776,7 +4802,7 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                       ),
                 style: TextStyle(
                   fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: theme.colorScheme.primary,
                 ),
               ),
@@ -5261,7 +5287,7 @@ class _ActionRow extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 14.5,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: c,
                 ),
               ),
@@ -5744,7 +5770,7 @@ class _ManualCoordinateEntrySheetState
                           Text(
                             l10n.t('Add location manually'),
                             style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w500,
                               color: colors.onSurface,
                             ),
                           ),
@@ -5794,14 +5820,6 @@ class _ManualCoordinateEntrySheetState
                         label: l10n.t('Place'),
                         hint: l10n.t('e.g. Dodoma, Tanzania'),
                         icon: HugeIcons.strokeRoundedLocation01,
-                      ),
-                      const SizedBox(height: 10),
-                      _Field(
-                        controller: _phoneController,
-                        label: l10n.t('Phone'),
-                        hint: l10n.t('Contact number'),
-                        icon: HugeIcons.strokeRoundedCall,
-                        keyboardType: TextInputType.phone,
                       ),
                       const SizedBox(height: 10),
                       _Field(
@@ -5926,7 +5944,7 @@ class _ManualCoordinateEntrySheetState
                                         l10n.t('Lat / Lng'),
                                         style: TextStyle(
                                           fontSize: 13,
-                                          fontWeight: FontWeight.w700,
+                                          fontWeight: FontWeight.w500,
                                           color:
                                               _inputMode ==
                                                   _CoordInputMode.latLng
@@ -5970,7 +5988,7 @@ class _ManualCoordinateEntrySheetState
                                         l10n.t('UTM'),
                                         style: TextStyle(
                                           fontSize: 13,
-                                          fontWeight: FontWeight.w700,
+                                          fontWeight: FontWeight.w500,
                                           color:
                                               _inputMode == _CoordInputMode.utm
                                               ? colors.onPrimary
@@ -6050,7 +6068,7 @@ class _ManualCoordinateEntrySheetState
                                   _feedbackMessage!,
                                   style: TextStyle(
                                     fontSize: 12,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w500,
                                     color: _feedbackIsError
                                         ? colors.onErrorContainer
                                         : colors.onTertiaryContainer,
@@ -6127,7 +6145,7 @@ class _ManualCoordinateEntrySheetState
                                                   point.label,
                                                   style: TextStyle(
                                                     fontSize: 12,
-                                                    fontWeight: FontWeight.w700,
+                                                    fontWeight: FontWeight.w500,
                                                     color: colors.onSurface,
                                                   ),
                                                 ),
@@ -6214,7 +6232,7 @@ class _ManualCoordinateEntrySheetState
                                     l10n.t('Save location'),
                                     style: TextStyle(
                                       fontSize: 16,
-                                      fontWeight: FontWeight.w700,
+                                      fontWeight: FontWeight.w500,
                                     ),
                                   ),
                           ),
@@ -6244,7 +6262,7 @@ class _SectionHeader extends StatelessWidget {
       title.toUpperCase(),
       style: TextStyle(
         fontSize: 11.5,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w500,
         color: Theme.of(context).colorScheme.onSurfaceVariant,
         letterSpacing: 0.6,
       ),
@@ -6291,7 +6309,7 @@ class _RecordTypeChip extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   color: selected ? colors.onPrimary : colors.onSurfaceVariant,
                 ),
               ),
@@ -6332,7 +6350,7 @@ class _Field extends StatelessWidget {
           label,
           style: TextStyle(
             fontSize: 12,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
             color: colors.onSurface,
           ),
         ),
@@ -6354,7 +6372,8 @@ class _Field extends StatelessWidget {
               ),
             ),
             filled: true,
-            fillColor: colors.onSurface.withValues(alpha: 0.06),            border: OutlineInputBorder(
+            fillColor: colors.onSurface.withValues(alpha: 0.06),
+            border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
               borderSide: BorderSide.none,
             ),
@@ -6379,6 +6398,7 @@ class _Field extends StatelessWidget {
     );
   }
 }
+
 class _LatLngInputSection extends StatelessWidget {
   final TextEditingController latController;
   final TextEditingController lngController;
@@ -6552,7 +6572,7 @@ class _UtmInputSection extends StatelessWidget {
                       context.l10n.t('Hemisphere'),
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: colors.onSurface,
                       ),
                     ),
@@ -6585,7 +6605,7 @@ class _UtmInputSection extends StatelessWidget {
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
                                     fontSize: 13,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w500,
                                     color: selected
                                         ? colors.onPrimary
                                         : colors.onSurfaceVariant,
@@ -6659,7 +6679,7 @@ class _CompactField extends StatelessWidget {
           label,
           style: TextStyle(
             fontSize: 11,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
             color: colors.onSurface,
           ),
         ),
@@ -6673,7 +6693,8 @@ class _CompactField extends StatelessWidget {
             hintText: hint,
             hintStyle: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
             filled: true,
-            fillColor: colors.onSurface.withValues(alpha: 0.07),            isDense: true,
+            fillColor: colors.onSurface.withValues(alpha: 0.07),
+            isDense: true,
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(14),
               borderSide: BorderSide.none,

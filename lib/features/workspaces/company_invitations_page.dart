@@ -259,7 +259,7 @@ class _CompanyInvitationsPageState
                   _initials(company),
                   style: TextStyle(
                     fontSize: 17,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w500,
                     color: accent,
                   ),
                 ),
@@ -275,7 +275,7 @@ class _CompanyInvitationsPageState
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 15.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
@@ -293,7 +293,7 @@ class _CompanyInvitationsPageState
                         role,
                         style: TextStyle(
                           fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: accent,
                         ),
                       ),
@@ -337,7 +337,7 @@ class _CompanyInvitationsPageState
                     'Decline',
                     style: TextStyle(
                       fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -371,7 +371,7 @@ class _CompanyInvitationsPageState
                     isBusy ? 'Saving...' : 'Accept invitation',
                     style: TextStyle(
                       fontSize: 13.5,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -412,7 +412,7 @@ class _CompanyInvitationsPageState
             leading: AppBackButton(),
             title: Text(
               'Company invitations',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
             ),
             centerTitle: true,
             actions: [
@@ -448,7 +448,7 @@ class _CompanyInvitationsPageState
                         'Unable to load invitations',
                         style: TextStyle(
                           fontSize: 15,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                       SizedBox(height: 12),
@@ -496,7 +496,7 @@ class _CompanyInvitationsPageState
                               'No pending invitations',
                               style: TextStyle(
                                 fontSize: 15.5,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w500,
                                 color: Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
@@ -591,7 +591,7 @@ class _RespondSheet extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   fontSize: 19,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w500,
                   color: Theme.of(context).colorScheme.onSurface,
                 ),
               ),
@@ -623,7 +623,7 @@ class _RespondSheet extends StatelessWidget {
                     accept ? 'Accept invitation' : 'Decline invitation',
                     style: TextStyle(
                       fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -637,7 +637,7 @@ class _RespondSheet extends StatelessWidget {
                     'Cancel',
                     style: TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),

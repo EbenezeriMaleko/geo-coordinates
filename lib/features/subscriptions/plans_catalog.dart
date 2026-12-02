@@ -199,16 +199,23 @@ class _PlansCatalogPageState extends ConsumerState<PlansCatalogPage> {
 
   Future<bool> _confirmRequest(Map plan, String? currentName) async {
     final isCompany = ref.read(workspaceProvider).activeCompanyId != null;
+    final colors = Theme.of(context).colorScheme;
+    final accent = colors.brightness == Brightness.dark
+        ? colors.primary
+        : isCompany
+        ? _companyAccent
+        : _personalAccent;
     final result = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      showDragHandle: false,
       backgroundColor: Theme.of(context).colorScheme.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       builder: (_) => _RequestSheet(
-        accent: isCompany ? _companyAccent : _personalAccent,
+        accent: accent,
         planName: '${plan['name']}',
         currentName: currentName,
         priceLabel: _priceLabel(plan),
@@ -284,6 +291,7 @@ class _PlansCatalogPageState extends ConsumerState<PlansCatalogPage> {
         appBar: AppBar(
           backgroundColor: baseTheme.colorScheme.surface,
           foregroundColor: baseTheme.colorScheme.onSurface,
+          iconTheme: IconThemeData(color: baseTheme.colorScheme.onSurface),
           centerTitle: true,
           surfaceTintColor: Colors.transparent,
           scrolledUnderElevation: 0,
@@ -291,7 +299,12 @@ class _PlansCatalogPageState extends ConsumerState<PlansCatalogPage> {
           leading: const AppBackButton(),
           title: const Text(
             'Plans & Features',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
+          ),
+          titleTextStyle: baseTheme.textTheme.titleLarge?.copyWith(
+            color: baseTheme.colorScheme.onSurface,
+            fontSize: 17,
+            fontWeight: FontWeight.w500,
           ),
         ),
         body: overview.when(
@@ -310,7 +323,7 @@ class _PlansCatalogPageState extends ConsumerState<PlansCatalogPage> {
                   const SizedBox(height: 12),
                   const Text(
                     'Plans are unavailable',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w500),
                   ),
                   const SizedBox(height: 12),
                   FilledButton.tonal(
@@ -463,7 +476,7 @@ class _PlansCatalogPageState extends ConsumerState<PlansCatalogPage> {
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 14,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w500,
                                     color: Theme.of(
                                       context,
                                     ).colorScheme.onSurface,
@@ -525,7 +538,7 @@ class _PlansCatalogPageState extends ConsumerState<PlansCatalogPage> {
                                         style: TextStyle(
                                           color: accent,
                                           fontSize: 13.5,
-                                          fontWeight: FontWeight.w700,
+                                          fontWeight: FontWeight.w500,
                                         ),
                                       ),
                                     ),
@@ -543,6 +556,11 @@ class _PlansCatalogPageState extends ConsumerState<PlansCatalogPage> {
                                       )
                                     : null,
                                 style: FilledButton.styleFrom(
+                                  foregroundColor: buttonEnabled
+                                      ? Theme.of(context).colorScheme.onPrimary
+                                      : Theme.of(
+                                          context,
+                                        ).colorScheme.onSurfaceVariant,
                                   padding: const EdgeInsets.symmetric(
                                     horizontal: 18,
                                     vertical: 13,
@@ -552,12 +570,14 @@ class _PlansCatalogPageState extends ConsumerState<PlansCatalogPage> {
                                   ),
                                 ),
                                 icon: _busy
-                                    ? const SizedBox(
+                                    ? SizedBox(
                                         width: 16,
                                         height: 16,
                                         child: CircularProgressIndicator(
                                           strokeWidth: 2,
-                                          color: Colors.white,
+                                          color: Theme.of(
+                                            context,
+                                          ).colorScheme.onSurfaceVariant,
                                         ),
                                       )
                                     : HugeIcon(
@@ -577,7 +597,7 @@ class _PlansCatalogPageState extends ConsumerState<PlansCatalogPage> {
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontSize: 13.5,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                               ),
@@ -657,7 +677,7 @@ class _PlanDetailCard extends StatelessWidget {
                       '${plan['name']}',
                       style: TextStyle(
                         fontSize: 18,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w500,
                         color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
@@ -676,7 +696,7 @@ class _PlanDetailCard extends StatelessWidget {
                         'Current plan',
                         style: TextStyle(
                           fontSize: 11,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: accent,
                         ),
                       ),
@@ -691,7 +711,7 @@ class _PlanDetailCard extends StatelessWidget {
                       text: _money(plan['currency'], plan['price']),
                       style: TextStyle(
                         fontSize: 30,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w500,
                         color: accent,
                       ),
                     ),
@@ -724,7 +744,7 @@ class _PlanDetailCard extends StatelessWidget {
                 "WHAT'S INCLUDED",
                 style: TextStyle(
                   fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   letterSpacing: 0.6,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
@@ -807,7 +827,7 @@ class _FeatureRow extends StatelessWidget {
               feature.value!,
               style: TextStyle(
                 fontSize: 13.5,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 color: included
                     ? accent
                     : Theme.of(context).colorScheme.onSurfaceVariant,
@@ -849,7 +869,7 @@ class _RequestSheet extends StatelessWidget {
           label,
           style: TextStyle(
             fontSize: 10.5,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
             letterSpacing: 0.7,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
@@ -862,7 +882,7 @@ class _RequestSheet extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             fontSize: 15,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w500,
             color: highlight ? accent : Theme.of(context).colorScheme.onSurface,
           ),
         ),
@@ -891,7 +911,7 @@ class _RequestSheet extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
@@ -919,7 +939,7 @@ class _RequestSheet extends StatelessWidget {
               '$number',
               style: TextStyle(
                 fontSize: 11.5,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w500,
                 color: accent,
               ),
             ),
@@ -981,7 +1001,7 @@ class _RequestSheet extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 19,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w500,
                 color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
@@ -1064,7 +1084,7 @@ class _RequestSheet extends StatelessWidget {
                 'WHAT HAPPENS NEXT',
                 style: TextStyle(
                   fontSize: 11.5,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   letterSpacing: 0.6,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
@@ -1118,19 +1138,20 @@ class _RequestSheet extends StatelessWidget {
                 onPressed: () => Navigator.pop(context, true),
                 style: FilledButton.styleFrom(
                   backgroundColor: accent,
+                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
                   padding: const EdgeInsets.symmetric(vertical: 14),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                icon: const HugeIcon(
+                icon: HugeIcon(
                   icon: HugeIcons.strokeRoundedSent,
-                  color: Colors.white,
+                  color: Theme.of(context).colorScheme.onPrimary,
                   size: 18,
                 ),
                 label: const Text(
                   'Submit request',
-                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500),
                 ),
               ),
             ),
@@ -1143,7 +1164,7 @@ class _RequestSheet extends StatelessWidget {
                   'Cancel',
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),

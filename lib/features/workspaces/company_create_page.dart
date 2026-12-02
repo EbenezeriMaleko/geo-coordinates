@@ -160,7 +160,7 @@ class _CompanyCreatePageState extends ConsumerState<CompanyCreatePage> {
       labelStyle: TextStyle(fontSize: 14, color: Theme.of(context).colorScheme.onSurfaceVariant),
       floatingLabelStyle: TextStyle(
         fontSize: 13,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
         color: Theme.of(context).colorScheme.primary,
       ),
       prefixIcon: Padding(
@@ -183,7 +183,7 @@ class _CompanyCreatePageState extends ConsumerState<CompanyCreatePage> {
       text,
       style: TextStyle(
         fontSize: 11.5,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w500,
         letterSpacing: 0.6,
         color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
@@ -226,7 +226,7 @@ class _CompanyCreatePageState extends ConsumerState<CompanyCreatePage> {
                   title,
                   style: TextStyle(
                     fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
@@ -320,7 +320,7 @@ class _CompanyCreatePageState extends ConsumerState<CompanyCreatePage> {
                       busy ? 'Checking...' : 'Check workspaces',
                       style: TextStyle(
                         fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   )
@@ -351,7 +351,7 @@ class _CompanyCreatePageState extends ConsumerState<CompanyCreatePage> {
                       busy ? 'Creating...' : 'Create company',
                       style: TextStyle(
                         fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
@@ -382,7 +382,7 @@ class _CompanyCreatePageState extends ConsumerState<CompanyCreatePage> {
             leading: AppBackButton(),
             title: Text(
               'Create company',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
             ),
             centerTitle: true,
           ),
@@ -445,7 +445,7 @@ class _CompanyCreatePageState extends ConsumerState<CompanyCreatePage> {
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
                                   fontSize: 19,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w500,
                                   color: Theme.of(context).colorScheme.onSurface,
                                 ),
                               ),

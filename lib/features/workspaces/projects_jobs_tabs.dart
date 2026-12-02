@@ -86,8 +86,8 @@ class _Tab extends StatelessWidget {
                         color: foreground,
                         fontSize: 12,
                         fontWeight: selected
-                            ? FontWeight.w700
-                            : FontWeight.w600,
+                            ? FontWeight.w500
+                            : FontWeight.w500,
                       ),
                     ),
                   ),

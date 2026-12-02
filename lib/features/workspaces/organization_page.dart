@@ -208,7 +208,7 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
       labelStyle: TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
       floatingLabelStyle: TextStyle(
         fontSize: 13,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
         color: colors.primary,
       ),
       border: border(),
@@ -288,7 +288,7 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 18,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w500,
                           color: Theme.of(context).colorScheme.onSurface,
                         ),
                       ),
@@ -441,7 +441,7 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                                 : 'Save',
                             style: TextStyle(
                               fontSize: 14.5,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
@@ -457,7 +457,7 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                             'Cancel',
                             style: TextStyle(
                               fontSize: 14,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                               color: Theme.of(
                                 context,
                               ).colorScheme.onSurfaceVariant,
@@ -514,7 +514,7 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
           text,
           style: TextStyle(
             fontSize: 11.5,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
             color: fg,
           ),
         ),
@@ -544,7 +544,7 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
             label,
             style: TextStyle(
               fontSize: 12.5,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: selected
                   ? Theme.of(context).colorScheme.onPrimary
                   : Theme.of(context).colorScheme.onSurfaceVariant,
@@ -748,7 +748,7 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: archived
                               ? colors.onSurfaceVariant
                               : colors.onSurface,
@@ -829,7 +829,7 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
               _initials(name),
               style: TextStyle(
                 fontSize: 16,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w500,
                 color: isLead
                     ? Theme.of(context).colorScheme.onPrimary
                     : Theme.of(context).colorScheme.primary,
@@ -847,7 +847,7 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
@@ -948,7 +948,7 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
             'No results found',
             style: TextStyle(
               fontSize: 15.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
@@ -981,7 +981,7 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                   'Page $page of $last',
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
@@ -1060,7 +1060,7 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
           leading: AppBackButton(),
           title: Text(
             widget.teamName ?? (kind == 'teams' ? 'Teams' : 'Projects & Jobs'),
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
           ),
           centerTitle: true,
           actions: [
@@ -1135,7 +1135,7 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontSize: 13,
-                                      fontWeight: FontWeight.w700,
+                                      fontWeight: FontWeight.w500,
                                       color: baseTheme.colorScheme.primary,
                                     ),
                                   ),
@@ -1303,7 +1303,7 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                                           '$total $noun',
                                           style: TextStyle(
                                             fontSize: 12.5,
-                                            fontWeight: FontWeight.w600,
+                                            fontWeight: FontWeight.w500,
                                             color: Theme.of(
                                               context,
                                             ).colorScheme.onSurfaceVariant,
@@ -1362,7 +1362,7 @@ class _OrganizationPageState extends ConsumerState<OrganizationPage> {
                                                 : 'New team',
                                             style: TextStyle(
                                               fontSize: 13,
-                                              fontWeight: FontWeight.w700,
+                                              fontWeight: FontWeight.w500,
                                             ),
                                           ),
                                         ),
@@ -1474,7 +1474,7 @@ class _ConfirmSheet extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 19,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w500,
                 color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
@@ -1502,7 +1502,7 @@ class _ConfirmSheet extends StatelessWidget {
                 ),
                 child: Text(
                   confirmLabel,
-                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500),
                 ),
               ),
             ),
@@ -1515,7 +1515,7 @@ class _ConfirmSheet extends StatelessWidget {
                   'Cancel',
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),

@@ -194,7 +194,7 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
             value,
             style: TextStyle(
               fontSize: 12.5,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
@@ -249,7 +249,7 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     color: scheme.onSurface,
                   ),
                 ),
@@ -274,7 +274,7 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 11,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         color: isCurrent ? accent : scheme.onSurfaceVariant,
                       ),
                     ),
@@ -325,7 +325,7 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
                       ),
                 label: Text(
                   isBusy ? 'Signing out...' : 'Sign out device',
-                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500),
                 ),
               ),
             ),
@@ -363,7 +363,7 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
               'Page $page of $last',
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
@@ -413,7 +413,7 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
           ),
           title: const Text(
             'Signed-in devices',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
           ),
           centerTitle: true,
           actions: [
@@ -455,7 +455,7 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
                             'Unable to load devices',
                             style: TextStyle(
                               fontSize: 15,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                           const SizedBox(height: 12),

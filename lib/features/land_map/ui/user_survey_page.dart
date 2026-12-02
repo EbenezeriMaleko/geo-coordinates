@@ -97,10 +97,10 @@ class _UserSurveyPageState extends State<UserSurveyPage> {
         ),
         title: Text(
           l10n.t('Share your experience'),
-          style: GoogleFonts.poppins(
+          style: GoogleFonts.inter(
             color: colors.onSurface,
             fontSize: 18,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
           ),
         ),
         backgroundColor: colors.surface,
@@ -127,10 +127,10 @@ class _UserSurveyPageState extends State<UserSurveyPage> {
                   const SizedBox(height: 14),
                   Text(
                     l10n.t('Help us improve TaREF'),
-                    style: GoogleFonts.poppins(
+                    style: GoogleFonts.inter(
                       color: colors.onPrimaryContainer,
                       fontSize: 20,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -138,7 +138,7 @@ class _UserSurveyPageState extends State<UserSurveyPage> {
                     l10n.t(
                       'A few quick answers will help us understand what works and what needs attention.',
                     ),
-                    style: GoogleFonts.poppins(
+                    style: GoogleFonts.inter(
                       color: colors.onPrimaryContainer,
                       fontSize: 13,
                       height: 1.4,
@@ -231,12 +231,12 @@ class _UserSurveyPageState extends State<UserSurveyPage> {
                               ),
                               child: Text(
                                 '$score',
-                                style: GoogleFonts.poppins(
+                                style: GoogleFonts.inter(
                                   color: _satisfaction == score
                                       ? colors.onPrimary
                                       : colors.onSurface,
                                   fontSize: 16,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ),
@@ -296,7 +296,7 @@ class _UserSurveyPageState extends State<UserSurveyPage> {
                       l10n.t(
                         'Optional survey. No coordinates or saved records are collected. Your response stays on this device until it can be sent. We will retry automatically when the server is available.',
                       ),
-                      style: GoogleFonts.poppins(
+                      style: GoogleFonts.inter(
                         color: colors.onPrimaryContainer,
                         fontSize: 12,
                         height: 1.4,
@@ -316,10 +316,10 @@ class _UserSurveyPageState extends State<UserSurveyPage> {
                 ),
                 child: Text(
                   _error!,
-                  style: GoogleFonts.poppins(
+                  style: GoogleFonts.inter(
                     color: colors.onErrorContainer,
                     fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
@@ -349,9 +349,9 @@ class _UserSurveyPageState extends State<UserSurveyPage> {
               ),
               child: Text(
                 _saving ? l10n.t('Saving…') : l10n.t('Save response'),
-                style: GoogleFonts.poppins(
+                style: GoogleFonts.inter(
                   fontSize: 16,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),
@@ -379,16 +379,16 @@ class _UserSurveyPageState extends State<UserSurveyPage> {
 
   Widget _label(String text) => Text(
     text,
-    style: GoogleFonts.poppins(
+    style: GoogleFonts.inter(
       color: Theme.of(context).colorScheme.onSurface,
       fontSize: 13,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w500,
     ),
   );
 
   Widget _hint(String text) => Text(
     text,
-    style: GoogleFonts.poppins(
+    style: GoogleFonts.inter(
       color: Theme.of(context).colorScheme.onSurfaceVariant,
       fontSize: 11,
     ),
@@ -401,7 +401,7 @@ class _UserSurveyPageState extends State<UserSurveyPage> {
     final colors = Theme.of(context).colorScheme;
     return InputDecoration(
       hintText: hint,
-      hintStyle: GoogleFonts.poppins(
+      hintStyle: GoogleFonts.inter(
         color: colors.onSurfaceVariant,
         fontSize: 14,
       ),

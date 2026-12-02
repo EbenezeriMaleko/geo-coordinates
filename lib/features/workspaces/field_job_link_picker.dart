@@ -139,7 +139,7 @@ class _FieldJobLinkPickerState extends ConsumerState<FieldJobLinkPicker> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: archived
                               ? colors.onSurfaceVariant
                               : colors.onSurface,
@@ -160,7 +160,7 @@ class _FieldJobLinkPickerState extends ConsumerState<FieldJobLinkPicker> {
                             'Archived',
                             style: TextStyle(
                               fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                               color: colors.onSurfaceVariant,
                             ),
                           ),
@@ -207,7 +207,7 @@ class _FieldJobLinkPickerState extends ConsumerState<FieldJobLinkPicker> {
           'No matching items',
           style: TextStyle(
             fontSize: 15.5,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
             color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
@@ -240,7 +240,7 @@ class _FieldJobLinkPickerState extends ConsumerState<FieldJobLinkPicker> {
                   'Page $page of $last',
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: colors.onSurface,
                   ),
                 ),
@@ -295,7 +295,7 @@ class _FieldJobLinkPickerState extends ConsumerState<FieldJobLinkPicker> {
               : 'Select record',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+          style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
         ),
         centerTitle: true,
       ),
@@ -402,7 +402,7 @@ class _FieldJobLinkPickerState extends ConsumerState<FieldJobLinkPicker> {
                                   'Unable to load choices',
                                   style: TextStyle(
                                     fontSize: 15,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                                 const SizedBox(height: 12),

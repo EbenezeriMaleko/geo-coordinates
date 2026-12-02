@@ -198,7 +198,7 @@ class _CompanyOwnershipPageState extends ConsumerState<CompanyOwnershipPage> {
                   'Ownership transfer',
                   style: TextStyle(
                     fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     color: Theme.of(context).colorScheme.onTertiaryContainer,
                   ),
                 ),
@@ -256,7 +256,7 @@ class _CompanyOwnershipPageState extends ConsumerState<CompanyOwnershipPage> {
                   _initials(name),
                   style: TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w500,
                     color: Theme.of(context).colorScheme.primary,
                   ),
                 ),
@@ -272,7 +272,7 @@ class _CompanyOwnershipPageState extends ConsumerState<CompanyOwnershipPage> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
@@ -302,7 +302,7 @@ class _CompanyOwnershipPageState extends ConsumerState<CompanyOwnershipPage> {
                         companyRoleLabel(member['role']?.toString()),
                         style: TextStyle(
                           fontSize: 11.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: Theme.of(context).colorScheme.primary,
                         ),
                       ),
@@ -364,7 +364,7 @@ class _CompanyOwnershipPageState extends ConsumerState<CompanyOwnershipPage> {
             noEligible ? 'No eligible members' : 'No matching members',
             style: TextStyle(
               fontSize: 15.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
@@ -475,7 +475,7 @@ class _CompanyOwnershipPageState extends ConsumerState<CompanyOwnershipPage> {
                     busy ? 'Transferring...' : 'Transfer ownership',
                     style: TextStyle(
                       fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -523,7 +523,7 @@ class _CompanyOwnershipPageState extends ConsumerState<CompanyOwnershipPage> {
             leading: AppBackButton(),
             title: Text(
               'Transfer ownership',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
             ),
             centerTitle: true,
           ),
@@ -574,7 +574,7 @@ class _CompanyOwnershipPageState extends ConsumerState<CompanyOwnershipPage> {
                               'Unable to load members',
                               style: TextStyle(
                                 fontSize: 15,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
                             SizedBox(height: 12),
@@ -630,7 +630,7 @@ class _CompanyOwnershipPageState extends ConsumerState<CompanyOwnershipPage> {
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
                                           fontSize: 13,
-                                          fontWeight: FontWeight.w700,
+                                          fontWeight: FontWeight.w500,
                                           color: Theme.of(context).colorScheme.primary,
                                         ),
                                       ),
@@ -718,7 +718,7 @@ class _CompanyOwnershipPageState extends ConsumerState<CompanyOwnershipPage> {
                                       '${visible.length} eligible ${visible.length == 1 ? 'member' : 'members'}',
                                       style: TextStyle(
                                         fontSize: 12.5,
-                                        fontWeight: FontWeight.w600,
+                                        fontWeight: FontWeight.w500,
                                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                                       ),
                                     ),
@@ -820,7 +820,7 @@ class _TransferSheet extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 19,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w500,
                 color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
@@ -867,7 +867,7 @@ class _TransferSheet extends StatelessWidget {
                 ),
                 child: Text(
                   'Transfer ownership',
-                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500),
                 ),
               ),
             ),
@@ -880,7 +880,7 @@ class _TransferSheet extends StatelessWidget {
                   'Cancel',
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),

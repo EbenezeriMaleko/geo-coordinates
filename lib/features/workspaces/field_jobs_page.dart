@@ -139,7 +139,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
         jobStatusLabel(value),
         style: TextStyle(
           fontSize: 11.5,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w500,
           color: s.fg,
         ),
       ),
@@ -170,7 +170,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
             label,
             style: TextStyle(
               fontSize: 12.5,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: selected ? scheme.onPrimary : scheme.onSurfaceVariant,
             ),
           ),
@@ -223,7 +223,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 14.5,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: scheme.onSurface,
                         ),
                       ),
@@ -329,7 +329,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                   label.toUpperCase(),
                   style: TextStyle(
                     fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     letterSpacing: 0.6,
                     color: scheme.onSurfaceVariant,
                   ),
@@ -339,7 +339,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                   value,
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: scheme.onSurface,
                   ),
                 ),
@@ -432,7 +432,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                 job['title']?.toString() ?? 'Field job',
                 style: TextStyle(
                   fontSize: 19,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w500,
                   color: scheme.onSurface,
                 ),
               ),
@@ -456,7 +456,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                       'DESCRIPTION',
                       style: TextStyle(
                         fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         letterSpacing: 0.6,
                         color: scheme.onSurfaceVariant,
                       ),
@@ -512,7 +512,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                         'Edit and assign',
                         style: TextStyle(
                           fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
@@ -561,7 +561,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                         'Review and approval',
                         style: TextStyle(
                           fontSize: 13.5,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
@@ -608,7 +608,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
           'No field jobs found',
           style: TextStyle(
             fontSize: 15.5,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
             color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
@@ -641,7 +641,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                   'Page $page of $last',
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: scheme.onSurface,
                   ),
                 ),
@@ -716,7 +716,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
           leading: AppBackButton(),
           title: Text(
             'Projects & Jobs',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
           ),
           centerTitle: true,
           actions: [
@@ -787,7 +787,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontSize: 13,
-                                      fontWeight: FontWeight.w700,
+                                      fontWeight: FontWeight.w500,
                                       color: baseTheme.colorScheme.primary,
                                     ),
                                   ),
@@ -970,7 +970,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                                           '$total ${total == 1 ? 'job' : 'jobs'}',
                                           style: TextStyle(
                                             fontSize: 12.5,
-                                            fontWeight: FontWeight.w600,
+                                            fontWeight: FontWeight.w500,
                                             color: baseTheme
                                                 .colorScheme
                                                 .onSurfaceVariant,
@@ -1017,7 +1017,7 @@ class _FieldJobsPageState extends ConsumerState<FieldJobsPage> {
                                             'New job',
                                             style: TextStyle(
                                               fontSize: 13,
-                                              fontWeight: FontWeight.w700,
+                                              fontWeight: FontWeight.w500,
                                             ),
                                           ),
                                         ),

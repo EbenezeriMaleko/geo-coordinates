@@ -32,7 +32,7 @@ class ContactUsPage extends StatelessWidget {
         ),
         title: Text(
           l10n.t('Contact us'),
-          style: GoogleFonts.poppins(color: colors.onSurface, fontSize: 18),
+          style: GoogleFonts.inter(color: colors.onSurface, fontSize: 18),
         ),
         backgroundColor: colors.surface,
         elevation: 0.5,
@@ -100,7 +100,7 @@ class ContactUsPage extends StatelessWidget {
             style: TextStyle(
               color: colors.onPrimaryContainer,
               fontSize: 18,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w500,
             ),
           ),
           SizedBox(height: 6),
@@ -156,7 +156,7 @@ class ContactUsPage extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 12,
                         color: colors.onSurfaceVariant,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -164,7 +164,7 @@ class ContactUsPage extends StatelessWidget {
                       value,
                       style: TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: colors.onSurface,
                         height: 1.25,
                       ),

@@ -537,7 +537,7 @@ class _ParcelPdfPageState extends ConsumerState<ParcelPdfPage> {
                                     : policy!.limit}',
                                 style: const TextStyle(
                                   fontSize: 13,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ),

@@ -232,7 +232,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           color: selected ? accent : scheme.onSurfaceVariant,
         ),
       ),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
       subtitle: Text(
         subtitle,
         style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
@@ -267,8 +267,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             subtitle: context.l10n.t(
               'Personal records and each company workspace stay separate.',
             ),
-            height: MediaQuery.sizeOf(context).height * 0.72,
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Align(
                   alignment: Alignment.centerRight,
@@ -299,51 +299,49 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                     ),
                   ),
                 if (!workspace.isLoading)
-                  Flexible(
-                    child: ListView(
-                      shrinkWrap: true,
-                      children: [
-                        if (!platformAdmin)
-                          _workspaceOption(
-                            context: context,
-                            selected: workspace.activeCompanyId == null,
-                            title: context.l10n.t('Personal workspace'),
-                            subtitle: context.l10n.t('Your individual records'),
-                            onTap: () async {
-                              await ref
-                                  .read(workspaceProvider.notifier)
-                                  .selectCompany(null);
-                              if (sheetContext.mounted) {
-                                Navigator.of(sheetContext).pop();
-                              }
-                            },
-                          ),
-                        ...workspace.companies.map(
-                          (company) => _workspaceOption(
-                            context: context,
-                            selected: workspace.activeCompanyId == company.id,
-                            title: company.name,
-                            subtitle: companyRoleLabel(company.role),
-                            onTap: () async {
-                              await ref
-                                  .read(workspaceProvider.notifier)
-                                  .selectCompany(company.id);
-                              if (sheetContext.mounted) {
-                                Navigator.of(sheetContext).pop();
-                              }
-                            },
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (!platformAdmin)
+                        _workspaceOption(
+                          context: context,
+                          selected: workspace.activeCompanyId == null,
+                          title: context.l10n.t('Personal workspace'),
+                          subtitle: context.l10n.t('Your individual records'),
+                          onTap: () async {
+                            await ref
+                                .read(workspaceProvider.notifier)
+                                .selectCompany(null);
+                            if (sheetContext.mounted) {
+                              Navigator.of(sheetContext).pop();
+                            }
+                          },
+                        ),
+                      ...workspace.companies.map(
+                        (company) => _workspaceOption(
+                          context: context,
+                          selected: workspace.activeCompanyId == company.id,
+                          title: company.name,
+                          subtitle: companyRoleLabel(company.role),
+                          onTap: () async {
+                            await ref
+                                .read(workspaceProvider.notifier)
+                                .selectCompany(company.id);
+                            if (sheetContext.mounted) {
+                              Navigator.of(sheetContext).pop();
+                            }
+                          },
+                        ),
+                      ),
+                      if (workspace.companies.isEmpty)
+                        AppEmptyState(
+                          icon: HugeIcons.strokeRoundedBuilding03,
+                          title: context.l10n.t('No company workspace'),
+                          message: context.l10n.t(
+                            'No company workspace is available for this account.',
                           ),
                         ),
-                        if (workspace.companies.isEmpty)
-                          AppEmptyState(
-                            icon: HugeIcons.strokeRoundedBuilding03,
-                            title: context.l10n.t('No company workspace'),
-                            message: context.l10n.t(
-                              'No company workspace is available for this account.',
-                            ),
-                          ),
-                      ],
-                    ),
+                    ],
                   ),
               ],
             ),
@@ -407,7 +405,7 @@ class _ProfileHeader extends StatelessWidget {
                           style: TextStyle(
                             color: accent,
                             fontSize: 30,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                           ),
                         )
                       : HugeIcon(
@@ -442,7 +440,7 @@ class _ProfileHeader extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontSize: 17,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               color: scheme.onSurface,
             ),
           ),
@@ -486,7 +484,7 @@ class _ProfileHeader extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           color: accent,
                         ),
                       ),

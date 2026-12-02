@@ -52,7 +52,7 @@ class NavigationGuidanceCard extends StatelessWidget {
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 12,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
                 Text(
@@ -62,7 +62,7 @@ class NavigationGuidanceCard extends StatelessWidget {
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 19,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -213,7 +213,7 @@ class _TripMetric extends StatelessWidget {
             value,
             style: TextStyle(
               fontSize: 15,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w500,
               color: valueColor ?? theme.colorScheme.onSurface,
             ),
             maxLines: 1,

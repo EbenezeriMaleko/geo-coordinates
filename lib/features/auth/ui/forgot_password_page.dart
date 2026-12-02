@@ -109,9 +109,9 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage>
         const SizedBox(height: 20),
         Text(
           l10n.t('Reset Password'),
-          style: GoogleFonts.poppins(
+          style: GoogleFonts.inter(
             fontSize: 30,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
             color: Theme.of(context).colorScheme.onSurface,
             letterSpacing: -0.5,
           ),
@@ -120,7 +120,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage>
         Text(
           l10n.t('Enter your email to receive a reset link'),
           textAlign: TextAlign.center,
-          style: GoogleFonts.poppins(
+          style: GoogleFonts.inter(
             fontSize: 15,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.w400,
@@ -201,9 +201,9 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage>
                       )
                     : Text(
                         l10n.t('Send Reset Link'),
-                        style: GoogleFonts.poppins(
+                        style: GoogleFonts.inter(
                           fontSize: 16,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           letterSpacing: 0.3,
                         ),
                       ),
@@ -221,7 +221,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage>
       children: [
         Text(
           context.l10n.t('Remembered your password? '),
-          style: GoogleFonts.poppins(
+          style: GoogleFonts.inter(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontSize: 14,
           ),
@@ -240,10 +240,10 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage>
           },
           child: Text(
             context.l10n.t('Sign In'),
-            style: GoogleFonts.poppins(
+            style: GoogleFonts.inter(
               color: Theme.of(context).colorScheme.onSurface,
               fontSize: 14,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               decoration: TextDecoration.underline,
               decorationColor: Theme.of(context).colorScheme.onSurface,
             ),
@@ -256,9 +256,9 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage>
   Widget _buildLabel(String text) {
     return Text(
       text,
-      style: GoogleFonts.poppins(
+      style: GoogleFonts.inter(
         fontSize: 13,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
         color: Theme.of(context).colorScheme.onSurface,
       ),
     );
@@ -271,7 +271,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage>
   }) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: GoogleFonts.poppins(
+      hintStyle: GoogleFonts.inter(
         color: Theme.of(context).colorScheme.onSurfaceVariant,
         fontSize: 14,
       ),
@@ -337,7 +337,7 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage>
           Expanded(
             child: Text(
               message,
-              style: GoogleFonts.poppins(
+              style: GoogleFonts.inter(
                 fontSize: 13,
                 color: Theme.of(context).colorScheme.onErrorContainer,
                 fontWeight: FontWeight.w500,

@@ -77,51 +77,58 @@ class SavedPill extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 1),
-      child: InkWell(
-        onTap: onTap,
+      child: Material(
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(10),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: selected ? scheme.surfaceContainerHighest : Colors.transparent,
-            borderRadius: BorderRadius.circular(10),
-            boxShadow: selected
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.12),
-                      blurRadius: 6,
-                      offset: const Offset(0, 2),
-                    ),
-                  ]
-                : null,
-          ),
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  label,
-                  style: TextStyle(
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w600,
-                    color: selected ? accent : scheme.onSurfaceVariant,
-                  ),
-                ),
-                if (count != null) ...[
-                  const SizedBox(width: 6),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(10),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: selected
+                  ? scheme.surfaceContainerHighest
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(10),
+              boxShadow: selected
+                  ? [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.12),
+                        blurRadius: 6,
+                        offset: const Offset(0, 2),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
                   Text(
-                    '$count',
+                    label,
                     style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w500,
                       color: selected ? accent : scheme.onSurfaceVariant,
                     ),
                   ),
+                  if (count != null) ...[
+                    const SizedBox(width: 6),
+                    Text(
+                      '$count',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w500,
+                        color: selected ? accent : scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
@@ -158,7 +165,7 @@ class SavedActiveTag extends StatelessWidget {
             label,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
               color: accent,
             ),
           ),
@@ -217,7 +224,7 @@ class SavedInfoBanner extends StatelessWidget {
               text,
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
                 color: Theme.of(context).colorScheme.onSurface,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -258,7 +265,7 @@ class SavedLoadMoreFooter extends StatelessWidget {
             text,
             style: Theme.of(context).textTheme.bodySmall?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -342,7 +349,7 @@ class SavedSurveyBanner extends StatelessWidget {
                   title,
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w500,
                     color: accent,
                   ),
                 ),
@@ -381,7 +388,7 @@ class SavedSurveyBanner extends StatelessWidget {
               actionLabel,
               style: TextStyle(
                 fontSize: 13,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 color: accent,
               ),
             ),
@@ -438,7 +445,7 @@ class SavedWarningNote extends StatelessWidget {
                   title,
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     color: warningColor,
                   ),
                 ),
@@ -465,7 +472,7 @@ class SavedWarningNote extends StatelessWidget {
               actionLabel,
               style: TextStyle(
                 fontSize: 12.5,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 color: warningColor,
               ),
             ),
@@ -590,7 +597,7 @@ class SavedLocationTile extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontSize: 14.5,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                             color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
@@ -645,7 +652,7 @@ class SavedLocationTile extends StatelessWidget {
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(
                                       fontSize: 11.5,
-                                      fontWeight: FontWeight.w700,
+                                      fontWeight: FontWeight.w500,
                                       color: accent,
                                     ),
                                   ),
@@ -739,7 +746,7 @@ class SavedActionRow extends StatelessWidget {
                     label,
                     style: TextStyle(
                       fontSize: 14.5,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       color: destructive
                           ? color
                           : Theme.of(context).colorScheme.onSurface,
@@ -845,7 +852,7 @@ class _SavedTextInputSheetState extends State<SavedTextInputSheet> {
                       widget.title,
                       style: TextStyle(
                         fontSize: 18,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w500,
                         color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
@@ -867,7 +874,9 @@ class _SavedTextInputSheetState extends State<SavedTextInputSheet> {
                         decoration: InputDecoration(
                           labelText: widget.label,
                           filled: true,
-                          fillColor: Theme.of(context).colorScheme.surfaceContainerHigh,   // was surface
+                          fillColor: Theme.of(
+                            context,
+                          ).colorScheme.surfaceContainerHigh, // was surface
                           labelStyle: Theme.of(context).textTheme.bodyMedium
                               ?.copyWith(
                                 color: Theme.of(
@@ -876,11 +885,13 @@ class _SavedTextInputSheetState extends State<SavedTextInputSheet> {
                               ),
                           floatingLabelStyle: TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             color: accent,
                           ),
-                          border: border(Colors.transparent),                              // was outline
-                          enabledBorder: border(Colors.transparent),                       // was outline
+                          border: border(Colors.transparent), // was outline
+                          enabledBorder: border(
+                            Colors.transparent,
+                          ), // was outline
 
                           focusedBorder: border(accent, 1.6),
                           contentPadding: const EdgeInsets.symmetric(
@@ -915,7 +926,7 @@ class _SavedTextInputSheetState extends State<SavedTextInputSheet> {
                             widget.confirmLabel,
                             style: const TextStyle(
                               fontSize: 14.5,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                         ),
@@ -933,7 +944,7 @@ class _SavedTextInputSheetState extends State<SavedTextInputSheet> {
                     widget.cancelLabel,
                     style: TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),

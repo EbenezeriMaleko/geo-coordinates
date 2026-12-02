@@ -97,7 +97,7 @@ class WorkspaceIdentityBar extends ConsumerWidget {
                               style: Theme.of(context).textTheme.bodyMedium
                                   ?.copyWith(
                                     color: accent,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w500,
                                   ),
                             ),
                             Text(

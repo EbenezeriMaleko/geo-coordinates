@@ -107,7 +107,7 @@ class PlansAccessPage extends ConsumerWidget {
           leading: const AppBackButton(),
           title: const Text(
             'Plans & Access',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
           ),
           centerTitle: true,
           actions: [
@@ -146,7 +146,7 @@ class PlansAccessPage extends ConsumerWidget {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -435,7 +435,7 @@ class _PlanHero extends StatelessWidget {
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   fontSize: 12,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w500,
                                   color: Colors.white,
                                 ),
                               ),
@@ -449,7 +449,7 @@ class _PlanHero extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 11,
                           letterSpacing: 0.8,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: Colors.white.withValues(alpha: 0.75),
                         ),
                       ),
@@ -458,7 +458,7 @@ class _PlanHero extends StatelessWidget {
                         planName,
                         style: TextStyle(
                           fontSize: 26,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w500,
                           color: Colors.white,
                           height: 1.15,
                         ),
@@ -511,7 +511,7 @@ class _PlanHero extends StatelessWidget {
                                   'Pending approval',
                                   style: TextStyle(
                                     fontSize: 11,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w500,
                                     color:
                                         Theme.of(context).brightness ==
                                             Brightness.dark
@@ -541,7 +541,7 @@ class _PlanHero extends StatelessWidget {
                                 'View plans & features',
                                 style: TextStyle(
                                   fontSize: 13,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w500,
                                   color: accent,
                                 ),
                               ),
@@ -598,7 +598,7 @@ class _PendingBanner extends StatelessWidget {
                   'Pending approval',
                   style: TextStyle(
                     fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     color: warning,
                   ),
                 ),
@@ -706,7 +706,7 @@ class _UsageTile extends StatelessWidget {
                       label,
                       style: TextStyle(
                         fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                         color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
@@ -756,7 +756,7 @@ class _UsageTile extends StatelessWidget {
                   '${(ratio * 100).round()}%',
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     color: statusColor,
                   ),
                 ),
@@ -790,7 +790,7 @@ class _UsageTile extends StatelessWidget {
                     reached ? 'Allowance reached' : 'Approaching allowance',
                     style: TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       color: statusColor,
                     ),
                   ),
@@ -889,11 +889,16 @@ class _PlanRequestsState extends ConsumerState<_PlanRequests> {
 
   Widget _planCard(Map plan) {
     final accent = Theme.of(context).colorScheme.primary;
+    final colors = Theme.of(context).colorScheme;
     final isCurrent =
         widget.currentPlanId != null &&
         plan['id']?.toString() == widget.currentPlanId.toString();
     final interval = _interval(plan['billing_interval']);
     final description = plan['description'];
+    final buttonEnabled = widget.canRequest && !busy;
+    final buttonForeground = buttonEnabled
+        ? colors.onPrimary
+        : colors.onSurfaceVariant;
 
     return Container(
       margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
@@ -918,7 +923,7 @@ class _PlanRequestsState extends ConsumerState<_PlanRequests> {
                   '${plan['name']}',
                   style: TextStyle(
                     fontSize: 15.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
@@ -937,7 +942,7 @@ class _PlanRequestsState extends ConsumerState<_PlanRequests> {
                     'Current plan',
                     style: TextStyle(
                       fontSize: 11,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: accent,
                     ),
                   ),
@@ -952,7 +957,7 @@ class _PlanRequestsState extends ConsumerState<_PlanRequests> {
                   text: _money(plan['currency'], plan['price']),
                   style: TextStyle(
                     fontSize: 22,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w500,
                     color: accent,
                   ),
                 ),
@@ -983,32 +988,31 @@ class _PlanRequestsState extends ConsumerState<_PlanRequests> {
             SizedBox(
               width: double.infinity,
               child: FilledButton.icon(
-                onPressed: widget.canRequest && !busy
-                    ? () => request(plan)
-                    : null,
+                onPressed: buttonEnabled ? () => request(plan) : null,
                 style: FilledButton.styleFrom(
+                  foregroundColor: buttonForeground,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(12),
                   ),
                 ),
                 icon: busy
-                    ? const SizedBox(
+                    ? SizedBox(
                         width: 16,
                         height: 16,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: buttonForeground,
                         ),
                       )
-                    : const HugeIcon(
+                    : HugeIcon(
                         icon: HugeIcons.strokeRoundedSent,
-                        color: Colors.white,
+                        color: buttonForeground,
                         size: 18,
                       ),
                 label: const Text(
                   'Request plan',
-                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w600),
+                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500),
                 ),
               ),
             ),
@@ -1028,7 +1032,7 @@ class _PlanRequestsState extends ConsumerState<_PlanRequests> {
           'AVAILABLE PLANS',
           style: TextStyle(
             fontSize: 11.5,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
             letterSpacing: 0.6,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
@@ -1092,7 +1096,7 @@ class _RequestRow extends StatelessWidget {
                   name,
                   style: TextStyle(
                     fontSize: 14.5,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
@@ -1156,7 +1160,7 @@ class _StatusChip extends StatelessWidget {
         label,
         style: TextStyle(
           fontSize: 11.5,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w500,
           color: fg,
         ),
       ),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:hugeicons/hugeicons.dart';
 import 'package:taref_gps/core/theme/app_theme.dart';
+import 'package:taref_gps/features/widget/app_backarrow.dart';
 import 'package:taref_gps/features/widget/settings_sheet.dart';
 import 'package:taref_gps/features/workspaces/workspace_page_style.dart';
 
@@ -33,6 +35,38 @@ void main() {
       tester.widget<Theme>(find.byType(Theme).last).data.colorScheme.surface,
       AppTheme.dark.colorScheme.surface,
     );
+  });
+
+  testWidgets('workspace back arrow follows app bar foreground', (
+    tester,
+  ) async {
+    for (final theme in [AppTheme.light, AppTheme.dark]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: WorkspaceScaffold(
+            company: true,
+            appBar: AppBar(
+              leading: const AppBackButton(),
+              title: const Text('Workspace'),
+            ),
+            body: const SizedBox(),
+          ),
+        ),
+      );
+
+      final icon = tester.widget<HugeIcon>(
+        find.descendant(
+          of: find.byType(AppBackButton),
+          matching: find.byType(HugeIcon),
+        ),
+      );
+      final foreground = theme.brightness == Brightness.dark
+          ? theme.colorScheme.onSurface
+          : const Color(0xFF17212F);
+      expect(icon.color, foreground);
+      await tester.pumpWidget(const SizedBox.shrink());
+    }
   });
 
   testWidgets('preference sheets do not show two drag handles', (tester) async {

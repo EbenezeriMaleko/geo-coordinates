@@ -171,7 +171,7 @@ class SheetBadge extends StatelessWidget {
     ),
     child: Text(
       text,
-      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: fg),
+      style: TextStyle(fontSize: 11, fontWeight: FontWeight.w500, color: fg),
     ),
   );
 }
@@ -226,7 +226,7 @@ class SheetLeadingText extends StatelessWidget {
       text,
       style: TextStyle(
         fontSize: 13,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w500,
         color: accent,
       ),
     ),
@@ -300,8 +300,8 @@ class SheetOptionTile extends StatelessWidget {
                         title,
                         style: Theme.of(context).textTheme.titleSmall?.copyWith(
                           fontWeight: selected
-                              ? FontWeight.w700
-                              : FontWeight.w600,
+                              ? FontWeight.w500
+                              : FontWeight.w500,
                         ),
                       ),
                       if (subtitle != null) ...[
@@ -423,7 +423,7 @@ class ConfirmSheet extends StatelessWidget {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 19,
-                fontWeight: FontWeight.w800,
+                fontWeight: FontWeight.w500,
                 color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
@@ -453,7 +453,7 @@ class ConfirmSheet extends StatelessWidget {
                   confirmLabel,
                   style: const TextStyle(
                     fontSize: 14.5,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
@@ -467,7 +467,7 @@ class ConfirmSheet extends StatelessWidget {
                   cancelLabel,
                   style: TextStyle(
                     fontSize: 14,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),

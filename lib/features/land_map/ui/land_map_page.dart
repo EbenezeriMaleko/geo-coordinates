@@ -162,7 +162,7 @@ class _MapLocationRequiredDialogState extends State<_MapLocationRequiredDialog>
                   l10n.t(headline),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     fontSize: 20,
                   ),
                 ),
@@ -196,7 +196,7 @@ class _MapLocationRequiredDialogState extends State<_MapLocationRequiredDialog>
                     child: Text(
                       l10n.t(primaryLabel),
                       style: const TextStyle(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         fontSize: 15,
                       ),
                     ),
@@ -217,7 +217,7 @@ class _MapLocationRequiredDialogState extends State<_MapLocationRequiredDialog>
                       ),
                       child: Text(
                         l10n.t('Dismiss'),
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                        style: const TextStyle(fontWeight: FontWeight.w500),
                       ),
                     ),
                   ),
@@ -1149,9 +1149,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                 const SizedBox(height: 16),
                 Text(
                   sheetContext.l10n.t('Save location'),
-                  style: GoogleFonts.poppins(
+                  style: GoogleFonts.inter(
                     fontSize: 20,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w500,
                     color: Theme.of(sheetContext).colorScheme.onSurface,
                   ),
                 ),
@@ -1160,7 +1160,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                   sheetContext.l10n.t(
                     'Add location name and point label before saving.',
                   ),
-                  style: GoogleFonts.poppins(
+                  style: GoogleFonts.inter(
                     fontSize: 13,
                     color: Theme.of(sheetContext).colorScheme.onSurfaceVariant,
                   ),
@@ -1283,9 +1283,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                         ),
                         child: Text(
                           sheetContext.l10n.t('Save'),
-                          style: GoogleFonts.poppins(
-                            fontWeight: FontWeight.w700,
-                          ),
+                          style: GoogleFonts.inter(fontWeight: FontWeight.w500),
                         ),
                       ),
                     ),
@@ -1509,7 +1507,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
       final painter = TextPainter(
         text: TextSpan(
           text: text,
-          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w500),
         ),
         textDirection: Directionality.of(context),
         textScaler: MediaQuery.textScalerOf(context),
@@ -2827,9 +2825,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   }
 
   TextStyle _sheetLabelStyle() {
-    return GoogleFonts.poppins(
+    return GoogleFonts.inter(
       fontSize: 13,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w500,
       color: Theme.of(context).colorScheme.onSurface,
     );
   }
@@ -2863,7 +2861,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
         );
     return InputDecoration(
       hintText: hint,
-      hintStyle: GoogleFonts.poppins(
+      hintStyle: GoogleFonts.inter(
         color: colors.onSurfaceVariant,
         fontSize: 14,
       ),
@@ -2896,7 +2894,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
         );
     return InputDecoration(
       hintText: hint,
-      hintStyle: GoogleFonts.poppins(
+      hintStyle: GoogleFonts.inter(
         color: colors.onSurfaceVariant,
         fontSize: 13,
       ),
@@ -3411,7 +3409,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
@@ -3448,7 +3446,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                               ? 'Switching map provider...'
                               : 'Switching map type...',
                         ),
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                        style: const TextStyle(fontWeight: FontWeight.w500),
                       ),
                     ],
                   ),
@@ -3530,7 +3528,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                   utmText ?? context.l10n.t('UTM unavailable'),
                                   style: TextStyle(
                                     fontSize: 12,
-                                    fontWeight: FontWeight.w600,
+                                    fontWeight: FontWeight.w500,
                                     color: baseTheme.colorScheme.onSurface,
                                   ),
                                 ),
@@ -3595,7 +3593,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                               ),
                               style: TextStyle(
                                 fontSize: 11,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                                 color: baseTheme.colorScheme.onPrimary,
                               ),
                             ),
@@ -3646,7 +3644,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                               style: TextStyle(
                                 color: baseTheme.colorScheme.onPrimary,
                                 fontSize: 12,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -3897,7 +3895,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                         context.l10n.t('Tools'),
                         style: TextStyle(
                           fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: baseTheme.colorScheme.onSurface,
                         ),
                       ),
@@ -4375,7 +4373,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                               fieldSheetMessage!,
                               style: TextStyle(
                                 fontSize: 12,
-                                fontWeight: FontWeight.w600,
+                                fontWeight: FontWeight.w500,
                                 color: fieldSheetIsError
                                     ? sheetColors.onErrorContainer
                                     : sheetColors.onTertiaryContainer,
@@ -4437,9 +4435,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                   mapState.activeFieldId != null
                                       ? l10n.t('Update Area')
                                       : l10n.t('Create Area'),
-                                  style: GoogleFonts.poppins(
+                                  style: GoogleFonts.inter(
                                     fontSize: 22,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w500,
                                     color: Theme.of(
                                       context,
                                     ).colorScheme.onSurface,
@@ -4450,7 +4448,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                   l10n.t(
                                     'Capture boundary points and save your land details.',
                                   ),
-                                  style: GoogleFonts.poppins(
+                                  style: GoogleFonts.inter(
                                     fontSize: 13,
                                     color: Theme.of(
                                       context,
@@ -4584,7 +4582,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                         ),
                                         style: TextStyle(
                                           fontSize: 13,
-                                          fontWeight: FontWeight.w700,
+                                          fontWeight: FontWeight.w500,
                                         ),
                                       ),
                                       const SizedBox(height: 6),
@@ -4637,7 +4635,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                                 ),
                                                 style: TextStyle(
                                                   fontSize: 12,
-                                                  fontWeight: FontWeight.w600,
+                                                  fontWeight: FontWeight.w500,
                                                   color: _workspaceAccent,
                                                 ),
                                               ),
@@ -4661,7 +4659,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                     l10n.t('Point labels'),
                                     style: TextStyle(
                                       fontSize: 13,
-                                      fontWeight: FontWeight.w700,
+                                      fontWeight: FontWeight.w500,
                                       color: Theme.of(
                                         context,
                                       ).colorScheme.onSurface,
@@ -4711,7 +4709,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                                   ),
                                                   style: TextStyle(
                                                     fontSize: 12,
-                                                    fontWeight: FontWeight.w600,
+                                                    fontWeight: FontWeight.w500,
                                                     color: Theme.of(
                                                       context,
                                                     ).colorScheme.onSurface,
@@ -4893,10 +4891,10 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                                             null
                                                         ? l10n.t('Update Area')
                                                         : l10n.t('Save Area'),
-                                                    style: GoogleFonts.poppins(
+                                                    style: GoogleFonts.inter(
                                                       fontSize: 16,
                                                       fontWeight:
-                                                          FontWeight.w700,
+                                                          FontWeight.w500,
                                                       letterSpacing: 0.3,
                                                     ),
                                                   ),
@@ -4981,9 +4979,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                   const SizedBox(height: 14),
                   Text(
                     l10n.t('Save Distance'),
-                    style: GoogleFonts.poppins(
+                    style: GoogleFonts.inter(
                       fontSize: 22,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w500,
                       color: Theme.of(sheetContext).colorScheme.onSurface,
                     ),
                   ),
@@ -4992,7 +4990,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                     l10n.t(
                       'Store this measured line locally and send it to the server as a distance record.',
                     ),
-                    style: GoogleFonts.poppins(
+                    style: GoogleFonts.inter(
                       fontSize: 13,
                       color: Theme.of(
                         sheetContext,
@@ -5067,7 +5065,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                           ),
                           style: const TextStyle(
                             fontSize: 13,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                         if (_distancePoints.isNotEmpty) ...[
@@ -5076,7 +5074,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                             l10n.t('Point labels'),
                             style: TextStyle(
                               fontSize: 12,
-                              fontWeight: FontWeight.w600,
+                              fontWeight: FontWeight.w500,
                               color: Theme.of(
                                 sheetContext,
                               ).colorScheme.onSurface,
@@ -5241,7 +5239,7 @@ class _NavigationMapAction extends StatelessWidget {
                   style: TextStyle(
                     color: foreground,
                     fontSize: 8,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
@@ -5383,7 +5381,7 @@ class _MapTypeOption extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                  fontWeight: isSelected ? FontWeight.w500 : FontWeight.normal,
                   color: isSelected ? colors.primary : colors.onSurfaceVariant,
                 ),
               ),
@@ -5460,7 +5458,7 @@ class _LayerOption extends StatelessWidget {
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 9,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ),
@@ -5473,7 +5471,7 @@ class _LayerOption extends StatelessWidget {
           label,
           style: TextStyle(
             fontSize: 12,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
             color: isSelected ? color : colors.onSurfaceVariant,
           ),
         ),
@@ -5487,7 +5485,7 @@ class _LayerOption extends StatelessWidget {
                     context.l10n.t('Clear'),
                     style: TextStyle(
                       fontSize: 10,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: Colors.red.shade400,
                     ),
                   ),
@@ -5613,7 +5611,7 @@ class _SavedMarkerPin extends StatelessWidget {
                 markerLabel,
                 style: const TextStyle(
                   color: Colors.white,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w500,
                   fontSize: 10,
                 ),
                 maxLines: 1,
@@ -5870,7 +5868,7 @@ class _SegmentDistancePill extends StatelessWidget {
             text,
             style: TextStyle(
               fontSize: 12,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w500,
               color: color,
             ),
             maxLines: 1,
@@ -6191,7 +6189,7 @@ class _BottomActionBarState extends State<_BottomActionBar>
                 padding: EdgeInsets.fromLTRB(20, 20, 20, 8),
                 child: Text(
                   sheetContext.l10n.t('View area in'),
-                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w500),
                 ),
               ),
               for (final unit in AreaDisplayUnit.values)
@@ -6357,7 +6355,7 @@ class _BottomActionBarState extends State<_BottomActionBar>
                     style: TextStyle(
                       fontSize: 11,
                       color: theme.colorScheme.onSurfaceVariant,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                     textAlign: TextAlign.center,
                   ),
@@ -6470,7 +6468,7 @@ class _BottomActionBarState extends State<_BottomActionBar>
                 ),
                 child: Text(
                   l10n.t('Save distance'),
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                  style: TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
                 ),
               ),
             ),
@@ -6515,7 +6513,7 @@ class _BottomActionBarState extends State<_BottomActionBar>
           style: TextStyle(
             fontSize: 11,
             color: theme.colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
           ),
           textAlign: TextAlign.center,
         ),
@@ -6568,7 +6566,7 @@ class _BottomActionBarState extends State<_BottomActionBar>
                 ),
                 child: Text(
                   l10n.t('Save area'),
-                  style: TextStyle(fontWeight: FontWeight.w700, fontSize: 13),
+                  style: TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
                 ),
               ),
             ),
@@ -6612,7 +6610,7 @@ class _BottomActionBarState extends State<_BottomActionBar>
                   style: TextStyle(
                     fontSize: 12,
                     color: theme.colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
@@ -6681,7 +6679,7 @@ class _TabButton extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 12,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   color: isActive ? colors.onPrimary : colors.onSurfaceVariant,
                 ),
               ),
@@ -6733,7 +6731,7 @@ class _StatChip extends StatelessWidget {
                         label,
                         style: TextStyle(
                           fontSize: 9,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           color: colors.onSurfaceVariant,
                           letterSpacing: 0.5,
                         ),
@@ -6754,7 +6752,7 @@ class _StatChip extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w500,
                     color: colors.onSurface,
                   ),
                 ),
@@ -6811,7 +6809,7 @@ class _ActionBtn extends StatelessWidget {
                   label,
                   style: TextStyle(
                     fontSize: 12,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     color: isPrimary
                         ? (isEnabled
                               ? colors.onPrimary

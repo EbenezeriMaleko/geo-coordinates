@@ -24,7 +24,9 @@ void main() {
     for (final theme in [AppTheme.light, AppTheme.dark]) {
       expect(theme.textTheme.bodyMedium?.fontFamily, AppTheme.fontFamily);
       expect(theme.textTheme.bodyMedium?.fontSize, 14);
-      expect(theme.textTheme.titleLarge?.fontWeight, FontWeight.w600);
+      expect(theme.textTheme.headlineSmall?.fontWeight, FontWeight.w500);
+      expect(theme.textTheme.titleLarge?.fontWeight, FontWeight.w500);
+      expect(theme.textTheme.labelLarge?.fontWeight, FontWeight.w500);
       expect(
         theme.filledButtonTheme.style?.minimumSize?.resolve({}),
         const Size(0, AppSizes.controlHeight),

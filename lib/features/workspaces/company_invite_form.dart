@@ -270,7 +270,7 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
       text,
       style: TextStyle(
         fontSize: 11.5,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w500,
         letterSpacing: 0.6,
         color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
@@ -300,7 +300,7 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
       _initials(name),
       style: TextStyle(
         fontSize: size * 0.36,
-        fontWeight: FontWeight.w800,
+        fontWeight: FontWeight.w500,
         color: Theme.of(context).colorScheme.primary,
       ),
     ),
@@ -377,7 +377,7 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
@@ -457,7 +457,7 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                   companyRoleLabel(value),
                   style: TextStyle(
                     fontSize: 14.5,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    fontWeight: isSelected ? FontWeight.w500 : FontWeight.w500,
                     color: enabled ? Theme.of(context).colorScheme.onSurface : Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
@@ -512,7 +512,7 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
             leading: AppBackButton(),
             title: Text(
               'Invite company member',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
             ),
             centerTitle: true,
           ),
@@ -578,7 +578,7 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
                                           fontSize: 12.5,
-                                          fontWeight: FontWeight.w600,
+                                          fontWeight: FontWeight.w500,
                                           color: Theme.of(context).colorScheme.primary,
                                         ),
                                       ),
@@ -612,7 +612,7 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                                   child: Text(
                                     'Refresh access',
                                     style: TextStyle(
-                                      fontWeight: FontWeight.w700,
+                                      fontWeight: FontWeight.w500,
                                       color: Theme.of(context).colorScheme.onTertiaryContainer,
                                     ),
                                   ),
@@ -640,7 +640,7 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                                       ),
                                       floatingLabelStyle: TextStyle(
                                         fontSize: 13,
-                                        fontWeight: FontWeight.w600,
+                                        fontWeight: FontWeight.w500,
                                         color: Theme.of(context).colorScheme.primary,
                                       ),
                                       prefixIcon: Padding(
@@ -777,7 +777,7 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                                             'SELECTED',
                                             style: TextStyle(
                                               fontSize: 10.5,
-                                              fontWeight: FontWeight.w700,
+                                              fontWeight: FontWeight.w500,
                                               letterSpacing: 0.7,
                                               color: Theme.of(context).colorScheme.primary,
                                             ),
@@ -790,7 +790,7 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                                             overflow: TextOverflow.ellipsis,
                                             style: TextStyle(
                                               fontSize: 14.5,
-                                              fontWeight: FontWeight.w700,
+                                              fontWeight: FontWeight.w500,
                                               color: Theme.of(context).colorScheme.onSurface,
                                             ),
                                           ),
@@ -960,7 +960,7 @@ class _CompanyInviteFormState extends ConsumerState<CompanyInviteForm> {
                                         busy ? 'Sending...' : 'Send invitation',
                                         style: TextStyle(
                                           fontSize: 14.5,
-                                          fontWeight: FontWeight.w700,
+                                          fontWeight: FontWeight.w500,
                                         ),
                                       ),
                                     ),

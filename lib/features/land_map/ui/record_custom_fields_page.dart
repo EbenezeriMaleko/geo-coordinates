@@ -231,7 +231,7 @@ class _RecordCustomFieldsPageState
       enabledBorder: border(colors.outline),
       disabledBorder: border(colors.outline.withValues(alpha: 0.7)),
       focusedBorder: border(accent, 1.5),
-      floatingLabelStyle: TextStyle(color: accent, fontWeight: FontWeight.w600),
+      floatingLabelStyle: TextStyle(color: accent, fontWeight: FontWeight.w500),
       prefixIcon: SizedBox(
         width: 48,
         child: Center(

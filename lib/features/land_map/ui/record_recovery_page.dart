@@ -677,7 +677,7 @@ class _RecordVersionPageState extends ConsumerState<RecordVersionPage> {
                                             color: Theme.of(
                                               context,
                                             ).colorScheme.onSurfaceVariant,
-                                            fontWeight: FontWeight.w600,
+                                            fontWeight: FontWeight.w500,
                                           ),
                                         ),
                                         const SizedBox(height: 4),
@@ -870,7 +870,7 @@ class _HistoryVersionCard extends StatelessWidget {
                       name,
                       style: const TextStyle(
                         fontSize: 14.5,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                     const SizedBox(height: 6),
@@ -921,7 +921,7 @@ class _HistoryVersionCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 11.5,
                           color: colors.onSurfaceVariant,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
@@ -979,7 +979,7 @@ class _HistorySection extends StatelessWidget {
                 title,
                 style: const TextStyle(
                   fontSize: 14.5,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                 ),
               ),
             ),

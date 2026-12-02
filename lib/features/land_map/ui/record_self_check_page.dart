@@ -296,7 +296,7 @@ class _SelfCheckCard extends StatelessWidget {
                   children: [
                     Text(
                       label,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                      style: const TextStyle(fontWeight: FontWeight.w500),
                     ),
                     const SizedBox(height: 2),
                     Text(
@@ -306,7 +306,7 @@ class _SelfCheckCard extends StatelessWidget {
                       style: TextStyle(
                         color: color,
                         fontSize: 12,
-                        fontWeight: FontWeight.w600,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                   ],
@@ -361,7 +361,7 @@ class _SelfCheckCard extends StatelessWidget {
               textAlign: TextAlign.right,
               style: TextStyle(
                 fontSize: 12,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: colors.onSurface,
               ),
             ),

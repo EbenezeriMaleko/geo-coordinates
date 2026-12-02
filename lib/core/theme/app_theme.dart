@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'app_tokens.dart';
 
 abstract final class AppTheme {
-  static const fontFamily = 'Poppins';
+  static const fontFamily = 'Inter';
 
   static ThemeData get light => _build(
     brightness: Brightness.light,
@@ -66,10 +66,14 @@ abstract final class AppTheme {
             : Colors.white,
         surfaceTintColor: Colors.transparent,
         titleTextStyle: textTheme.titleLarge?.copyWith(
-          color: brightness == Brightness.dark ? scheme.onSurface : Colors.white,
+          color: brightness == Brightness.dark
+              ? scheme.onSurface
+              : Colors.white,
         ),
         iconTheme: IconThemeData(
-          color: brightness == Brightness.dark ? scheme.onSurface : Colors.white,
+          color: brightness == Brightness.dark
+              ? scheme.onSurface
+              : Colors.white,
         ),
       ),
       cardTheme: CardThemeData(
@@ -181,42 +185,49 @@ abstract final class AppTheme {
       fontFamily: fontFamily,
       fontSize: 32,
       height: 1.2,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w500,
       color: color,
     ),
     headlineLarge: TextStyle(
       fontFamily: fontFamily,
       fontSize: 24,
       height: 1.25,
-      fontWeight: FontWeight.w700,
+      fontWeight: FontWeight.w500,
+      color: color,
+    ),
+    headlineSmall: TextStyle(
+      fontFamily: fontFamily,
+      fontSize: 22,
+      height: 1.3,
+      fontWeight: FontWeight.w500,
       color: color,
     ),
     headlineMedium: TextStyle(
       fontFamily: fontFamily,
       fontSize: 20,
       height: 1.3,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w500,
       color: color,
     ),
     titleLarge: TextStyle(
       fontFamily: fontFamily,
       fontSize: 18,
       height: 1.35,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w500,
       color: color,
     ),
     titleMedium: TextStyle(
       fontFamily: fontFamily,
       fontSize: 16,
       height: 1.4,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w500,
       color: color,
     ),
     titleSmall: TextStyle(
       fontFamily: fontFamily,
       fontSize: 14,
       height: 1.4,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w500,
       color: color,
     ),
     bodyLarge: TextStyle(
@@ -244,7 +255,7 @@ abstract final class AppTheme {
       fontFamily: fontFamily,
       fontSize: 14,
       height: 1.2,
-      fontWeight: FontWeight.w600,
+      fontWeight: FontWeight.w500,
       color: color,
     ),
     labelMedium: TextStyle(

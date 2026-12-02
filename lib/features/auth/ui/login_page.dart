@@ -139,9 +139,9 @@ class _LoginPageState extends ConsumerState<LoginPage>
         Text(
           l10n.t('TaREF GPS-Coordinates'),
           textAlign: TextAlign.center,
-          style: GoogleFonts.poppins(
+          style: GoogleFonts.inter(
             fontSize: isCompact ? 22 : 30,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
             color: Theme.of(context).colorScheme.onSurface,
             letterSpacing: -0.5,
             height: 1.1,
@@ -150,7 +150,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
         SizedBox(height: isCompact ? 4 : 8),
         Text(
           l10n.t('Sign in to your account'),
-          style: GoogleFonts.poppins(
+          style: GoogleFonts.inter(
             fontSize: isCompact ? 13 : 15,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontWeight: FontWeight.w400,
@@ -277,9 +277,9 @@ class _LoginPageState extends ConsumerState<LoginPage>
                       )
                     : Text(
                         l10n.t('Sign In'),
-                        style: GoogleFonts.poppins(
+                        style: GoogleFonts.inter(
                           fontSize: 16,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                           letterSpacing: 0.3,
                         ),
                       ),
@@ -312,7 +312,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
       children: [
         Text(
           context.l10n.t("Don't have an account? "),
-          style: GoogleFonts.poppins(
+          style: GoogleFonts.inter(
             color: Theme.of(context).colorScheme.onSurfaceVariant,
             fontSize: 14,
           ),
@@ -343,10 +343,10 @@ class _LoginPageState extends ConsumerState<LoginPage>
           },
           child: Text(
             context.l10n.t('Create Account'),
-            style: GoogleFonts.poppins(
+            style: GoogleFonts.inter(
               color: Theme.of(context).colorScheme.onSurface,
               fontSize: 14,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               decoration: TextDecoration.underline,
               decorationColor: Theme.of(context).colorScheme.onSurface,
             ),
@@ -359,9 +359,9 @@ class _LoginPageState extends ConsumerState<LoginPage>
   Widget _buildLabel(String text) {
     return Text(
       text,
-      style: GoogleFonts.poppins(
+      style: GoogleFonts.inter(
         fontSize: 13,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
         color: Theme.of(context).colorScheme.onSurface,
       ),
     );
@@ -374,7 +374,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
   }) {
     return InputDecoration(
       hintText: hint,
-      hintStyle: GoogleFonts.poppins(
+      hintStyle: GoogleFonts.inter(
         color: Theme.of(context).colorScheme.onSurfaceVariant,
         fontSize: 14,
       ),
@@ -440,7 +440,7 @@ class _LoginPageState extends ConsumerState<LoginPage>
           Expanded(
             child: Text(
               message,
-              style: GoogleFonts.poppins(
+              style: GoogleFonts.inter(
                 fontSize: 13,
                 color: Theme.of(context).colorScheme.onErrorContainer,
                 fontWeight: FontWeight.w500,

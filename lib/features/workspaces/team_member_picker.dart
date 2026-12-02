@@ -88,7 +88,7 @@ class _TeamMemberPickerState extends ConsumerState<TeamMemberPicker> {
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 15,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 color: colors.onSurface,
               ),
             ),
@@ -283,7 +283,7 @@ class _TeamMemberPickerState extends ConsumerState<TeamMemberPicker> {
                                                       style: TextStyle(
                                                         fontSize: 14,
                                                         fontWeight:
-                                                            FontWeight.w800,
+                                                            FontWeight.w500,
                                                         color: colors.primary,
                                                       ),
                                                     ),
@@ -303,7 +303,7 @@ class _TeamMemberPickerState extends ConsumerState<TeamMemberPicker> {
                                                           style: TextStyle(
                                                             fontSize: 14,
                                                             fontWeight:
-                                                                FontWeight.w700,
+                                                                FontWeight.w500,
                                                             color: colors
                                                                 .onSurface,
                                                           ),
@@ -425,7 +425,7 @@ class _TeamMemberPickerState extends ConsumerState<TeamMemberPicker> {
                                         'Page $page of $lastPage',
                                         style: TextStyle(
                                           fontSize: 13,
-                                          fontWeight: FontWeight.w600,
+                                          fontWeight: FontWeight.w500,
                                           color: colors.onSurface,
                                         ),
                                       ),

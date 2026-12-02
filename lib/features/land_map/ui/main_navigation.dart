@@ -219,7 +219,7 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
                 headline,
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   fontSize: 20,
                 ),
               ),
@@ -271,7 +271,7 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
                   child: Text(
                     primaryLabel,
                     style: const TextStyle(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       fontSize: 15,
                     ),
                   ),
@@ -291,7 +291,7 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
                   ),
                   child: Text(
                     l10n.t('Maybe Later'),
-                    style: TextStyle(fontWeight: FontWeight.w600),
+                    style: TextStyle(fontWeight: FontWeight.w500),
                   ),
                 ),
               ),
@@ -664,7 +664,7 @@ class _MainNavigationState extends ConsumerState<MainNavigation> {
                     : 'Settings',
                 style: TextStyle(
                   color: scheme.onSurface,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w500,
                   fontSize: 18,
                 ),
               ),
@@ -808,7 +808,7 @@ class _BottomNavItem extends StatelessWidget {
                   style: TextStyle(
                     color: isSelected ? selectedColor : unselectedColor,
                     fontSize: 11,
-                    fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                    fontWeight: isSelected ? FontWeight.w500 : FontWeight.w500,
                   ),
                   child: Text(
                     label,

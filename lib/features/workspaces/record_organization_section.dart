@@ -179,7 +179,7 @@ class _RecordOrganizationSectionState
               const Expanded(
                 child: Text(
                   'Project and team',
-                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
                 ),
               ),
               if (busy)
@@ -330,7 +330,7 @@ class _AssignmentRow extends StatelessWidget {
                 name,
                 style: TextStyle(
                   fontSize: 13,
-                  fontWeight: assigned ? FontWeight.w600 : FontWeight.w400,
+                  fontWeight: assigned ? FontWeight.w500 : FontWeight.w400,
                   color: assigned ? colors.onSurface : colors.onSurfaceVariant,
                 ),
               ),

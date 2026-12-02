@@ -82,7 +82,7 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
                   l10n.t(
                     'Enter the reset token from email and choose a new password.',
                   ),
-                  style: GoogleFonts.poppins(
+                  style: GoogleFonts.inter(
                     fontSize: 15,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                     height: 1.4,

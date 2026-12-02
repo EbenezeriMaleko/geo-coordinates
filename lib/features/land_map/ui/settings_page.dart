@@ -11,7 +11,6 @@ import 'package:flutter/foundation.dart';
 
 import '../../../core/localization/app_localizations.dart';
 import '../../../core/localization/locale_provider.dart';
-import '../../../core/theme/theme_mode_provider.dart';
 import '../models/coordinate_format.dart';
 import '../models/geodetic_datum.dart';
 import '../models/reference_ellipsoid.dart';
@@ -92,16 +91,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                   title: l10n.t('Language'),
                   subtitle: _languageLabel(ref.watch(localeProvider), l10n),
                   onTap: _showLanguageSelector,
-                ),
-                ProfileTile(
-                  icon: HugeIcons.strokeRoundedMoon02,
-                  title: 'Appearance',
-                  subtitle: switch (ref.watch(themeModeProvider)) {
-                    ThemeMode.light => 'Light',
-                    ThemeMode.dark => 'Dark',
-                    ThemeMode.system => 'System default',
-                  },
-                  onTap: _showAppearanceSelector,
                 ),
                 ProfileTile(
                   icon: HugeIcons.strokeRoundedRuler,
@@ -252,47 +241,6 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
     return l10n.t('English');
   }
 
-  void _showAppearanceSelector() {
-    final current = ref.read(themeModeProvider);
-    final accent = Theme.of(context).colorScheme.primary;
-    showPreferenceSheet<void>(
-      context,
-      (sheetContext) => SheetFrame(
-        accent: accent,
-        icon: HugeIcons.strokeRoundedMoon02,
-        title: 'Appearance',
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final mode in ThemeMode.values)
-              SheetOptionTile(
-                accent: accent,
-                leading: SheetLeadingIcon(
-                  icon: mode == ThemeMode.system
-                      ? HugeIcons.strokeRoundedSmartPhone01
-                      : mode == ThemeMode.light
-                      ? HugeIcons.strokeRoundedSun01
-                      : HugeIcons.strokeRoundedMoon02,
-                  accent: accent,
-                  selected: mode == current,
-                ),
-                title: switch (mode) {
-                  ThemeMode.system => 'System default',
-                  ThemeMode.light => 'Light',
-                  ThemeMode.dark => 'Dark',
-                },
-                selected: mode == current,
-                onTap: () async {
-                  await ref.read(themeModeProvider.notifier).setMode(mode);
-                  if (sheetContext.mounted) Navigator.pop(sheetContext);
-                },
-              ),
-          ],
-        ),
-      ),
-    );
-  }
-
   // ── Language ──────────────────────────────────────────────────
 
   void _showLanguageSelector() {
@@ -401,7 +349,7 @@ class _SettingsPageState extends ConsumerState<SettingsPage> {
                           : info.version,
                       style: TextStyle(
                         fontSize: info == null ? 15 : 30,
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w500,
                         color: accent,
                       ),
                     ),
@@ -1126,7 +1074,7 @@ class _ContactDialogState extends State<_ContactDialog> {
                         context.l10n.t('Send feedback'),
                         style: TextStyle(
                           fontSize: 18,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w500,
                           color: colors.onSurface,
                         ),
                       ),
@@ -1211,7 +1159,7 @@ class _ContactDialogState extends State<_ContactDialog> {
                 label: Text(
                   context.l10n.t('Send'),
                   style: const TextStyle(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     fontSize: 14.5,
                   ),
                 ),

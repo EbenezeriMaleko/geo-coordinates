@@ -157,7 +157,7 @@ class _LocationRequiredDialogState extends State<_LocationRequiredDialog>
                   l10n.t(headline),
                   textAlign: TextAlign.center,
                   style: theme.textTheme.titleLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     fontSize: 20,
                   ),
                 ),
@@ -190,7 +190,7 @@ class _LocationRequiredDialogState extends State<_LocationRequiredDialog>
                     child: Text(
                       l10n.t(primaryLabel),
                       style: const TextStyle(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         fontSize: 15,
                       ),
                     ),
@@ -211,7 +211,7 @@ class _LocationRequiredDialogState extends State<_LocationRequiredDialog>
                       ),
                       child: Text(
                         l10n.t('Dismiss'),
-                        style: const TextStyle(fontWeight: FontWeight.w600),
+                        style: const TextStyle(fontWeight: FontWeight.w500),
                       ),
                     ),
                   ),
@@ -941,7 +941,7 @@ class _MyLocationPageState extends ConsumerState<MyLocationPage>
           _overlayPainter(
             title,
             fontSize: 26,
-            weight: FontWeight.w800,
+            weight: FontWeight.w500,
             maxWidth: maxWidth,
           ),
         );
@@ -951,7 +951,7 @@ class _MyLocationPageState extends ConsumerState<MyLocationPage>
           _overlayPainter(
             line,
             fontSize: 20,
-            weight: FontWeight.w700,
+            weight: FontWeight.w500,
             maxWidth: maxWidth,
           ),
         );
@@ -1030,7 +1030,7 @@ class _MyLocationPageState extends ConsumerState<MyLocationPage>
         _overlayPainter(
           capture.name.trim(),
           fontSize: titleSize,
-          weight: FontWeight.w800,
+          weight: FontWeight.w500,
           maxWidth: maxWidth,
         ),
       );
@@ -1040,7 +1040,7 @@ class _MyLocationPageState extends ConsumerState<MyLocationPage>
         _overlayPainter(
           line,
           fontSize: lineSize,
-          weight: FontWeight.w700,
+          weight: FontWeight.w500,
           maxWidth: maxWidth,
         ),
       );
@@ -1293,7 +1293,7 @@ class _MyLocationPageState extends ConsumerState<MyLocationPage>
                     l10n.t('Navigate'),
                     style: theme.textTheme.titleLarge?.copyWith(
                       color: theme.colorScheme.onSurface,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -1364,9 +1364,11 @@ class _MyLocationPageState extends ConsumerState<MyLocationPage>
                       label: l10n.t('My Location'),
                       icon: HugeIcons.strokeRoundedGps01,
                       selected: !_showCompass,
-                      onTap: _showCompass
-                          ? () => setState(() => _showCompass = false)
-                          : null,
+                      onTap: () {
+                        if (_showCompass) {
+                          setState(() => _showCompass = false);
+                        }
+                      },
                     ),
                   ),
                   Expanded(
@@ -1374,9 +1376,11 @@ class _MyLocationPageState extends ConsumerState<MyLocationPage>
                       label: l10n.t('Compass'),
                       icon: HugeIcons.strokeRoundedCompass01,
                       selected: _showCompass,
-                      onTap: _showCompass
-                          ? null
-                          : () => setState(() => _showCompass = true),
+                      onTap: () {
+                        if (!_showCompass) {
+                          setState(() => _showCompass = true);
+                        }
+                      },
                     ),
                   ),
                 ],
@@ -1482,7 +1486,7 @@ class _MyLocationPageState extends ConsumerState<MyLocationPage>
                                                 style: const TextStyle(
                                                   color: Colors.white,
                                                   fontSize: 13,
-                                                  fontWeight: FontWeight.w700,
+                                                  fontWeight: FontWeight.w500,
                                                 ),
                                               ),
                                             ),
@@ -1550,7 +1554,7 @@ class _MyLocationPageState extends ConsumerState<MyLocationPage>
                                                 'Live location is unavailable',
                                               ),
                                               style: TextStyle(
-                                                fontWeight: FontWeight.w700,
+                                                fontWeight: FontWeight.w500,
                                               ),
                                             ),
                                             SizedBox(height: 4),
@@ -1725,34 +1729,41 @@ class _NavigateModeButton extends StatelessWidget {
                 ]
               : null,
         ),
-        child: InkWell(
-          onTap: onTap,
+        child: Material(
+          color: Colors.transparent,
           borderRadius: BorderRadius.circular(11),
-          child: SizedBox(
-            height: 40,
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                HugeIcon(
-                  icon: icon,
-                  size: 16,
-                  color: selected ? colors.onSurface : colors.onSurfaceVariant,
-                ),
-                const SizedBox(width: 7),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.labelLarge?.copyWith(
-                      color: selected
-                          ? colors.onSurface
-                          : colors.onSurfaceVariant,
-                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(11),
+            child: SizedBox(
+              height: 40,
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  HugeIcon(
+                    icon: icon,
+                    size: 16,
+                    color: selected
+                        ? colors.onSurface
+                        : colors.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 7),
+                  Flexible(
+                    child: Text(
+                      label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: selected
+                            ? colors.onSurface
+                            : colors.onSurfaceVariant,
+                        fontWeight: FontWeight.w500,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),
@@ -2093,7 +2104,7 @@ class _CompassPageState extends ConsumerState<_CompassPage> {
                               '$_headingText $_shortDirectionText',
                               style: theme.textTheme.displayMedium?.copyWith(
                                 color: colors.onSurface,
-                                fontWeight: FontWeight.w900,
+                                fontWeight: FontWeight.w500,
                                 fontSize: 48,
                               ),
                             ),
@@ -2102,7 +2113,7 @@ class _CompassPageState extends ConsumerState<_CompassPage> {
                               _directionText,
                               style: theme.textTheme.titleMedium?.copyWith(
                                 color: primary,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w500,
                               ),
                             ),
 
@@ -2204,7 +2215,7 @@ class _CompassPageState extends ConsumerState<_CompassPage> {
                                             color: _heading == null
                                                 ? colors.onErrorContainer
                                                 : colors.onTertiaryContainer,
-                                            fontWeight: FontWeight.w600,
+                                            fontWeight: FontWeight.w500,
                                           ),
                                     ),
                                   ),
@@ -2343,7 +2354,7 @@ class _CompassRingPainter extends CustomPainter {
             style: TextStyle(
               color: colors.onSurfaceVariant,
               fontSize: 11,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
           textDirection: TextDirection.ltr,
@@ -2371,7 +2382,7 @@ class _CompassRingPainter extends CustomPainter {
           style: TextStyle(
             color: isNorth ? colors.primary : colors.onSurfaceVariant,
             fontSize: isNorth ? 22 : 18,
-            fontWeight: FontWeight.w900,
+            fontWeight: FontWeight.w500,
           ),
         ),
         textDirection: TextDirection.ltr,
@@ -2495,7 +2506,7 @@ class _CompassDetailRow extends StatelessWidget {
                 label,
                 style: TextStyle(
                   fontSize: 11,
-                  fontWeight: FontWeight.w600,
+                  fontWeight: FontWeight.w500,
                   color: colors.onSurfaceVariant,
                 ),
               ),
@@ -2504,7 +2515,7 @@ class _CompassDetailRow extends StatelessWidget {
                 value,
                 style: TextStyle(
                   fontSize: 15,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w500,
                   color: colors.onSurface,
                 ),
               ),
@@ -2522,7 +2533,7 @@ class _CompassDetailRow extends StatelessWidget {
               badge!,
               style: TextStyle(
                 fontSize: 10,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 color: badgeColor,
               ),
             ),
@@ -2602,7 +2613,7 @@ class _LiveStatusPill extends StatelessWidget {
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 12,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
                 letterSpacing: 0.3,
               ),
             ),
@@ -2632,7 +2643,7 @@ class _CoordDisplay extends StatelessWidget {
           label,
           style: theme.textTheme.labelSmall?.copyWith(
             color: Colors.white54,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
             letterSpacing: 2,
             fontSize: 11,
           ),
@@ -2647,7 +2658,7 @@ class _CoordDisplay extends StatelessWidget {
             key: ValueKey(value),
             style: theme.textTheme.headlineLarge?.copyWith(
               color: Colors.white,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w500,
               letterSpacing: -0.5,
               fontSize: 38,
             ),
@@ -2673,7 +2684,7 @@ class _SubInfoChip extends StatelessWidget {
           style: const TextStyle(
             color: Colors.white38,
             fontSize: 10,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
             letterSpacing: 0.5,
           ),
         ),
@@ -2683,7 +2694,7 @@ class _SubInfoChip extends StatelessWidget {
           style: const TextStyle(
             color: Colors.white,
             fontSize: 13,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w500,
           ),
         ),
       ],
@@ -2923,7 +2934,7 @@ class _StatCard extends StatelessWidget {
                   label,
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     fontSize: 11,
                   ),
                 ),
@@ -2932,7 +2943,7 @@ class _StatCard extends StatelessWidget {
                   value,
                   style: theme.textTheme.bodyMedium?.copyWith(
                     color: valueColor ?? theme.colorScheme.onSurface,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
@@ -3115,7 +3126,7 @@ class _CapturedPhotoDetailsSheet extends ConsumerWidget {
                         Text(
                           title,
                           style: theme.textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -3123,7 +3134,7 @@ class _CapturedPhotoDetailsSheet extends ConsumerWidget {
                           when,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: colors.onSurfaceVariant,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ],
@@ -3305,7 +3316,7 @@ class _DetailSection extends StatelessWidget {
             title,
             style: theme.textTheme.bodySmall?.copyWith(
               color: colors.onSurfaceVariant,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               letterSpacing: 0.2,
             ),
           ),
@@ -3342,7 +3353,7 @@ class _MetaChip extends StatelessWidget {
             style: TextStyle(
               color: colors.onSurface,
               fontSize: 12,
-              fontWeight: FontWeight.w600,
+              fontWeight: FontWeight.w500,
             ),
           ),
         ],
@@ -3718,7 +3729,7 @@ class _GeoCameraCapturePageState extends State<_GeoCameraCapturePage> {
                         ),
                         style: theme.textTheme.titleMedium?.copyWith(
                           color: Colors.white,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                         ),
                         textAlign: TextAlign.center,
                       ),
@@ -3873,7 +3884,7 @@ class _GeoCameraCapturePageState extends State<_GeoCameraCapturePage> {
                                 ),
                                 style: const TextStyle(
                                   color: Colors.white,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ),
@@ -4033,7 +4044,7 @@ class _CameraBottomControls extends StatelessWidget {
                     context.l10n.t(locationError!),
                     style: const TextStyle(
                       color: Colors.white70,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -4067,7 +4078,7 @@ class _CameraBottomControls extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: !videoMode ? Colors.black87 : Colors.white,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
@@ -4088,7 +4099,7 @@ class _CameraBottomControls extends StatelessWidget {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: videoMode ? Colors.black87 : Colors.white,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w500,
                           ),
                         ),
                       ),
@@ -4167,7 +4178,7 @@ class _CameraBottomControls extends StatelessWidget {
                   ),
                   style: const TextStyle(
                     color: Colors.white70,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ],
@@ -4375,7 +4386,7 @@ class _OverlayTextBlock extends StatelessWidget {
               textAlign: TextAlign.right,
               style: _overlayStyle(
                 fontSize: titleSize,
-                weight: FontWeight.w700,
+                weight: FontWeight.w500,
               ),
             ),
           if (title.isNotEmpty) SizedBox(height: dense ? 8 : 12),
@@ -4671,7 +4682,7 @@ class _RecentMediaStrip extends StatelessWidget {
             Text(
               context.l10n.t('Recent media'),
               style: theme.textTheme.titleSmall?.copyWith(
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
               ),
             ),
             const Spacer(),
@@ -4715,7 +4726,7 @@ class _RecentMediaStrip extends StatelessWidget {
                               : 'No photos captured yet',
                         ),
                         style: theme.textTheme.bodyMedium?.copyWith(
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                           color: theme.colorScheme.onSurface,
                         ),
                       ),
@@ -4728,7 +4739,7 @@ class _RecentMediaStrip extends StatelessWidget {
                         ),
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ],
@@ -4803,7 +4814,7 @@ class _RecentMediaStrip extends StatelessWidget {
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 11,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w500,
                                 ),
                               ),
                             ),
@@ -4840,7 +4851,7 @@ class _DetailRow extends StatelessWidget {
               label,
               style: theme.textTheme.bodySmall?.copyWith(
                 color: Colors.black54,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -4848,7 +4859,7 @@ class _DetailRow extends StatelessWidget {
             child: Text(
               value,
               style: theme.textTheme.bodyMedium?.copyWith(
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
               ),
             ),
           ),
@@ -4912,7 +4923,7 @@ String _formatCaptureDateTime(DateTime value) {
 
 TextStyle _overlayStyle({
   required double fontSize,
-  FontWeight weight = FontWeight.w600,
+  FontWeight weight = FontWeight.w500,
 }) {
   return TextStyle(
     color: Colors.white,

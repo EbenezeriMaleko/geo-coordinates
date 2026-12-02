@@ -94,7 +94,7 @@ class _SplashPageState extends State<SplashPage> {
               'TaREF GPS Coordinates',
               style: theme.textTheme.headlineSmall?.copyWith(
                 color: const Color(0xFF001F3F),
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w500,
               ),
             ),
             const SizedBox(height: 8),

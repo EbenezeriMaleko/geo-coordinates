@@ -419,7 +419,7 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                         style: TextStyle(
                           color: foreground,
                           fontSize: 12.5,
-                          fontWeight: FontWeight.w600,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                     ),
@@ -508,7 +508,7 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                             share['team_name']?.toString() ?? 'Team share',
                             style: TextStyle(
                               fontSize: 17,
-                              fontWeight: FontWeight.w700,
+                              fontWeight: FontWeight.w500,
                             ),
                           ),
                           Text(
@@ -772,7 +772,7 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                                     Text(
                                       'Between teams',
                                       style: TextStyle(
-                                        fontWeight: FontWeight.w700,
+                                        fontWeight: FontWeight.w500,
                                         fontSize: 15.5,
                                       ),
                                     ),
@@ -799,7 +799,7 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                               'Team shares',
                               style: TextStyle(
                                 fontSize: 16,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w500,
                               ),
                             );
                             final progress = busy
@@ -885,7 +885,7 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                                 ),
                                 title: Text(
                                   share['team_name']?.toString() ?? 'Team',
-                                  style: TextStyle(fontWeight: FontWeight.w700),
+                                  style: TextStyle(fontWeight: FontWeight.w500),
                                 ),
                                 subtitle: Text(
                                   '$count ${count == 1 ? 'record' : 'records'} · ${_date(context, share['created_at'])}\n${revoked ? 'Revoked' : 'Active'}${share['note']?.toString().trim().isNotEmpty == true ? ' · ${share['note']}' : ''}',
@@ -1172,7 +1172,7 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
                 children: [
                   Text(
                     'Public links',
-                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+                    style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
                   ),
                   Text(
                     'Manage external, read-only record links.',
@@ -1243,7 +1243,7 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
               children: [
                 Text(
                   'Create read-only link',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
                 ),
                 const SizedBox(height: 14),
                 TextField(
@@ -1376,7 +1376,7 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
                   Expanded(
                     child: Text(
                       'Company links ${listing?.total ?? 0}',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                      style: TextStyle(fontWeight: FontWeight.w500),
                     ),
                   ),
                   Text(
@@ -1714,7 +1714,7 @@ class _CompanyHandoverPanelState extends State<_CompanyHandoverPanel> {
             const SizedBox(width: 10),
             Text(
               title,
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
             ),
           ],
         ),
@@ -1939,7 +1939,7 @@ class _PreviewRow extends StatelessWidget {
           ),
         ),
         Expanded(
-          child: Text(value, style: TextStyle(fontWeight: FontWeight.w600)),
+          child: Text(value, style: TextStyle(fontWeight: FontWeight.w500)),
         ),
       ],
     ),
@@ -2095,7 +2095,7 @@ class _CreateTeamShareSheetState extends State<_CreateTeamShareSheet> {
                         'Share with a team',
                         style: TextStyle(
                           fontSize: 18,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                       SizedBox(height: 2),

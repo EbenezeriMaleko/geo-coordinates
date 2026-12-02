@@ -41,13 +41,16 @@ class WorkspaceScaffold extends StatelessWidget {
       appBarTheme: base.appBarTheme.copyWith(
         backgroundColor: surface,
         foregroundColor: foreground,
+        iconTheme:
+            base.appBarTheme.iconTheme?.copyWith(color: foreground) ??
+            IconThemeData(color: foreground),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: base.textTheme.titleMedium?.copyWith(
           color: foreground,
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w500,
           fontSize: 18,
         ),
       ),
@@ -83,7 +86,7 @@ class WorkspaceScaffold extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           shape: shape,
           textStyle: base.textTheme.labelLarge?.copyWith(
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
           ),
         ),
       ),

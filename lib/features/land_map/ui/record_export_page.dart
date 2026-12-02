@@ -402,7 +402,7 @@ class _ExportFormatOption extends StatelessWidget {
           ),
           title: Text(
             option.label,
-            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600),
+            style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w500),
           ),
           subtitle: Padding(
             padding: const EdgeInsets.only(top: 4),

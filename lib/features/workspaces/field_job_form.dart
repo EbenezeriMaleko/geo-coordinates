@@ -248,7 +248,7 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
       labelStyle: TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
       floatingLabelStyle: TextStyle(
         fontSize: 13,
-        fontWeight: FontWeight.w600,
+        fontWeight: FontWeight.w500,
         color: colors.primary,
       ),
       prefixIcon: icon == null
@@ -277,7 +277,7 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
       text,
       style: TextStyle(
         fontSize: 11.5,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w500,
         letterSpacing: 0.6,
         color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
@@ -343,7 +343,7 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                     label.toUpperCase(),
                     style: TextStyle(
                       fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       letterSpacing: 0.6,
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
@@ -355,7 +355,7 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 14.5,
-                      fontWeight: filled ? FontWeight.w700 : FontWeight.w500,
+                      fontWeight: filled ? FontWeight.w500 : FontWeight.w500,
                       color: filled
                           ? Theme.of(context).colorScheme.onSurface
                           : Theme.of(context).colorScheme.onSurfaceVariant,
@@ -465,7 +465,7 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                 _initials(name),
                 style: TextStyle(
                   fontSize: 14,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w500,
                   color: Theme.of(context).colorScheme.primary,
                 ),
               ),
@@ -481,7 +481,7 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                       color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
@@ -594,7 +594,7 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                         : 'Save changes',
                     style: TextStyle(
                       fontSize: 14.5,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -636,7 +636,7 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
             leading: AppBackButton(),
             title: Text(
               widget.job == null ? 'New field job' : 'Edit field job',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
             ),
             centerTitle: true,
           ),
@@ -891,7 +891,7 @@ class _FieldJobFormState extends ConsumerState<FieldJobForm> {
                                                   'Page $page of $lastPage',
                                                   style: TextStyle(
                                                     fontSize: 13,
-                                                    fontWeight: FontWeight.w600,
+                                                    fontWeight: FontWeight.w500,
                                                   ),
                                                 ),
                                                 IconButton(

@@ -197,7 +197,7 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
     ),
     child: Text(
       text,
-      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: fg),
+      style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w500, color: fg),
     ),
   );
 
@@ -227,7 +227,7 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
             label,
             style: TextStyle(
               fontSize: 13.5,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+              fontWeight: selected ? FontWeight.w500 : FontWeight.w500,
               color: selected ? Theme.of(context).colorScheme.primary : Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
@@ -295,7 +295,7 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                   _initials(name),
                   style: TextStyle(
                     fontSize: 16,
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w500,
                     color: isOwner ? Theme.of(context).colorScheme.onPrimary : Theme.of(context).colorScheme.primary,
                   ),
                 ),
@@ -311,7 +311,7 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w500,
                         color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
@@ -356,7 +356,7 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                                 companyRoleLabel(item['role']?.toString()),
                                 style: TextStyle(
                                   fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w500,
                                   color: Theme.of(context).colorScheme.primary,
                                 ),
                               ),
@@ -451,7 +451,7 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                 : 'No members found',
             style: TextStyle(
               fontSize: 15.5,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
@@ -496,7 +496,7 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                   'Page $current of $last',
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                     color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
@@ -556,7 +556,7 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
           leading: AppBackButton(),
           title: Text(
             'Company members',
-            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: 17, fontWeight: FontWeight.w500),
           ),
           actions: [
             FeatureAccessLock(
@@ -669,7 +669,7 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
                                     fontSize: 13,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w500,
                                     color: Theme.of(context).colorScheme.primary,
                                   ),
                                 ),
@@ -784,7 +784,7 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                                   'Unable to load directory',
                                   style: TextStyle(
                                     fontSize: 15,
-                                    fontWeight: FontWeight.w700,
+                                    fontWeight: FontWeight.w500,
                                   ),
                                 ),
                                 SizedBox(height: 12),
@@ -848,7 +848,7 @@ class _CompanyMembersPageState extends ConsumerState<CompanyMembersPage> {
                                             '${matches.length} $noun',
                                             style: TextStyle(
                                               fontSize: 12.5,
-                                              fontWeight: FontWeight.w600,
+                                              fontWeight: FontWeight.w500,
                                               color: Theme.of(context).colorScheme.onSurfaceVariant,
                                             ),
                                           ),

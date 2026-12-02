@@ -36,10 +36,10 @@ class AccountPage extends ConsumerWidget {
         centerTitle: true,
         title: Text(
           l10n.t('Account'),
-          style: GoogleFonts.poppins(
+          style: GoogleFonts.inter(
             color: scheme.onSurface,
             fontSize: 17,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
           ),
         ),
         backgroundColor: scheme.surface,
@@ -282,7 +282,7 @@ class _ProfileCard extends StatelessWidget {
                     style: TextStyle(
                       color: Theme.of(context).colorScheme.onPrimary,
                       fontSize: 20,
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                 ),
@@ -300,7 +300,7 @@ class _ProfileCard extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 fontSize: 17,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w500,
                                 color: Theme.of(context).colorScheme.onSurface,
                               ),
                             ),
@@ -369,7 +369,7 @@ class _ProfileCard extends StatelessWidget {
                     color: Theme.of(context).brightness == Brightness.dark
                         ? const Color(0xFFFFC36A)
                         : const Color(0xFFB26A00),
-                    fontWeight: FontWeight.w600,
+                    fontWeight: FontWeight.w500,
                   ),
                 ),
               ),
@@ -394,7 +394,7 @@ class _SectionLabel extends StatelessWidget {
         text,
         style: TextStyle(
           color: Theme.of(context).colorScheme.primary,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w500,
           fontSize: 14,
         ),
       ),
@@ -453,7 +453,7 @@ class _ActionTile extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 15,
                       height: 1.2,
-                      fontWeight: FontWeight.w600,
+                      fontWeight: FontWeight.w500,
                       color: titleColor ?? scheme.onSurface,
                     ),
                   ),
@@ -894,7 +894,7 @@ class _DeleteAccountSheetState extends ConsumerState<_DeleteAccountSheet> {
                     context.l10n.t(
                       'This action is irreversible. All tokens will be revoked and your account data will be deleted after code confirmation.',
                     ),
-                    style: GoogleFonts.poppins(
+                    style: GoogleFonts.inter(
                       fontSize: 13,
                       height: 1.45,
                       color: Theme.of(context).colorScheme.onErrorContainer,
@@ -930,9 +930,9 @@ class _DeleteAccountSheetState extends ConsumerState<_DeleteAccountSheet> {
           ],
           Text(
             context.l10n.t('Email address'),
-            style: GoogleFonts.poppins(
+            style: GoogleFonts.inter(
               fontSize: 13,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w500,
               color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
@@ -947,9 +947,9 @@ class _DeleteAccountSheetState extends ConsumerState<_DeleteAccountSheet> {
             ),
             child: Text(
               email.isEmpty ? context.l10n.t('No email found') : email,
-              style: GoogleFonts.poppins(
+              style: GoogleFonts.inter(
                 fontSize: 14,
-                fontWeight: FontWeight.w600,
+                fontWeight: FontWeight.w500,
                 color: Theme.of(context).colorScheme.onSurface,
               ),
             ),
@@ -997,7 +997,7 @@ class _DeleteAccountSheetState extends ConsumerState<_DeleteAccountSheet> {
                           context.l10n.t(
                             'A verification code will be sent to your email address. The request is throttled to 3 times per minute.',
                           ),
-                          style: GoogleFonts.poppins(
+                          style: GoogleFonts.inter(
                             fontSize: 12,
                             height: 1.45,
                             color: Theme.of(
@@ -1066,7 +1066,7 @@ class _DeleteAccountSheetState extends ConsumerState<_DeleteAccountSheet> {
                           context.l10n.t(
                             'The confirm request is throttled to 6 times per minute.',
                           ),
-                          style: GoogleFonts.poppins(
+                          style: GoogleFonts.inter(
                             fontSize: 12,
                             height: 1.45,
                             color: Theme.of(
@@ -1143,9 +1143,9 @@ class _StepChip extends StatelessWidget {
       child: Text(
         label,
         textAlign: TextAlign.center,
-        style: GoogleFonts.poppins(
+        style: GoogleFonts.inter(
           fontSize: 12,
-          fontWeight: FontWeight.w700,
+          fontWeight: FontWeight.w500,
           color: active
               ? Theme.of(context).colorScheme.error
               : Theme.of(context).colorScheme.onSurfaceVariant,

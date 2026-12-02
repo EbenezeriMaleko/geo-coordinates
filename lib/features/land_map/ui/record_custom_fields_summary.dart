@@ -164,7 +164,7 @@ class _RecordCustomFieldsSummaryState
                   'Custom fields',
                   style: TextStyle(
                     fontSize: 13,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w500,
                     color: colors.onSurface,
                   ),
                 ),
@@ -274,7 +274,7 @@ class _CustomFieldRow extends StatelessWidget {
                 field.displayValue,
                 style: TextStyle(
                   fontSize: 13,
-                  fontWeight: unset ? FontWeight.w400 : FontWeight.w600,
+                  fontWeight: unset ? FontWeight.w400 : FontWeight.w500,
                   color: unset
                       ? colors.onSurfaceVariant
                       : colors.onSurface,
