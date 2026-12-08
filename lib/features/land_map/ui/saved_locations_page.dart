@@ -6335,10 +6335,9 @@ class _Field extends StatelessWidget {
     required this.label,
     required this.hint,
     required this.icon,
-    this.keyboardType = TextInputType.text,
     this.minLines = 1,
     this.maxLines = 1,
-  });
+  }) : keyboardType = TextInputType.text;
 
   @override
   Widget build(BuildContext context) {

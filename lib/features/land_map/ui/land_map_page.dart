@@ -24,6 +24,7 @@ import '../services/coordinate_converter.dart';
 import '../state/land_map_notifier.dart';
 import '../state/land_map_state.dart';
 import '../state/settings_provider.dart';
+import '../state/map_display_preferences.dart';
 import 'package:flutter_map_cache/flutter_map_cache.dart';
 import '../services/map_tile_cache.dart';
 import '../services/measurement_formatter.dart';
@@ -249,8 +250,6 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   static const double _minZoom = 3;
   static const double _maxZoom = 20;
   static const double _defaultMapZoom = 16;
-  static const String _mapTypePrefKey = 'prefs_land_map_type';
-  static const String _mapProviderPrefKey = 'prefs_land_map_provider';
   static const String _layerFieldPrefKey = 'prefs_layer_field';
   static const String _layerDistancePrefKey = 'prefs_layer_distance';
   static const String _layerMarkerPrefKey = 'prefs_layer_marker';
@@ -378,7 +377,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   final TextEditingController _landUseController = TextEditingController();
 
   MapType _currentMapType = MapType.normal;
-  MapType _preferredMapType = MapType.normal;
+  MapType _preferredMapType = MapType.hybrid;
   _MapTool _activeTool = _MapTool.none;
   final Distance _distanceCalculator = const Distance();
 
@@ -1561,9 +1560,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
 
   void _restorePreferences() {
     final box = Hive.box('landbox');
-    final rawType = box.get(_mapTypePrefKey)?.toString();
-    final savedType = rawType != null ? _mapTypeFromRaw(rawType) : null;
-    final savedProvider = box.get(_scopedPreferenceKey(_mapProviderPrefKey));
+    final preferences = MapDisplayPreferences(box);
+    final savedType = _mapTypeFromRaw(preferences.mapTypeName);
+    final savedProvider = preferences.prefersGoogleMap;
 
     final fieldLayer = box.get(_layerFieldPrefKey);
     final distanceLayer = box.get(_layerDistancePrefKey);
@@ -1571,8 +1570,8 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
 
     if (!mounted) return;
     setState(() {
-      if (savedType != null) _preferredMapType = savedType;
-      if (savedProvider is bool) _preferredGoogleMap = savedProvider;
+      _preferredMapType = savedType ?? MapType.hybrid;
+      _preferredGoogleMap = savedProvider;
       if (fieldLayer is bool) _showFieldLayer = fieldLayer;
       if (distanceLayer is bool) _showDistanceLayer = distanceLayer;
       if (markerLayer is bool) _showMarkerLayer = markerLayer;
@@ -1589,11 +1588,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
       if (mounted) {
         setState(() {
           _useGoogleMap = false;
-          _preferredGoogleMap = false;
           _isProviderSwitching = false;
         });
       }
-      unawaited(_saveMapProviderPreference(false));
     } else if (!_useGoogleMap &&
         _preferredGoogleMap &&
         !_isProviderSwitching &&
@@ -1611,26 +1608,16 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
     }
   }
 
-  Future<void> _saveMapTypePreference(MapType type) async {
-    final box = Hive.box('landbox');
-    await box.put(_mapTypePrefKey, type.name);
-  }
+  Future<void> _saveMapTypePreference(MapType type) =>
+      MapDisplayPreferences(Hive.box('landbox')).saveMapType(type.name);
 
   Future<void> _saveLayerPreference(String key, bool value) async {
     final box = Hive.box('landbox');
     await box.put(key, value);
   }
 
-  String _scopedPreferenceKey(String key) {
-    final userId = Hive.box('landbox').get('auth_user_id')?.toString().trim();
-    return userId == null || userId.isEmpty ? key : '${key}_$userId';
-  }
-
-  Future<void> _saveMapProviderPreference(bool useGoogle) async {
-    await Hive.box(
-      'landbox',
-    ).put(_scopedPreferenceKey(_mapProviderPrefKey), useGoogle);
-  }
+  Future<void> _saveMapProviderPreference(bool useGoogle) =>
+      MapDisplayPreferences(Hive.box('landbox')).saveMapProvider(useGoogle);
 
   MapType? _mapTypeFromRaw(String raw) {
     for (final type in MapType.values) {
@@ -1659,7 +1646,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
       _preferredMapType = type;
       _isMapTypeSwitching = true;
     });
-    _saveMapTypePreference(type);
+    await _saveMapTypePreference(type);
 
     Future.delayed(const Duration(milliseconds: 700), () {
       if (!mounted) return;
@@ -1696,6 +1683,11 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
 
     final generation = ++_providerSwitchGeneration;
     _providerSwitchTimer?.cancel();
+    if (persist) {
+      await _saveMapProviderPreference(useGoogle);
+      if (!mounted || generation != _providerSwitchGeneration) return;
+      _preferredGoogleMap = useGoogle;
+    }
     if (useGoogle) {
       try {
         final camera = _mapController.camera;
@@ -1743,7 +1735,6 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted || generation != _providerSwitchGeneration) return;
     setState(() => _isProviderSwitching = false);
-    if (persist) await _saveMapProviderPreference(false);
   }
 
   Future<void> _handleMapLongPress(LatLng latLng) async {
