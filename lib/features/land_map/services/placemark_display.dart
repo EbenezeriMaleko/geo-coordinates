@@ -38,6 +38,15 @@ class PlacemarkDisplay {
     return '';
   }
 
+  static String placeWithCountry(Placemark? placemark) {
+    final area = place(placemark);
+    final country = placemark?.country?.trim() ?? '';
+    if (country.isEmpty || area.toLowerCase() == country.toLowerCase()) {
+      return area;
+    }
+    return [if (area.isNotEmpty) area, country].join(', ');
+  }
+
   static String address(Placemark? placemark) {
     if (placemark == null) return '';
     final values =

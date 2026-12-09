@@ -4,6 +4,10 @@ import '../../subscriptions/plans_access_page.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart' as google;
+import '../state/map_display_preferences.dart';
+import 'google_map_surface.dart' show toGoogleLatLng;
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:hugeicons/hugeicons.dart';
 import '../../../core/widgets/app_layout.dart';
 import '../../../core/widgets/app_feedback.dart';
@@ -40,8 +44,6 @@ import 'record_recovery_page.dart';
 import 'record_export_page.dart';
 import 'parcel_pdf_page.dart';
 import 'record_sharing_page.dart';
-import 'record_custom_fields_page.dart';
-import 'record_custom_fields_summary.dart';
 import 'record_self_check_page.dart';
 import '../../widget/record_detail_value.dart';
 import '../../widget/saved_location_widgets.dart';
@@ -133,6 +135,32 @@ class SavedLocationsPage extends ConsumerStatefulWidget {
 
 typedef SavedLocationsPageState = _SavedLocationsPageState;
 
+class _LibraryCollapsibleHeader extends StatelessWidget {
+  const _LibraryCollapsibleHeader({required this.visible, required this.child});
+
+  final bool visible;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    child: AnimatedAlign(
+      alignment: Alignment.topCenter,
+      heightFactor: visible ? 1 : 0,
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 180),
+      curve: Curves.easeOut,
+      child: ExcludeFocus(
+        excluding: !visible,
+        child: ExcludeSemantics(
+          excluding: !visible,
+          child: IgnorePointer(ignoring: !visible, child: child),
+        ),
+      ),
+    ),
+  );
+}
+
 class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
   static const String _prefViewModeKey = 'prefs_saved_locations_view_mode';
   static const String _prefCompactModeKey =
@@ -146,6 +174,7 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
   final ScrollController _savedListScrollController = ScrollController();
   String _searchQuery = '';
   bool _selectionMode = false;
+  bool _headerVisible = true;
   final Set<String> _selectedIds = <String>{};
   String _groupFilter = 'All groups';
   bool _compactMode = false;
@@ -500,240 +529,255 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           body: Column(
             children: [
-              if (widget.showEmbeddedToolbar)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
-                  child: Row(
-                    children: [
-                      // ── Normal mode: title + sort + more ──
-                      if (!_selectionMode) ...[
-                        Expanded(
-                          child: Text(
-                            l10n.t('Library'),
-                            style: Theme.of(context).textTheme.titleLarge
-                                ?.copyWith(fontWeight: FontWeight.w500),
-                          ),
-                        ),
-                        IconButton.filledTonal(
-                          onPressed: _showSortSheet,
-                          style: IconButton.styleFrom(
-                            backgroundColor: Theme.of(
-                              context,
-                            ).colorScheme.surfaceContainerHigh,
-                            fixedSize: const Size(44, 44),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          icon: HugeIcon(
-                            icon: HugeIcons.strokeRoundedSorting05,
-                            size: 20,
-                            color: _sort != _SavedSort.newest
-                                ? Theme.of(context).colorScheme.primary
-                                : Theme.of(context).colorScheme.onSurface,
-                          ),
-                          tooltip: l10n.t('Sort'),
-                        ),
-                        const SizedBox(width: 8),
-                        IconButton.filledTonal(
-                          onPressed: _showPageMenu,
-                          style: IconButton.styleFrom(
-                            backgroundColor: Theme.of(
-                              context,
-                            ).colorScheme.surfaceContainerHigh,
-                            fixedSize: const Size(44, 44),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                          ),
-                          icon: HugeIcon(
-                            icon: HugeIcons.strokeRoundedMoreHorizontal,
-                            size: 20,
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
-                          tooltip: l10n.t('More'),
-                        ),
-                      ],
-
-                      // ── Selection mode: count + actions ──
-                      if (_selectionMode) ...[
-                        Text(
-                          l10n.t(
-                            '{count} selected',
-                            params: {'count': '${_selectedIds.length}'},
-                          ),
-                          style: Theme.of(context).textTheme.titleSmall
-                              ?.copyWith(fontWeight: FontWeight.w500),
-                        ),
-                        const Spacer(),
-                        IconButton(
-                          onPressed: _selectedIds.isEmpty
-                              ? null
-                              : _setGroupForSelectedItems,
-                          icon: const HugeIcon(
-                            icon: HugeIcons.strokeRoundedFolder01,
-                            size: 20,
-                          ),
-                          tooltip: l10n.t('Set group'),
-                        ),
-                        IconButton(
-                          onPressed: _selectedIds.isEmpty
-                              ? null
-                              : _shareSelectedItems,
-                          icon: const HugeIcon(
-                            icon: HugeIcons.strokeRoundedShare01,
-                            size: 20,
-                          ),
-                          tooltip: l10n.t('Share selected'),
-                        ),
-                        IconButton(
-                          onPressed: _selectedIds.isEmpty
-                              ? null
-                              : _deleteSelectedItems,
-                          icon: const HugeIcon(
-                            icon: HugeIcons.strokeRoundedDelete02,
-                            size: 20,
-                          ),
-                          tooltip: l10n.t('Delete selected'),
-                        ),
-                        IconButton(
-                          onPressed: _exitSelectionMode,
-                          icon: const HugeIcon(
-                            icon: HugeIcons.strokeRoundedCancel01,
-                            size: 20,
-                          ),
-                          tooltip: l10n.t('Exit selection'),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-              if (_showSurveyInvitation && widget.isActive && !_selectionMode)
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
-                  child: Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.fromLTRB(14, 12, 10, 10),
-                    decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: Theme.of(context).colorScheme.outlineVariant,
-                      ),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
+              _LibraryCollapsibleHeader(
+                visible: _headerVisible || _selectionMode,
+                child: Column(
+                  children: [
+                    if (widget.showEmbeddedToolbar)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+                        child: Row(
                           children: [
-                            HugeIcon(
-                              icon: HugeIcons.strokeRoundedMessage01,
+                            // ── Normal mode: title + sort + more ──
+                            if (!_selectionMode) ...[
+                              Expanded(
+                                child: Text(
+                                  l10n.t('Library'),
+                                  style: Theme.of(context).textTheme.titleLarge
+                                      ?.copyWith(fontWeight: FontWeight.w500),
+                                ),
+                              ),
+                              IconButton.filledTonal(
+                                onPressed: _showSortSheet,
+                                style: IconButton.styleFrom(
+                                  backgroundColor: Theme.of(
+                                    context,
+                                  ).colorScheme.surfaceContainerHigh,
+                                  fixedSize: const Size(44, 44),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                icon: HugeIcon(
+                                  icon: HugeIcons.strokeRoundedSorting05,
+                                  size: 20,
+                                  color: _sort != _SavedSort.newest
+                                      ? Theme.of(context).colorScheme.primary
+                                      : Theme.of(context).colorScheme.onSurface,
+                                ),
+                                tooltip: l10n.t('Sort'),
+                              ),
+                              const SizedBox(width: 8),
+                              IconButton.filledTonal(
+                                onPressed: _showPageMenu,
+                                style: IconButton.styleFrom(
+                                  backgroundColor: Theme.of(
+                                    context,
+                                  ).colorScheme.surfaceContainerHigh,
+                                  fixedSize: const Size(44, 44),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                                icon: HugeIcon(
+                                  icon: HugeIcons.strokeRoundedMoreHorizontal,
+                                  size: 20,
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurface,
+                                ),
+                                tooltip: l10n.t('More'),
+                              ),
+                            ],
+
+                            // ── Selection mode: count + actions ──
+                            if (_selectionMode) ...[
+                              Text(
+                                l10n.t(
+                                  '{count} selected',
+                                  params: {'count': '${_selectedIds.length}'},
+                                ),
+                                style: Theme.of(context).textTheme.titleSmall
+                                    ?.copyWith(fontWeight: FontWeight.w500),
+                              ),
+                              const Spacer(),
+                              IconButton(
+                                onPressed: _selectedIds.isEmpty
+                                    ? null
+                                    : _setGroupForSelectedItems,
+                                icon: const HugeIcon(
+                                  icon: HugeIcons.strokeRoundedFolder01,
+                                  size: 20,
+                                ),
+                                tooltip: l10n.t('Set group'),
+                              ),
+                              IconButton(
+                                onPressed: _selectedIds.isEmpty
+                                    ? null
+                                    : _shareSelectedItems,
+                                icon: const HugeIcon(
+                                  icon: HugeIcons.strokeRoundedShare01,
+                                  size: 20,
+                                ),
+                                tooltip: l10n.t('Share selected'),
+                              ),
+                              IconButton(
+                                onPressed: _selectedIds.isEmpty
+                                    ? null
+                                    : _deleteSelectedItems,
+                                icon: const HugeIcon(
+                                  icon: HugeIcons.strokeRoundedDelete02,
+                                  size: 20,
+                                ),
+                                tooltip: l10n.t('Delete selected'),
+                              ),
+                              IconButton(
+                                onPressed: _exitSelectionMode,
+                                icon: const HugeIcon(
+                                  icon: HugeIcons.strokeRoundedCancel01,
+                                  size: 20,
+                                ),
+                                tooltip: l10n.t('Exit selection'),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    if (_showSurveyInvitation &&
+                        widget.isActive &&
+                        !_selectionMode)
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 2),
+                        child: Container(
+                          width: double.infinity,
+                          padding: const EdgeInsets.fromLTRB(14, 12, 10, 10),
+                          decoration: BoxDecoration(
+                            color: Theme.of(
+                              context,
+                            ).colorScheme.primaryContainer,
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
                               color: Theme.of(
                                 context,
-                              ).colorScheme.onPrimaryContainer,
-                              size: 20,
+                              ).colorScheme.outlineVariant,
                             ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                l10n.t('Help us improve TaREF'),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Row(
+                                children: [
+                                  HugeIcon(
+                                    icon: HugeIcons.strokeRoundedMessage01,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onPrimaryContainer,
+                                    size: 20,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      l10n.t('Help us improve TaREF'),
+                                      style: TextStyle(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onPrimaryContainer,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w500,
+                                      ),
+                                    ),
+                                  ),
+                                  IconButton(
+                                    tooltip: l10n.t('Not now'),
+                                    icon: const HugeIcon(
+                                      icon: HugeIcons.strokeRoundedCancel01,
+                                      size: 18,
+                                    ),
+                                    onPressed: _dismissSurveyInvitation,
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                ],
+                              ),
+                              Text(
+                                l10n.t(
+                                  'Tell us what is working and what is difficult. It takes about a minute.',
+                                ),
                                 style: TextStyle(
                                   color: Theme.of(
                                     context,
                                   ).colorScheme.onPrimaryContainer,
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w500,
+                                  fontSize: 12,
+                                  height: 1.3,
                                 ),
                               ),
-                            ),
-                            IconButton(
-                              tooltip: l10n.t('Not now'),
-                              icon: const HugeIcon(
-                                icon: HugeIcons.strokeRoundedCancel01,
-                                size: 18,
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton(
+                                  onPressed: _openSurveyFromInvitation,
+                                  child: Text(l10n.t('Share feedback')),
+                                ),
                               ),
-                              onPressed: _dismissSurveyInvitation,
-                              visualDensity: VisualDensity.compact,
-                            ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                      child: SavedSearchHeader(
+                        controller: _searchController,
+                        hintText: l10n.t('Search name, place or coordinates'),
+                        clearTooltip: l10n.t('Clear'),
+                        onChanged: (value) {
+                          setState(() => _searchQuery = value.trim());
+                          if (canUseCloud) _fetchRemoteData();
+                        },
+                        onClear: () {
+                          _searchController.clear();
+                          setState(() => _searchQuery = '');
+                          if (canUseCloud) _fetchRemoteData();
+                        },
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    if (_filter != _SavedFilter.all ||
+                        _sort != _SavedSort.newest ||
+                        _groupFilter != 'All groups')
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            if (_filter != _SavedFilter.all)
+                              _ActiveTag(
+                                label:
+                                    '${l10n.t('Filter')}: ${l10n.t(_filterLabel(_filter))}',
+                                onClear: () =>
+                                    setState(() => _filter = _SavedFilter.all),
+                              ),
+                            if (_sort != _SavedSort.newest)
+                              _ActiveTag(
+                                label:
+                                    '${l10n.t('Sort')}: ${l10n.t(_sortLabel(_sort))}',
+                                onClear: () =>
+                                    setState(() => _sort = _SavedSort.newest),
+                              ),
+                            if (_groupFilter != 'All groups')
+                              _ActiveTag(
+                                label:
+                                    '${l10n.t('Group')}: ${_groupFilter == 'General' ? l10n.t('General') : _groupFilter}',
+                                onClear: () =>
+                                    setState(() => _groupFilter = 'All groups'),
+                              ),
                           ],
                         ),
-                        Text(
-                          l10n.t(
-                            'Tell us what is working and what is difficult. It takes about a minute.',
-                          ),
-                          style: TextStyle(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.onPrimaryContainer,
-                            fontSize: 12,
-                            height: 1.3,
-                          ),
-                        ),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: TextButton(
-                            onPressed: _openSurveyFromInvitation,
-                            child: Text(l10n.t('Share feedback')),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                child: SavedSearchHeader(
-                  controller: _searchController,
-                  hintText: l10n.t('Search name, place or coordinates'),
-                  clearTooltip: l10n.t('Clear'),
-                  onChanged: (value) {
-                    setState(() => _searchQuery = value.trim());
-                    if (canUseCloud) _fetchRemoteData();
-                  },
-                  onClear: () {
-                    _searchController.clear();
-                    setState(() => _searchQuery = '');
-                    if (canUseCloud) _fetchRemoteData();
-                  },
+                      ),
+                    if (canUseCloud && workspace.activeCompanyId != null)
+                      const LibraryOrganizationFilters(),
+                    const SizedBox(height: 8),
+                  ],
                 ),
               ),
-              const SizedBox(height: 10),
-              if (_filter != _SavedFilter.all ||
-                  _sort != _SavedSort.newest ||
-                  _groupFilter != 'All groups')
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      if (_filter != _SavedFilter.all)
-                        _ActiveTag(
-                          label:
-                              '${l10n.t('Filter')}: ${l10n.t(_filterLabel(_filter))}',
-                          onClear: () =>
-                              setState(() => _filter = _SavedFilter.all),
-                        ),
-                      if (_sort != _SavedSort.newest)
-                        _ActiveTag(
-                          label:
-                              '${l10n.t('Sort')}: ${l10n.t(_sortLabel(_sort))}',
-                          onClear: () =>
-                              setState(() => _sort = _SavedSort.newest),
-                        ),
-                      if (_groupFilter != 'All groups')
-                        _ActiveTag(
-                          label:
-                              '${l10n.t('Group')}: ${_groupFilter == 'General' ? l10n.t('General') : _groupFilter}',
-                          onClear: () =>
-                              setState(() => _groupFilter = 'All groups'),
-                        ),
-                    ],
-                  ),
-                ),
-              if (canUseCloud && workspace.activeCompanyId != null)
-                const LibraryOrganizationFilters(),
-              const SizedBox(height: 8),
               Expanded(
                 child: ValueListenableBuilder(
                   valueListenable: box.listenable(),
@@ -776,142 +820,158 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
 
                     return Column(
                       children: [
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Container(
-                            padding: const EdgeInsets.all(3),
-                            decoration: BoxDecoration(
-                              color: Theme.of(
-                                context,
-                              ).colorScheme.surfaceContainerLow,
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Row(
-                              children: [
-                                Expanded(
-                                  child: SavedPill(
-                                    accent: _accent,
-                                    label: l10n.t('All'),
-                                    count: items.length,
-                                    selected:
-                                        _contentSection ==
-                                        _SavedContentSection.all,
-                                    onTap: () => setState(
-                                      () => _contentSection =
-                                          _SavedContentSection.all,
-                                    ),
+                        _LibraryCollapsibleHeader(
+                          visible: _headerVisible || _selectionMode,
+                          child: Column(
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                ),
+                                child: Container(
+                                  padding: const EdgeInsets.all(3),
+                                  decoration: BoxDecoration(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.surfaceContainerLow,
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: SavedPill(
+                                          accent: _accent,
+                                          label: l10n.t('All'),
+                                          count: items.length,
+                                          selected:
+                                              _contentSection ==
+                                              _SavedContentSection.all,
+                                          onTap: () => setState(
+                                            () => _contentSection =
+                                                _SavedContentSection.all,
+                                          ),
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: SavedPill(
+                                          accent: _accent,
+                                          label: l10n.t('Area'),
+                                          count: counts.fields,
+                                          selected:
+                                              _contentSection ==
+                                              _SavedContentSection.fields,
+                                          onTap: () => setState(
+                                            () => _contentSection =
+                                                _SavedContentSection.fields,
+                                          ),
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: SavedPill(
+                                          accent: _accent,
+                                          label: l10n.t('Route'),
+                                          count: counts.distances,
+                                          selected:
+                                              _contentSection ==
+                                              _SavedContentSection.distances,
+                                          onTap: () => setState(
+                                            () => _contentSection =
+                                                _SavedContentSection.distances,
+                                          ),
+                                        ),
+                                      ),
+                                      Expanded(
+                                        child: SavedPill(
+                                          accent: _accent,
+                                          label: l10n.t('Points'),
+                                          count: counts.markers,
+                                          selected:
+                                              _contentSection ==
+                                              _SavedContentSection.markers,
+                                          onTap: () => setState(
+                                            () => _contentSection =
+                                                _SavedContentSection.markers,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                Expanded(
-                                  child: SavedPill(
-                                    accent: _accent,
-                                    label: l10n.t('Area'),
-                                    count: counts.fields,
-                                    selected:
-                                        _contentSection ==
-                                        _SavedContentSection.fields,
-                                    onTap: () => setState(
-                                      () => _contentSection =
-                                          _SavedContentSection.fields,
-                                    ),
+                              ),
+                              const SizedBox(height: 10),
+                              SizedBox(
+                                height: 40,
+                                child: ListView.separated(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 16,
                                   ),
+                                  scrollDirection: Axis.horizontal,
+                                  itemCount:
+                                      groups.length + (canUseCloud ? 1 : 0),
+                                  separatorBuilder: (_, _) =>
+                                      const SizedBox(width: 8),
+                                  itemBuilder: (context, index) {
+                                    if (index == groups.length) {
+                                      return ChoiceChip(
+                                        label: Text(l10n.t('Cloud')),
+                                        selected:
+                                            _filter == _SavedFilter.cloudOnly,
+                                        showCheckmark: false,
+                                        selectedColor: _accent,
+                                        labelStyle: TextStyle(
+                                          fontSize: 12.5,
+                                          fontWeight: FontWeight.w500,
+                                          color:
+                                              _filter == _SavedFilter.cloudOnly
+                                              ? colors.onPrimary
+                                              : colors.onSurface,
+                                        ),
+                                        onSelected: (_) => setState(() {
+                                          _filter =
+                                              _filter == _SavedFilter.cloudOnly
+                                              ? _SavedFilter.all
+                                              : _SavedFilter.cloudOnly;
+                                        }),
+
+                                        side: BorderSide.none,
+                                        shape: const StadiumBorder(),
+                                        visualDensity: VisualDensity.compact,
+                                        backgroundColor: colors
+                                            .surfaceContainerHigh, // replaces colors.surface
+                                      );
+                                    }
+                                    final group = groups[index];
+
+                                    return ChoiceChip(
+                                      label: Text(
+                                        group == 'General' ||
+                                                group == 'All groups'
+                                            ? l10n.t(group)
+                                            : group,
+                                      ),
+                                      selected: _groupFilter == group,
+                                      showCheckmark: false,
+                                      selectedColor: _accent,
+                                      backgroundColor: colors.surface,
+                                      labelStyle: TextStyle(
+                                        color: _groupFilter == group
+                                            ? colors.onPrimary
+                                            : colors.onSurface,
+                                      ),
+                                      onSelected: (_) =>
+                                          setState(() => _groupFilter = group),
+
+                                      side: BorderSide.none,
+                                      shape: const StadiumBorder(),
+                                      visualDensity: VisualDensity.compact,
+                                    );
+                                  },
                                 ),
-                                Expanded(
-                                  child: SavedPill(
-                                    accent: _accent,
-                                    label: l10n.t('Route'),
-                                    count: counts.distances,
-                                    selected:
-                                        _contentSection ==
-                                        _SavedContentSection.distances,
-                                    onTap: () => setState(
-                                      () => _contentSection =
-                                          _SavedContentSection.distances,
-                                    ),
-                                  ),
-                                ),
-                                Expanded(
-                                  child: SavedPill(
-                                    accent: _accent,
-                                    label: l10n.t('Points'),
-                                    count: counts.markers,
-                                    selected:
-                                        _contentSection ==
-                                        _SavedContentSection.markers,
-                                    onTap: () => setState(
-                                      () => _contentSection =
-                                          _SavedContentSection.markers,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
+                              ),
+                              const SizedBox(height: 8),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 10),
-                        SizedBox(
-                          height: 40,
-                          child: ListView.separated(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            scrollDirection: Axis.horizontal,
-                            itemCount: groups.length + (canUseCloud ? 1 : 0),
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(width: 8),
-                            itemBuilder: (context, index) {
-                              if (index == groups.length) {
-                                return ChoiceChip(
-                                  label: Text(l10n.t('Cloud')),
-                                  selected: _filter == _SavedFilter.cloudOnly,
-                                  showCheckmark: false,
-                                  selectedColor: _accent,
-                                  labelStyle: TextStyle(
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w500,
-                                    color: _filter == _SavedFilter.cloudOnly
-                                        ? colors.onPrimary
-                                        : colors.onSurface,
-                                  ),
-                                  onSelected: (_) => setState(() {
-                                    _filter = _filter == _SavedFilter.cloudOnly
-                                        ? _SavedFilter.all
-                                        : _SavedFilter.cloudOnly;
-                                  }),
-
-                                  side: BorderSide.none,
-                                  shape: const StadiumBorder(),
-                                  visualDensity: VisualDensity.compact,
-                                  backgroundColor: colors
-                                      .surfaceContainerHigh, // replaces colors.surface
-                                );
-                              }
-                              final group = groups[index];
-
-                              return ChoiceChip(
-                                label: Text(
-                                  group == 'General' || group == 'All groups'
-                                      ? l10n.t(group)
-                                      : group,
-                                ),
-                                selected: _groupFilter == group,
-                                showCheckmark: false,
-                                selectedColor: _accent,
-                                backgroundColor: colors.surface,
-                                labelStyle: TextStyle(
-                                  color: _groupFilter == group
-                                      ? colors.onPrimary
-                                      : colors.onSurface,
-                                ),
-                                onSelected: (_) =>
-                                    setState(() => _groupFilter = group),
-
-                                side: BorderSide.none,
-                                shape: const StadiumBorder(),
-                                visualDensity: VisualDensity.compact,
-                              );
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 8),
                         if (canUseCloud && remoteLandsState.isLoading) ...[
                           const Padding(
                             padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
@@ -970,94 +1030,119 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
                               ),
                             ),
                           Expanded(
-                            child: ListView.separated(
-                              controller: _savedListScrollController,
-                              padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
-                              itemCount:
-                                  searched.length +
-                                  (showLoadingMoreFooter ? 1 : 0),
-                              separatorBuilder: (_, _) =>
-                                  const SizedBox(height: 8),
-                              itemBuilder: (context, index) {
-                                if (index >= searched.length) {
-                                  return _CloudRecordsLoadMoreFooter(
-                                    isLoading: _isLoadingMoreRemote,
-                                  );
+                            child: NotificationListener<UserScrollNotification>(
+                              onNotification: (notification) {
+                                if (notification.depth != 0 ||
+                                    notification.direction ==
+                                        ScrollDirection.idle ||
+                                    _selectionMode) {
+                                  return false;
                                 }
-                                final item = searched[index];
-                                final id = _selectionKey(item);
-                                final isSelected = _selectedIds.contains(id);
-                                final isRemote = _isRemoteItem(item);
-                                return _SavedLocationCard(
-                                  id: id,
-                                  name:
-                                      item['name']?.toString() ??
-                                      item['place']?.toString() ??
-                                      l10n.t('Saved location'),
-                                  group: _groupOf(item),
-                                  createdAt: item['createdAt']?.toString(),
-                                  updatedAt: item['updatedAt']?.toString(),
-                                  points: _pointsCount(item),
-                                  section: _sectionOf(item),
-                                  areaSquareMeters: _areaSquareMeters(item),
-                                  distanceUnit: distanceUnit,
-                                  isCloudSynced: _isCloudSynced(item),
-                                  waitingForSpace:
-                                      !isRemote &&
-                                      item['syncStatus'] == 'pending' &&
-                                      item['syncBlockedReason'] ==
-                                          'waiting_for_space',
-                                  viewMode: _viewMode,
-                                  compactMode: _compactMode,
-                                  selectionMode: _selectionMode,
-                                  isSelected: isSelected,
-                                  onTap: () {
-                                    if (_selectionMode) {
-                                      _toggleSelection(id);
-                                      return;
-                                    }
-                                    if (isRemote) {
-                                      final remoteLand = _remoteLandFromItem(
-                                        item,
-                                      );
-                                      if (remoteLand != null) {
-                                        _showRemoteLandDetails(remoteLand);
+                                final visible =
+                                    notification.direction ==
+                                    ScrollDirection.forward;
+                                if (_headerVisible != visible) {
+                                  setState(() => _headerVisible = visible);
+                                }
+                                return false;
+                              },
+                              child: ListView.separated(
+                                controller: _savedListScrollController,
+                                padding: const EdgeInsets.fromLTRB(
+                                  16,
+                                  4,
+                                  16,
+                                  96,
+                                ),
+                                itemCount:
+                                    searched.length +
+                                    (showLoadingMoreFooter ? 1 : 0),
+                                separatorBuilder: (_, _) =>
+                                    const SizedBox(height: 8),
+                                itemBuilder: (context, index) {
+                                  if (index >= searched.length) {
+                                    return _CloudRecordsLoadMoreFooter(
+                                      isLoading: _isLoadingMoreRemote,
+                                    );
+                                  }
+                                  final item = searched[index];
+                                  final id = _selectionKey(item);
+                                  final isSelected = _selectedIds.contains(id);
+                                  final isRemote = _isRemoteItem(item);
+                                  return _SavedLocationCard(
+                                    id: id,
+                                    name:
+                                        item['name']?.toString() ??
+                                        item['place']?.toString() ??
+                                        l10n.t('Saved location'),
+                                    group: _groupOf(item),
+                                    createdAt: item['createdAt']?.toString(),
+                                    updatedAt: item['updatedAt']?.toString(),
+                                    points: _pointsCount(item),
+                                    section: _sectionOf(item),
+                                    areaSquareMeters: _areaSquareMeters(item),
+                                    distanceUnit: distanceUnit,
+                                    isCloudSynced: _isCloudSynced(item),
+                                    waitingForSpace:
+                                        !isRemote &&
+                                        item['syncStatus'] == 'pending' &&
+                                        item['syncBlockedReason'] ==
+                                            'waiting_for_space',
+                                    viewMode: _viewMode,
+                                    compactMode: _compactMode,
+                                    selectionMode: _selectionMode,
+                                    isSelected: isSelected,
+                                    onTap: () {
+                                      if (_selectionMode) {
+                                        _toggleSelection(id);
                                         return;
                                       }
-                                    }
-                                    final linkedCloudId = _linkedCloudId(item);
-                                    if (linkedCloudId != null && canUseCloud) {
-                                      _openCloudDetailsById(
-                                        linkedCloudId,
-                                        fallbackName:
-                                            item['name']?.toString() ??
-                                            l10n.t('Cloud land'),
+                                      if (isRemote) {
+                                        final remoteLand = _remoteLandFromItem(
+                                          item,
+                                        );
+                                        if (remoteLand != null) {
+                                          _showRemoteLandDetails(remoteLand);
+                                          return;
+                                        }
+                                      }
+                                      final linkedCloudId = _linkedCloudId(
+                                        item,
                                       );
-                                      return;
-                                    }
-                                    _showDetails(context, item);
-                                  },
-                                  onLongPress: () {
-                                    if (_selectionMode) {
-                                      _toggleSelection(id);
-                                      return;
-                                    }
-                                    _enterSelectionModeWith(id);
-                                  },
-                                  onMore: () {
-                                    if (_selectionMode) {
-                                      _toggleSelection(id);
-                                      return;
-                                    }
-                                    _showActions(
-                                      context,
-                                      id,
-                                      item,
-                                      isRemote: isRemote,
-                                    );
-                                  },
-                                );
-                              },
+                                      if (linkedCloudId != null &&
+                                          canUseCloud) {
+                                        _openCloudDetailsById(
+                                          linkedCloudId,
+                                          fallbackName:
+                                              item['name']?.toString() ??
+                                              l10n.t('Cloud land'),
+                                        );
+                                        return;
+                                      }
+                                      _showDetails(context, item);
+                                    },
+                                    onLongPress: () {
+                                      if (_selectionMode) {
+                                        _toggleSelection(id);
+                                        return;
+                                      }
+                                      _enterSelectionModeWith(id);
+                                    },
+                                    onMore: () {
+                                      if (_selectionMode) {
+                                        _toggleSelection(id);
+                                        return;
+                                      }
+                                      _showActions(
+                                        context,
+                                        id,
+                                        item,
+                                        isRemote: isRemote,
+                                      );
+                                    },
+                                  );
+                                },
+                              ),
                             ),
                           ),
                         ],
@@ -4301,15 +4386,6 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                               points: points,
                             ),
                             const SizedBox(height: 12),
-                            if (isCloudSynced) ...[
-                              RecordCustomFieldsSummary(
-                                company: _companyAtOpen,
-                                record: widget.isCloud
-                                    ? widget.cloudItem!.id
-                                    : widget.localItem!['cloudId'].toString(),
-                              ),
-                              const SizedBox(height: 12),
-                            ],
                             // Points card
                             if (_companyAtOpen != null && isCloudSynced) ...[
                               RecordOrganizationSection(
@@ -4342,84 +4418,151 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
 
   Widget _buildMapCard(BuildContext context, List<LatLng> points, String type) {
     final color = _typeBadgeColor(type);
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final mapTileLayer = TileLayer(
-      urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-      userAgentPackageName: 'com.databenki.taref_gps',
-    );
+    final useGoogle = MapDisplayPreferences(
+      Hive.box('landbox'),
+    ).prefersGoogleMap;
     return Container(
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(16)),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(16),
         child: SizedBox(
           height: 200,
-          child: FlutterMap(
-            options: MapOptions(
-              initialCenter: points.first,
-              initialZoom: 15,
-              initialCameraFit: points.any((p) => p != points.first)
-                  ? CameraFit.bounds(
-                      bounds: LatLngBounds.fromPoints(points),
-                      padding: const EdgeInsets.all(28),
-                      maxZoom: 18,
-                    )
-                  : null,
-              interactionOptions: const InteractionOptions(
-                flags: InteractiveFlag.none,
-              ),
-            ),
-            children: [
-              if (isDark)
-                ColorFiltered(
-                  colorFilter: ColorFilter.mode(
-                    Colors.black.withValues(alpha: 0.38),
-                    BlendMode.darken,
+          child: useGoogle
+              ? google.GoogleMap(
+                  initialCameraPosition: google.CameraPosition(
+                    target: toGoogleLatLng(points.first),
+                    zoom: 17,
                   ),
-                  child: mapTileLayer,
+                  mapType: google.MapType.hybrid,
+                  mapToolbarEnabled: false,
+                  zoomControlsEnabled: false,
+                  myLocationButtonEnabled: false,
+                  scrollGesturesEnabled: false,
+                  zoomGesturesEnabled: false,
+                  rotateGesturesEnabled: false,
+                  tiltGesturesEnabled: false,
+                  onMapCreated: (controller) async {
+                    if (!points.any((p) => p != points.first)) return;
+                    final bounds = LatLngBounds.fromPoints(points);
+                    try {
+                      await controller.moveCamera(
+                        google.CameraUpdate.newLatLngBounds(
+                          google.LatLngBounds(
+                            southwest: google.LatLng(bounds.south, bounds.west),
+                            northeast: google.LatLng(bounds.north, bounds.east),
+                          ),
+                          28,
+                        ),
+                      );
+                    } catch (_) {
+                      // The sheet may close before the native map is ready.
+                    }
+                  },
+                  markers: {
+                    for (var i = 0; i < points.length; i++)
+                      google.Marker(
+                        markerId: google.MarkerId('vertex_$i'),
+                        position: toGoogleLatLng(points[i]),
+                      ),
+                  },
+                  polylines: {
+                    if (type == 'polyline' && points.length >= 2)
+                      google.Polyline(
+                        polylineId: const google.PolylineId('record'),
+                        points: points.map(toGoogleLatLng).toList(),
+                        color: color,
+                        width: 3,
+                      ),
+                  },
+                  polygons: {
+                    if (type == 'polygon' && points.length >= 3)
+                      google.Polygon(
+                        polygonId: const google.PolygonId('record'),
+                        points: points.map(toGoogleLatLng).toList(),
+                        fillColor: color.withValues(alpha: 0.16),
+                        strokeColor: color,
+                        strokeWidth: 3,
+                      ),
+                  },
                 )
-              else
-                mapTileLayer,
-              if (type == 'polyline' && points.length >= 2)
-                PolylineLayer(
-                  polylines: [
-                    Polyline(points: points, strokeWidth: 3, color: color),
-                  ],
-                ),
-              if (type == 'polygon' && points.length >= 3)
-                PolygonLayer(
-                  polygons: [
-                    Polygon(
-                      points: points,
-                      color: color.withValues(alpha: 0.16),
-                      borderStrokeWidth: 2.5,
-                      borderColor: color,
+              : FlutterMap(
+                  options: MapOptions(
+                    initialCenter: points.first,
+                    initialZoom: 15,
+                    initialCameraFit: points.any((p) => p != points.first)
+                        ? CameraFit.bounds(
+                            bounds: LatLngBounds.fromPoints(points),
+                            padding: const EdgeInsets.all(28),
+                            maxZoom: 18,
+                          )
+                        : null,
+                    interactionOptions: const InteractionOptions(
+                      flags: InteractiveFlag.none,
+                    ),
+                  ),
+                  children: [
+                    TileLayer(
+                      urlTemplate:
+                          'https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                      userAgentPackageName: 'com.databenki.taref_gps',
+                    ),
+                    TileLayer(
+                      urlTemplate:
+                          'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
+                      userAgentPackageName: 'com.databenki.taref_gps',
+                    ),
+                    if (type == 'polyline' && points.length >= 2)
+                      PolylineLayer(
+                        polylines: [
+                          Polyline(
+                            points: points,
+                            strokeWidth: 3,
+                            color: color,
+                          ),
+                        ],
+                      ),
+                    if (type == 'polygon' && points.length >= 3)
+                      PolygonLayer(
+                        polygons: [
+                          Polygon(
+                            points: points,
+                            color: color.withValues(alpha: 0.16),
+                            borderStrokeWidth: 2.5,
+                            borderColor: color,
+                          ),
+                        ],
+                      ),
+                    MarkerLayer(
+                      markers: points
+                          .map(
+                            (p) => Marker(
+                              width: 20,
+                              height: 20,
+                              point: p,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: color,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: Colors.white,
+                                    width: 2,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          )
+                          .toList(),
+                    ),
+                    RichAttributionWidget(
+                      showFlutterMapAttribution: false,
+                      attributions: [
+                        TextSourceAttribution(
+                          'Esri, Maxar, Earthstar Geographics, and the GIS User Community',
+                        ),
+                      ],
                     ),
                   ],
                 ),
-              MarkerLayer(
-                markers: points
-                    .map(
-                      (p) => Marker(
-                        width: 20,
-                        height: 20,
-                        point: p,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: color,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 2),
-                          ),
-                        ),
-                      ),
-                    )
-                    .toList(),
-              ),
-              RichAttributionWidget(
-                showFlutterMapAttribution: false,
-                attributions: [TextSourceAttribution('OSM contributors')],
-              ),
-            ],
-          ),
         ),
       ),
     );
@@ -4814,6 +4957,11 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
 
   Widget _buildActionsCard(BuildContext context) {
     final theme = Theme.of(context);
+    final recordName = widget.isCloud
+        ? (_cloudDetail?.name ?? widget.cloudItem!.name)
+        : widget.localItem!['name']?.toString() ??
+              widget.localItem!['place']?.toString() ??
+              'Saved record';
     return Container(
       decoration: BoxDecoration(
         color: theme.colorScheme.surface,
@@ -4823,7 +4971,6 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
       child: Column(
         children: [
           SheetSectionLabel(context.l10n.t('Actions')),
-          // Go to map — always shown
           if (widget.isCloud ||
               (widget.localItem?['cloudId']?.toString().isNotEmpty ?? false))
             _ActionRow(
@@ -4851,25 +4998,8 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
           if (widget.isCloud ||
               (widget.localItem?['cloudId']?.toString().isNotEmpty ?? false))
             _ActionRow(
-              icon: HugeIcons.strokeRoundedNote01,
-              label: 'Custom fields',
-              color: theme.colorScheme.primary,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => RecordCustomFieldsPage(
-                    company: _companyAtOpen,
-                    record: widget.isCloud
-                        ? widget.cloudItem!.id
-                        : widget.localItem!['cloudId'].toString(),
-                  ),
-                ),
-              ),
-            ),
-          if (widget.isCloud ||
-              (widget.localItem?['cloudId']?.toString().isNotEmpty ?? false))
-            _ActionRow(
               icon: HugeIcons.strokeRoundedPdf01,
-              label: context.l10n.t('Parcel PDF'),
+              label: context.l10n.t('Generate PDF report'),
               color: theme.colorScheme.primary,
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -4927,38 +5057,12 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                 );
               },
             ),
-          if (widget.isCloud ||
-              (widget.localItem?['cloudId']?.toString().isNotEmpty ?? false))
-            _ActionRow(
-              icon: HugeIcons.strokeRoundedClock01,
-              label: context.l10n.t('Record history'),
-              color: theme.colorScheme.primary,
-              onTap: () async {
-                var restored = false;
-                final record = widget.isCloud
-                    ? widget.cloudItem!.id
-                    : widget.localItem!['cloudId'].toString();
-                await Navigator.of(context).push(
-                  MaterialPageRoute<void>(
-                    builder: (_) => RecordRecoveryPage(
-                      company: _companyAtOpen,
-                      record: record,
-                      canManage: widget.isCloud
-                          ? (_cloudDetail?.canManage ?? false)
-                          : widget.localItem!['canManage'] != false,
-                      onRestored: () async {
-                        restored = true;
-                        await widget.onRemoteChanged?.call();
-                      },
-                    ),
-                  ),
-                );
-                if (mounted && restored) Navigator.of(this.context).pop();
-              },
-            ),
           _ActionRow(
             icon: HugeIcons.strokeRoundedNavigation01,
-            label: context.l10n.t('Go to map'),
+            label: context.l10n.t(
+              'Navigate To {name}',
+              params: {'name': recordName},
+            ),
             color: theme.colorScheme.primary,
             onTap: () {
               Navigator.of(context).pop();
@@ -5025,7 +5129,6 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
               widget.onOpenMapRequested?.call();
             },
           ),
-          const Divider(height: 1, indent: 56),
           // View on map — loads points without navigation
           _ActionRow(
             icon: HugeIcons.strokeRoundedView,
@@ -5077,7 +5180,6 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
               widget.onOpenMapRequested?.call();
             },
           ),
-          const Divider(height: 1, indent: 56),
           if (widget.isCloud && _cloudDetail?.canManage == false)
             const ListTile(
               leading: HugeIcon(icon: HugeIcons.strokeRoundedLockKey),
@@ -5108,7 +5210,6 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                 );
               },
             ),
-            const Divider(height: 1, indent: 56),
             _ActionRow(
               icon: HugeIcons.strokeRoundedRefresh,
               label: context.l10n.t('Refresh'),
@@ -5116,7 +5217,6 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                 remoteLandDetailProvider(widget.cloudItem!.id),
               ),
             ),
-            const Divider(height: 1, indent: 56),
             _ActionRow(
               icon: HugeIcons.strokeRoundedDelete02,
               label: _isDeleting
@@ -5134,7 +5234,6 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                 // Caller handles rename.
               },
             ),
-            const Divider(height: 1, indent: 56),
             _ActionRow(
               icon: HugeIcons.strokeRoundedCopy01,
               label: context.l10n.t('Copy coordinates'),
@@ -5150,7 +5249,6 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                 );
               },
             ),
-            const Divider(height: 1, indent: 56),
             _ActionRow(
               icon: HugeIcons.strokeRoundedDelete02,
               label: context.l10n.t('Delete'),

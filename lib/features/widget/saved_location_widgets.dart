@@ -84,8 +84,8 @@ class SavedPill extends StatelessWidget {
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.circular(10),
-          child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
+          overlayColor: const WidgetStatePropertyAll(Colors.transparent),
+          child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 10),
             alignment: Alignment.center,
             decoration: BoxDecoration(
@@ -979,9 +979,7 @@ class SavedSearchHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     return Material(
       color: Theme.of(context).colorScheme.surfaceContainerHigh,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 4),

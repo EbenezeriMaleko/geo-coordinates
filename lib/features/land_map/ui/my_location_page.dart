@@ -1714,8 +1714,7 @@ class _NavigateModeButton extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
+      child: Container(
         decoration: BoxDecoration(
           color: selected ? colors.surface : Colors.transparent,
           borderRadius: BorderRadius.circular(11),
@@ -1736,6 +1735,7 @@ class _NavigateModeButton extends StatelessWidget {
           child: InkWell(
             onTap: onTap,
             borderRadius: BorderRadius.circular(11),
+            overlayColor: const WidgetStatePropertyAll(Colors.transparent),
             child: SizedBox(
               height: 40,
               child: Row(
@@ -4154,14 +4154,19 @@ class _CameraBottomControls extends StatelessWidget {
                                   ),
                                 ),
                               )
-                            : HugeIcon(
-                                icon: videoMode
-                                    ? HugeIcons.strokeRoundedVideo01
-                                    : HugeIcons.strokeRoundedCamera01,
-                                color: videoMode
-                                    ? const Color(0xFFC94835)
-                                    : Colors.black87,
-                                size: 20,
+                            : Center(
+                                child: SizedBox.square(
+                                  dimension: 20,
+                                  child: HugeIcon(
+                                    icon: videoMode
+                                        ? HugeIcons.strokeRoundedVideo01
+                                        : HugeIcons.strokeRoundedCamera01,
+                                    color: videoMode
+                                        ? const Color(0xFFC94835)
+                                        : Colors.black87,
+                                    size: 20,
+                                  ),
+                                ),
                               ),
                       ),
                     ),
@@ -4421,7 +4426,12 @@ class _TopIconButton extends StatelessWidget {
           color: Colors.black.withValues(alpha: 0.42),
           shape: BoxShape.circle,
         ),
-        child: HugeIcon(icon: icon, color: Colors.white, size: 20),
+        child: Center(
+          child: SizedBox.square(
+            dimension: 20,
+            child: HugeIcon(icon: icon, color: Colors.white, size: 20),
+          ),
+        ),
       ),
     );
   }
@@ -4884,7 +4894,7 @@ List<String> _buildOverlayLines({
   final placemark = capture.placemark;
   final position = capture.position;
   final street = PlacemarkDisplay.street(placemark);
-  final area = PlacemarkDisplay.place(placemark);
+  final area = PlacemarkDisplay.placeWithCountry(placemark);
 
   final lines = <String>[
     _formatCaptureDateTime(capture.capturedAt),

@@ -260,6 +260,8 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   );
   bool _useGoogleMap = false;
   bool _preferredGoogleMap = false;
+  bool _providerPreferencesReady = false;
+  bool _googleStartFailed = false;
   bool _isProviderSwitching = false;
   Timer? _providerSwitchTimer;
   int _providerSwitchGeneration = 0;
@@ -1572,6 +1574,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
     setState(() {
       _preferredMapType = savedType ?? MapType.hybrid;
       _preferredGoogleMap = savedProvider;
+      _providerPreferencesReady = !savedProvider;
       if (fieldLayer is bool) _showFieldLayer = fieldLayer;
       if (distanceLayer is bool) _showDistanceLayer = distanceLayer;
       if (markerLayer is bool) _showMarkerLayer = markerLayer;
@@ -1581,6 +1584,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
   }
 
   void _applyMapAccess(Map<String, FeatureDecision> access) {
+    if (!_providerPreferencesReady && mounted) {
+      setState(() => _providerPreferencesReady = true);
+    }
     if (_useGoogleMap && access['map.google_maps']?.allowed != true) {
       _providerSwitchTimer?.cancel();
       _providerSwitchGeneration++;
@@ -1683,6 +1689,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
 
     final generation = ++_providerSwitchGeneration;
     _providerSwitchTimer?.cancel();
+    _googleStartFailed = false;
     if (persist) {
       await _saveMapProviderPreference(useGoogle);
       if (!mounted || generation != _providerSwitchGeneration) return;
@@ -1712,16 +1719,10 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
       });
       _providerSwitchTimer = Timer(const Duration(seconds: 10), () {
         if (!mounted || generation != _providerSwitchGeneration) return;
-        _cameraController.useFlutterMap();
         setState(() {
-          _useGoogleMap = false;
-          _preferredGoogleMap = false;
+          _googleStartFailed = true;
           _isProviderSwitching = false;
         });
-        unawaited(_saveMapProviderPreference(false));
-        _snack(
-          context.l10n.t('Google Maps could not start. Using Standard map.'),
-        );
       });
       return;
     }
@@ -2955,6 +2956,8 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
       if (decisions != null) _applyMapAccess(decisions);
     });
     final baseTheme = Theme.of(context);
+    final providerAccess = ref.watch(entitlementProvider);
+    final providerGeneration = _providerSwitchGeneration;
     final accent = baseTheme.colorScheme.primary;
     final st = ref.watch(landMapProvider);
     final hasLiveLocationAccess = !_isLocationAccessError(_locationError);
@@ -3229,7 +3232,50 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
       child: Stack(
         children: [
           // Map
-          if (_useGoogleMap)
+          if (!_providerPreferencesReady || _googleStartFailed)
+            Positioned.fill(
+              child: ColoredBox(
+                color: baseTheme.scaffoldBackgroundColor,
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (!_googleStartFailed && !providerAccess.hasError)
+                        const CircularProgressIndicator()
+                      else ...[
+                        Text(
+                          context.l10n.t(
+                            _googleStartFailed
+                                ? 'Google Maps could not start.'
+                                : 'Unable to load map access.',
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        FilledButton.icon(
+                          icon: const HugeIcon(
+                            icon: HugeIcons.strokeRoundedRefresh,
+                            size: 18,
+                          ),
+                          label: Text(context.l10n.t('Retry')),
+                          onPressed: () {
+                            if (_googleStartFailed) {
+                              setState(() => _useGoogleMap = false);
+                              unawaited(
+                                _startProviderSwitch(true, persist: false),
+                              );
+                            } else {
+                              ref.invalidate(workspaceAccessSnapshotProvider);
+                              ref.invalidate(entitlementProvider);
+                            }
+                          },
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            )
+          else if (_useGoogleMap)
             Listener(
               onPointerDown: (_) => _startGoogleMapInteraction(),
               onPointerUp: (_) => _endGoogleMapInteraction(),
@@ -3248,7 +3294,11 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                 polygons: googlePolygonSet,
                 polylines: googlePolylineSet,
                 onMapCreated: (controller) {
-                  if (!mounted || !_useGoogleMap) return;
+                  if (!mounted ||
+                      !_useGoogleMap ||
+                      providerGeneration != _providerSwitchGeneration) {
+                    return;
+                  }
                   final position = google.CameraPosition(
                     target: toGoogleLatLng(_providerCenter ?? center),
                     zoom: _providerZoom ?? _defaultMapZoom,
@@ -3809,9 +3859,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                       ),
                       const SizedBox(height: 8),
                       _MapControlButton(
-                        icon: _orientationLocked
-                            ? HugeIcons.strokeRoundedCompass01
-                            : HugeIcons.strokeRoundedCompass01,
+                        icon: HugeIcons.strokeRoundedCompass,
                         tooltip: _orientationLocked
                             ? 'Unlock orientation'
                             : 'Lock orientation',

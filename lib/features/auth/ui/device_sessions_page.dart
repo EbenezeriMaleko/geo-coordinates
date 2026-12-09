@@ -182,13 +182,17 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
           size: 16,
         ),
         const SizedBox(width: 8),
-        Text(
-          '$label  ',
-          style: TextStyle(
-            fontSize: 12.5,
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
+        SizedBox(
+          width: 110,
+          child: Text(
+            label,
+            style: TextStyle(
+              fontSize: 12.5,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ),
+        const SizedBox(width: 8),
         Expanded(
           child: Text(
             value,
@@ -284,6 +288,22 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
             ],
           ),
           const SizedBox(height: 14),
+          for (final detail in <(String, dynamic)>[
+            ('Session', '#${item['id']}'),
+            ('Sign-in IP', item['ip_address']),
+            ('Browser / app', item['browser'] ?? item['client']),
+            ('Operating system', item['operating_system']),
+            ('Approximate location', item['location']),
+          ]) ...[
+            _infoRow(
+              HugeIcons.strokeRoundedInformationCircle,
+              detail.$1,
+              detail.$2?.toString().trim().isNotEmpty == true
+                  ? detail.$2.toString()
+                  : 'Not available',
+            ),
+            const SizedBox(height: 8),
+          ],
           _infoRow(
             HugeIcons.strokeRoundedCalendar03,
             'Signed in',

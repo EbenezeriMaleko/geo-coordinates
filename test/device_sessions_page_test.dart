@@ -35,7 +35,15 @@ class _Devices extends DeviceSessionService {
             {'id': 3, 'name': 'Older laptop', 'current': false},
           ]
         : [
-            {'id': 1, 'name': currentName, 'current': true},
+            {
+              'id': 1,
+              'name': currentName,
+              'current': true,
+              'ip_address': '2001:db8::1',
+              'browser': 'Firefox 132.0',
+              'operating_system': 'Linux',
+              'location': 'Tanzania',
+            },
             if (revoked == null) {'id': 2, 'name': otherName, 'current': false},
           ],
   };
@@ -65,6 +73,20 @@ Widget devices(DeviceSessionService service, {ThemeData? theme}) =>
     );
 
 void main() {
+  testWidgets('session details include sign-in metadata and legacy fallbacks', (
+    tester,
+  ) async {
+    await tester.pumpWidget(devices(_Devices()));
+    await tester.pumpAndSettle();
+    expect(find.text('2001:db8::1'), findsOneWidget);
+    expect(find.text('Firefox 132.0'), findsOneWidget);
+    expect(find.text('Linux'), findsOneWidget);
+    expect(find.text('Tanzania'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Other phone'), 150);
+    await tester.pumpAndSettle();
+    expect(find.text('Not available'), findsWidgets);
+    expect(tester.takeException(), isNull);
+  });
   testWidgets(
     'current device has no revoke action and other devices require confirmation',
     (tester) async {
@@ -72,6 +94,8 @@ void main() {
       await tester.pumpWidget(devices(service));
       await tester.pumpAndSettle();
       expect(find.text('Current device'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Sign out device'), 200);
+      await tester.pumpAndSettle();
       expect(find.text('Sign out device'), findsOneWidget);
       await tester.tap(find.text('Sign out device'));
       await tester.pumpAndSettle();
@@ -93,12 +117,16 @@ void main() {
   ) async {
     await tester.pumpWidget(devices(_Devices()..fail = true));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Sign out device'), 200);
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Sign out device'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Sign out device').last);
     await tester.pumpAndSettle();
-    expect(find.text('Unable to sign out this device.'), findsOneWidget);
     expect(find.text('Other phone'), findsOneWidget);
+    await tester.drag(find.byType(ListView), const Offset(0, 1500));
+    await tester.pumpAndSettle();
+    expect(find.text('Unable to sign out this device.'), findsOneWidget);
   });
   testWidgets('device pagination fits narrow enlarged text', (tester) async {
     tester.view.physicalSize = const Size(320, 800);

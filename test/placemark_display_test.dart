@@ -3,6 +3,26 @@ import 'package:geocoding/geocoding.dart';
 import 'package:taref_gps/features/land_map/services/placemark_display.dart';
 
 void main() {
+  test(
+    'camera place includes country without duplicating country-only results',
+    () {
+      expect(
+        PlacemarkDisplay.placeWithCountry(
+          const Placemark(locality: 'Dar es Salaam', country: 'Tanzania'),
+        ),
+        'Dar es Salaam, Tanzania',
+      );
+      expect(
+        PlacemarkDisplay.placeWithCountry(const Placemark(country: 'Tanzania')),
+        'Tanzania',
+      );
+      expect(
+        PlacemarkDisplay.placeWithCountry(const Placemark(locality: 'Arusha')),
+        'Arusha',
+      );
+      expect(PlacemarkDisplay.placeWithCountry(null), isEmpty);
+    },
+  );
   test('Plus Code is not presented as a street or address', () {
     const placemark = Placemark(
       street: '57V4+MP3',

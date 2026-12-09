@@ -6,6 +6,61 @@ import 'package:taref_gps/features/widget/record_detail_value.dart';
 import 'package:taref_gps/features/widget/saved_location_widgets.dart';
 
 void main() {
+  testWidgets('only the current Library tab has a shadow after switching', (
+    tester,
+  ) async {
+    var selected = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: StatefulBuilder(
+            builder: (context, setState) => Row(
+              children: List.generate(
+                4,
+                (index) => Expanded(
+                  child: SavedPill(
+                    label: ['All', 'Area', 'Route', 'Points'][index],
+                    selected: selected == index,
+                    accent: Colors.blue,
+                    onTap: () => setState(() => selected = index),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    for (final label in ['Area', 'Route', 'Points', 'All']) {
+      await tester.tap(find.text(label));
+      await tester.pump();
+      final shadows = tester
+          .widgetList<Container>(
+            find.descendant(
+              of: find.byType(SavedPill),
+              matching: find.byType(Container),
+            ),
+          )
+          .where(
+            (widget) =>
+                widget.decoration is BoxDecoration &&
+                ((widget.decoration as BoxDecoration).boxShadow?.isNotEmpty ??
+                    false),
+          );
+      expect(shadows, hasLength(1));
+      expect(
+        tester.widgetList<AnimatedContainer>(
+          find.descendant(
+            of: find.byType(SavedPill),
+            matching: find.byType(AnimatedContainer),
+          ),
+        ),
+        isEmpty,
+      );
+    }
+  });
+
   testWidgets('library controls fit compact screens with large text', (
     tester,
   ) async {

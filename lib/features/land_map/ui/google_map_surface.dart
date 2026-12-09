@@ -74,7 +74,7 @@ class GoogleMapSurface extends StatelessWidget {
       onCameraMove: onCameraMove,
       onCameraMoveStarted: onCameraMoveStarted,
       onCameraIdle: onCameraIdle,
-      compassEnabled: true,
+      compassEnabled: false,
       mapToolbarEnabled: false,
       myLocationButtonEnabled: false,
       zoomControlsEnabled: false,
