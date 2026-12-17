@@ -18,7 +18,6 @@ import '../../workspaces/workspace_provider.dart';
 import '../../widget/profile_widget.dart';
 import '../../widget/plan_summary_cards.dart';
 import '../../../core/widgets/app_feedback.dart';
-import '../../../core/widgets/app_layout.dart';
 import '../../widget/settings_sheet.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
@@ -204,47 +203,30 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   Widget _workspaceOption({
     required BuildContext context,
     required bool selected,
+    required bool loading,
     required String title,
     required String subtitle,
+    required bool personal,
     required VoidCallback onTap,
   }) {
-    // Same accent as the page, not the app theme primary.
     final scheme = Theme.of(context).colorScheme;
-    final accent = Theme.of(context).brightness == Brightness.dark
-        ? scheme.primary
-        : _accentFor(ref.read(workspaceProvider).activeCompanyId != null);
-    return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
-      leading: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: selected
-              ? accent.withValues(alpha: 0.1)
-              : scheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: HugeIcon(
-          size: 20,
-          icon: title == context.l10n.t('Personal workspace')
+    final accent = scheme.primary;
+    return IgnorePointer(
+      ignoring: loading,
+      child: SheetOptionTile(
+        accent: accent,
+        leading: SheetLeadingIcon(
+          icon: personal
               ? HugeIcons.strokeRoundedUser
               : HugeIcons.strokeRoundedBuilding03,
-          color: selected ? accent : scheme.onSurfaceVariant,
+          accent: accent,
+          selected: selected,
         ),
+        title: title,
+        subtitle: subtitle,
+        selected: selected,
+        onTap: onTap,
       ),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w500)),
-      subtitle: Text(
-        subtitle,
-        style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
-      ),
-      trailing: selected
-          ? HugeIcon(
-              icon: HugeIcons.strokeRoundedCheckmarkCircle02,
-              color: accent,
-              size: 20,
-            )
-          : null,
-      onTap: onTap,
     );
   }
 
@@ -267,81 +249,79 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             subtitle: context.l10n.t(
               'Personal records and each company workspace stay separate.',
             ),
+            headerAction: IconButton(
+              tooltip: context.l10n.t('Refresh'),
+              onPressed: workspace.isLoading
+                  ? null
+                  : () => ref.read(workspaceProvider.notifier).refresh(),
+              icon: const HugeIcon(
+                icon: HugeIcons.strokeRoundedRefresh,
+                size: 18,
+              ),
+            ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: IconButton(
-                      tooltip: context.l10n.t('Refresh'),
-                      onPressed: workspace.isLoading
-                          ? null
-                          : () =>
-                                ref.read(workspaceProvider.notifier).refresh(),
-                      icon: const HugeIcon(
-                        icon: HugeIcons.strokeRoundedRefresh,
-                        size: 18,
-                      ),
-                    ),
-                  ),
-                ),
                 if (workspace.isLoading)
-                  AppLoadingState(label: context.l10n.t('Loading...')),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 0, 16, 10),
+                    child: LinearProgressIndicator(minHeight: 2),
+                  ),
                 if (workspace.error != null)
-                  Padding(
-                    padding: const EdgeInsets.all(16),
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 0, 16, 10),
                     child: AppFeedbackBanner(
                       type: AppFeedbackType.error,
                       message:
                           'Unable to refresh workspace access. Check your connection and retry.',
                     ),
                   ),
-                if (!workspace.isLoading)
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (!platformAdmin)
-                        _workspaceOption(
-                          context: context,
-                          selected: workspace.activeCompanyId == null,
-                          title: context.l10n.t('Personal workspace'),
-                          subtitle: context.l10n.t('Your individual records'),
-                          onTap: () async {
-                            await ref
-                                .read(workspaceProvider.notifier)
-                                .selectCompany(null);
-                            if (sheetContext.mounted) {
-                              Navigator.of(sheetContext).pop();
-                            }
-                          },
-                        ),
-                      ...workspace.companies.map(
-                        (company) => _workspaceOption(
-                          context: context,
-                          selected: workspace.activeCompanyId == company.id,
-                          title: company.name,
-                          subtitle: companyRoleLabel(company.role),
-                          onTap: () async {
-                            await ref
-                                .read(workspaceProvider.notifier)
-                                .selectCompany(company.id);
-                            if (sheetContext.mounted) {
-                              Navigator.of(sheetContext).pop();
-                            }
-                          },
-                        ),
+                if (!platformAdmin)
+                  _workspaceOption(
+                    context: context,
+                    selected: workspace.activeCompanyId == null,
+                    loading: workspace.isLoading,
+                    personal: true,
+                    title: context.l10n.t('Personal workspace'),
+                    subtitle: context.l10n.t('Your individual records'),
+                    onTap: () async {
+                      await ref
+                          .read(workspaceProvider.notifier)
+                          .selectCompany(null);
+                      if (sheetContext.mounted) {
+                        Navigator.of(sheetContext).pop();
+                      }
+                    },
+                  ),
+                ...workspace.companies.map(
+                  (company) => _workspaceOption(
+                    context: context,
+                    selected: workspace.activeCompanyId == company.id,
+                    loading: workspace.isLoading,
+                    personal: false,
+                    title: company.name,
+                    subtitle: companyRoleLabel(company.role),
+                    onTap: () async {
+                      await ref
+                          .read(workspaceProvider.notifier)
+                          .selectCompany(company.id);
+                      if (sheetContext.mounted) {
+                        Navigator.of(sheetContext).pop();
+                      }
+                    },
+                  ),
+                ),
+                if (workspace.companies.isEmpty && !workspace.isLoading)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(24, 8, 24, 8),
+                    child: Text(
+                      context.l10n.t(
+                        'No company workspace is available for this account.',
                       ),
-                      if (workspace.companies.isEmpty)
-                        AppEmptyState(
-                          icon: HugeIcons.strokeRoundedBuilding03,
-                          title: context.l10n.t('No company workspace'),
-                          message: context.l10n.t(
-                            'No company workspace is available for this account.',
-                          ),
-                        ),
-                    ],
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
                   ),
               ],
             ),

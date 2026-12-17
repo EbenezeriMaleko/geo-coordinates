@@ -43,6 +43,8 @@ class _Devices extends DeviceSessionService {
               'browser': 'Firefox 132.0',
               'operating_system': 'Linux',
               'location': 'Tanzania',
+              'created_at': '2026-12-09T10:00:00Z',
+              'last_used_at': '2026-12-09T11:00:00Z',
             },
             if (revoked == null) {'id': 2, 'name': otherName, 'current': false},
           ],
@@ -52,6 +54,18 @@ class _Devices extends DeviceSessionService {
     if (fail) throw Exception('Unable to sign out this device.');
     revoked = id;
   }
+}
+
+class _SparseDevices extends DeviceSessionService {
+  @override
+  Future<Map<String, dynamic>> list(String token, int page) async => {
+    'available': false,
+    'enforced': false,
+    'last_page': 1,
+    'sessions': [
+      {'id': 1, 'name': 'iPhone', 'current': true},
+    ],
+  };
 }
 
 Widget devices(DeviceSessionService service, {ThemeData? theme}) =>
@@ -73,20 +87,39 @@ Widget devices(DeviceSessionService service, {ThemeData? theme}) =>
     );
 
 void main() {
-  testWidgets('session details include sign-in metadata and legacy fallbacks', (
-    tester,
-  ) async {
+  testWidgets('session details show available metadata', (tester) async {
     await tester.pumpWidget(devices(_Devices()));
     await tester.pumpAndSettle();
     expect(find.text('2001:db8::1'), findsOneWidget);
     expect(find.text('Firefox 132.0'), findsOneWidget);
     expect(find.text('Linux'), findsOneWidget);
     expect(find.text('Tanzania'), findsOneWidget);
+    expect(find.text('Signed in'), findsOneWidget);
+    expect(find.text('Last used'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Other phone'), 150);
     await tester.pumpAndSettle();
-    expect(find.text('Not available'), findsWidgets);
+    expect(find.text('Not available'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+  testWidgets('missing device details and dates are omitted', (tester) async {
+    await tester.pumpWidget(devices(_SparseDevices()));
+    await tester.pumpAndSettle();
+    expect(find.text('iPhone'), findsOneWidget);
+    expect(find.text('Session'), findsOneWidget);
+    expect(find.text('Sign-in IP'), findsNothing);
+    expect(find.text('Browser / app'), findsNothing);
+    expect(find.text('Operating system'), findsNothing);
+    expect(find.text('Approximate location'), findsNothing);
+    expect(find.text('Signed in'), findsNothing);
+    expect(find.text('Last used'), findsNothing);
+    expect(find.text('Not available'), findsNothing);
+    expect(
+      find.text('Some device details are unavailable on this server.'),
+      findsNothing,
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'current device has no revoke action and other devices require confirmation',
     (tester) async {

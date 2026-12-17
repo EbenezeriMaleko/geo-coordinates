@@ -128,10 +128,21 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
     }
   }
 
-  String date(BuildContext context, dynamic raw) {
+  String? _detailValue(dynamic raw) {
+    final value = raw?.toString().trim();
+    if (value == null ||
+        value.isEmpty ||
+        value.toLowerCase() == 'not available' ||
+        value.toLowerCase() == 'unavailable') {
+      return null;
+    }
+    return value;
+  }
+
+  String? date(BuildContext context, dynamic raw) {
     final value = DateTime.tryParse(raw?.toString() ?? '')?.toLocal();
     return value == null
-        ? 'Unavailable'
+        ? null
         : MaterialLocalizations.of(context).formatMediumDate(value);
   }
 
@@ -212,6 +223,16 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
     final accent = scheme.primary;
     final isCurrent = item['current'] == true;
     final isBusy = busy?.toString() == item['id'].toString();
+    final sessionId = _detailValue(item['id']);
+    final details = <(String, String?)>[
+      ('Session', sessionId == null ? null : '#$sessionId'),
+      ('Sign-in IP', _detailValue(item['ip_address'])),
+      ('Browser / app', _detailValue(item['browser'] ?? item['client'])),
+      ('Operating system', _detailValue(item['operating_system'])),
+      ('Approximate location', _detailValue(item['location'])),
+    ];
+    final signedIn = date(context, item['created_at']);
+    final lastUsed = date(context, item['last_used_at']);
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -287,34 +308,23 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
               ),
             ],
           ),
-          const SizedBox(height: 14),
-          for (final detail in <(String, dynamic)>[
-            ('Session', '#${item['id']}'),
-            ('Sign-in IP', item['ip_address']),
-            ('Browser / app', item['browser'] ?? item['client']),
-            ('Operating system', item['operating_system']),
-            ('Approximate location', item['location']),
-          ]) ...[
-            _infoRow(
-              HugeIcons.strokeRoundedInformationCircle,
-              detail.$1,
-              detail.$2?.toString().trim().isNotEmpty == true
-                  ? detail.$2.toString()
-                  : 'Not available',
-            ),
+          for (final detail in details)
+            if (detail.$2 != null) ...[
+              const SizedBox(height: 8),
+              _infoRow(
+                HugeIcons.strokeRoundedInformationCircle,
+                detail.$1,
+                detail.$2!,
+              ),
+            ],
+          if (signedIn != null) ...[
             const SizedBox(height: 8),
+            _infoRow(HugeIcons.strokeRoundedCalendar03, 'Signed in', signedIn),
           ],
-          _infoRow(
-            HugeIcons.strokeRoundedCalendar03,
-            'Signed in',
-            date(context, item['created_at']),
-          ),
-          const SizedBox(height: 8),
-          _infoRow(
-            HugeIcons.strokeRoundedClock01,
-            'Last used',
-            date(context, item['last_used_at']),
-          ),
+          if (lastUsed != null) ...[
+            const SizedBox(height: 8),
+            _infoRow(HugeIcons.strokeRoundedClock01, 'Last used', lastUsed),
+          ],
           if (item['current'] == false) ...[
             const SizedBox(height: 14),
             SizedBox(
@@ -520,15 +530,6 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
                                     icon: HugeIcons.strokeRoundedShield01,
                                     text: allowanceText,
                                   ),
-                                  if (data['available'] != true) ...[
-                                    const SizedBox(height: 10),
-                                    _notice(
-                                      icon: HugeIcons
-                                          .strokeRoundedInformationCircle,
-                                      text:
-                                          'Some device details are unavailable on this server.',
-                                    ),
-                                  ],
                                   if (error != null) ...[
                                     const SizedBox(height: 10),
                                     _notice(

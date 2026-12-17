@@ -61,6 +61,62 @@ void main() {
     }
   });
 
+  for (final theme in [AppTheme.light, AppTheme.dark]) {
+    testWidgets('Library selected tab is visible in ${theme.brightness.name}', (
+      tester,
+    ) async {
+      var selected = 0;
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: theme,
+          home: Scaffold(
+            body: StatefulBuilder(
+              builder: (context, setState) => Row(
+                children: [
+                  for (final index in [0, 1])
+                    Expanded(
+                      child: SavedPill(
+                        label: index == 0 ? 'All' : 'Area',
+                        count: index == 0 ? 12 : 4,
+                        selected: selected == index,
+                        accent: theme.colorScheme.primary,
+                        onTap: () => setState(() => selected = index),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      for (final label in ['All', 'Area']) {
+        await tester.tap(find.text(label));
+        await tester.pump();
+        final selectedPill = find.byWidgetPredicate(
+          (widget) => widget is SavedPill && widget.selected,
+        );
+        final container = tester.widget<Container>(
+          find.descendant(of: selectedPill, matching: find.byType(Container)),
+        );
+        expect(
+          (container.decoration as BoxDecoration).color,
+          theme.colorScheme.primary,
+        );
+        expect(
+          tester
+              .widget<Text>(
+                find.descendant(of: selectedPill, matching: find.text(label)),
+              )
+              .style
+              ?.color,
+          theme.colorScheme.onPrimary,
+        );
+        expect(tester.takeException(), isNull);
+      }
+    });
+  }
+
   testWidgets('library controls fit compact screens with large text', (
     tester,
   ) async {
