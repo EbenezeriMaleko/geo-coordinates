@@ -55,6 +55,7 @@ class SheetFrame extends StatelessWidget {
     required this.child,
     this.subtitle,
     this.height,
+    this.headerAction,
   });
 
   final Color accent;
@@ -63,6 +64,7 @@ class SheetFrame extends StatelessWidget {
   final String? subtitle;
   final Widget child;
   final double? height;
+  final Widget? headerAction;
 
   @override
   Widget build(BuildContext context) {
@@ -106,7 +108,7 @@ class SheetFrame extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(title, style: Theme.of(context).textTheme.titleLarge),
-                    if (subtitle != null) ...[
+                    if (subtitle != null && headerAction == null) ...[
                       const SizedBox(height: 3),
                       Text(
                         subtitle!,
@@ -118,9 +120,31 @@ class SheetFrame extends StatelessWidget {
                   ],
                 ),
               ),
+              if (headerAction != null) ...[
+                const SizedBox(width: AppSpacing.xs),
+                headerAction!,
+              ],
             ],
           ),
         ),
+        if (headerAction != null && subtitle != null)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              3,
+              AppSpacing.md,
+              0,
+            ),
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: Text(
+                subtitle!,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ),
         const SizedBox(height: AppSpacing.md),
       ],
     );
