@@ -4,6 +4,7 @@ import '../../subscriptions/plans_access_page.dart';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart' as google;
 import '../state/map_display_preferences.dart';
 import 'google_map_surface.dart' show toGoogleLatLng;
@@ -22,6 +23,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../auth/models/auth_models.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../subscriptions/entitlement_provider.dart';
 import '../models/land_api_models.dart';
 import '../models/reference_ellipsoid.dart';
 import '../providers/land_cloud_provider.dart';
@@ -4194,6 +4196,7 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
 
     final badgeColor = _typeBadgeColor(type);
     final points = widget.isCloud ? _cloudPoints : _localPoints;
+    final mapAccessState = ref.watch(entitlementProvider);
 
     return SafeArea(
       child: DraggableScrollableSheet(
@@ -4334,7 +4337,20 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                           children: [
                             // Map card
                             if (points.isNotEmpty)
-                              _buildMapCard(context, points, type),
+                              ValueListenableBuilder<Box<dynamic>>(
+                                valueListenable: Hive.box<dynamic>('landbox')
+                                    .listenable(
+                                      keys: const [
+                                        MapDisplayPreferences.mapProviderKey,
+                                      ],
+                                    ),
+                                builder: (context, _, _) => _buildMapCard(
+                                  context,
+                                  points,
+                                  type,
+                                  mapAccessState,
+                                ),
+                              ),
                             const SizedBox(height: 12),
                             // Info card
                             _buildInfoCard(
@@ -4416,11 +4432,57 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
     );
   }
 
-  Widget _buildMapCard(BuildContext context, List<LatLng> points, String type) {
+  Widget _buildMapCard(
+    BuildContext context,
+    List<LatLng> points,
+    String type,
+    AsyncValue<Map<String, FeatureDecision>> accessState,
+  ) {
     final color = _typeBadgeColor(type);
-    final useGoogle = MapDisplayPreferences(
-      Hive.box('landbox'),
-    ).prefersGoogleMap;
+    final access = accessState.asData?.value;
+    final useGoogle = shouldUseGoogleMapPreview(
+      MapDisplayPreferences(Hive.box('landbox')),
+      googleAllowed: access?['map.google_maps']?.allowed == true,
+      googleSupported:
+          !kIsWeb &&
+          (defaultTargetPlatform == TargetPlatform.android ||
+              defaultTargetPlatform == TargetPlatform.iOS),
+    );
+    if (access?['map.satellite_and_hybrid']?.allowed != true) {
+      return Container(
+        height: 200,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.surfaceContainerLow,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: accessState.isLoading
+            ? const CircularProgressIndicator()
+            : Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    HugeIcon(
+                      icon: HugeIcons.strokeRoundedMaps,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      size: 24,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      accessState.hasError
+                          ? 'Map access could not be verified.'
+                          : 'Hybrid map preview is unavailable with this workspace access.',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+      );
+    }
     return Container(
       decoration: BoxDecoration(borderRadius: BorderRadius.circular(16)),
       child: ClipRRect(

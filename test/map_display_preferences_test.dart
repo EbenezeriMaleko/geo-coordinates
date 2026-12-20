@@ -62,4 +62,35 @@ void main() {
       expect(MapDisplayPreferences(box).prefersGoogleMap, isFalse);
     },
   );
+
+  test('hybrid preview uses Google only when chosen and allowed', () async {
+    final preferences = MapDisplayPreferences(box);
+    await preferences.saveMapProvider(true);
+    await preferences.saveMapType('satellite');
+
+    expect(
+      shouldUseGoogleMapPreview(
+        preferences,
+        googleAllowed: false,
+        googleSupported: true,
+      ),
+      isFalse,
+    );
+    expect(
+      shouldUseGoogleMapPreview(
+        preferences,
+        googleAllowed: true,
+        googleSupported: true,
+      ),
+      isTrue,
+    );
+    expect(
+      shouldUseGoogleMapPreview(
+        preferences,
+        googleAllowed: true,
+        googleSupported: false,
+      ),
+      isFalse,
+    );
+  });
 }
