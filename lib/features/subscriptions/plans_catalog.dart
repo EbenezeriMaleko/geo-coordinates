@@ -388,7 +388,9 @@ class _PlansCatalogPageState extends ConsumerState<PlansCatalogPage> {
               buttonLabel = 'Unavailable';
               buttonEnabled = false;
             } else {
-              buttonLabel = 'Request ${selectedPlan['name']}';
+              buttonLabel = subscription != null
+                  ? 'Request plan change'
+                  : 'Request ${selectedPlan['name']}';
               buttonEnabled = !_busy;
             }
 
@@ -1119,7 +1121,7 @@ class _RequestSheet extends StatelessWidget {
                   SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      'Submitting does not charge you. Your current access stays the same until the request is approved.',
+                      'Submitting does not charge you. Your current access stays the same until approval. If this replaces an active subscription, approval ends it immediately and starts the selected plan. No automatic refund, credit or proration is calculated. A lower plan may restrict features and excess records.',
                       style: TextStyle(
                         fontSize: 12.5,
                         height: 1.4,

@@ -62,6 +62,7 @@ class LandSyncService {
       'id': localId,
       'cloudId': detail.id,
       'canManage': detail.canManage,
+      'mediaCount': detail.mediaCount,
       'entityType': detail.type,
       'type': detail.type,
       'name': detail.name,
@@ -132,6 +133,7 @@ class LandSyncService {
     String? claimantPhone,
     String? plotNumber,
     String? landUse,
+    List<Map<String, String>> photos = const [],
   }) async {
     dynamic localKey;
     Map<String, dynamic>? existing;
@@ -149,6 +151,15 @@ class LandSyncService {
     }
 
     localKey ??= 'cloud_${detail.id}';
+    if (photos.isNotEmpty &&
+        detail.mediaCount +
+                (existing?['pendingPhotos'] as List? ?? []).length +
+                photos.length >
+            10) {
+      throw StateError(
+        'A record can have up to 10 photos, including photos waiting to sync.',
+      );
+    }
     final now = DateTime.now().toIso8601String();
     final points = existing?['points'] is List
         ? existing!['points'] as List
@@ -170,9 +181,18 @@ class LandSyncService {
 
     final updated = <String, dynamic>{
       ...?existing,
+      'pendingPhotos': [
+        ...(existing?['pendingPhotos'] as List? ?? []),
+        ...photos,
+      ],
+      'recordPhotos': [
+        ...(existing?['recordPhotos'] as List? ?? []),
+        ...photos,
+      ],
       'id': existing?['id']?.toString() ?? localKey.toString(),
       'cloudId': detail.id,
       'entityType': detail.type,
+      'mediaCount': detail.mediaCount,
       'type': detail.type,
       'name': name.trim(),
       'place': place?.trim(),
@@ -342,6 +362,7 @@ class LandSyncService {
           return 'Workspace changed; sync remains pending.';
         }
         await cloudService.updateLand(bearerToken, cloudId, updateRequest);
+        await _syncPhotos(key, attemptStampedLand, cloudId, bearerToken);
         await _markSynced(key, attemptStampedLand, cloudId);
         return null;
       } catch (error) {
@@ -361,6 +382,13 @@ class LandSyncService {
         return 'Workspace changed; sync remains pending.';
       }
       final created = await cloudService.createLand(bearerToken, payload);
+      // Persist the new server ID before uploading, so a failed photo never creates another record.
+      attemptStampedLand['cloudId'] = created.id;
+      final current = box.get(key);
+      if (current is Map) {
+        await box.put(key, {...current, 'cloudId': created.id});
+      }
+      await _syncPhotos(key, attemptStampedLand, created.id, bearerToken);
       await _markSynced(key, attemptStampedLand, created.id);
       return null;
     } catch (error) {
@@ -697,6 +725,48 @@ class LandSyncService {
     const bands = 'CDEFGHJKLMNPQRSTUVWX';
     final index = ((latitude + 80) / 8).floor().clamp(0, bands.length - 1);
     return bands[index];
+  }
+
+  Future<void> _syncPhotos(
+    dynamic key,
+    Map<String, dynamic> land,
+    String cloudId,
+    String token,
+  ) async {
+    final pending = List<Map<String, dynamic>>.from(
+      (land['pendingPhotos'] as List? ?? []).whereType<Map>().map(
+        (photo) => Map<String, dynamic>.from(photo),
+      ),
+    );
+    for (final photo in pending) {
+      if (!WorkspaceContext.belongsToActiveWorkspace(land) ||
+          box.get('auth_token')?.toString().trim() != token) {
+        throw StateError(
+          'Account or workspace changed; photo sync remains pending.',
+        );
+      }
+      await cloudService.uploadPhoto(token, cloudId, photo);
+      final current = box.get(key);
+      if (current is Map) {
+        final stillPending = (current['pendingPhotos'] as List? ?? []).any(
+          (item) => item is Map && item['id'] == photo['id'],
+        );
+        final count =
+            ((current['mediaCount'] as num?)?.toInt() ?? 0) +
+            (stillPending ? 1 : 0);
+        await box.put(key, {
+          ...current,
+          'pendingPhotos': (current['pendingPhotos'] as List? ?? [])
+              .where((item) => item is! Map || item['id'] != photo['id'])
+              .toList(),
+          'mediaCount': count,
+        });
+        land['mediaCount'] = count;
+      }
+      land['pendingPhotos'] = (land['pendingPhotos'] as List? ?? [])
+          .where((item) => item is! Map || item['id'] != photo['id'])
+          .toList();
+    }
   }
 
   Future<void> _markSynced(

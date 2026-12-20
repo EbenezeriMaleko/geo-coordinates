@@ -24,6 +24,13 @@ class _Devices extends DeviceSessionService {
   final String otherName;
   int? revoked;
   bool fail = false;
+  bool revokedOthers = false;
+  @override
+  Future<void> revokeOthers(String token) async {
+    revokedOthers = true;
+    revoked = -1;
+  }
+
   @override
   Future<Map<String, dynamic>> list(String token, int page) async => {
     'available': true,
@@ -87,6 +94,41 @@ Widget devices(DeviceSessionService service, {ThemeData? theme}) =>
     );
 
 void main() {
+  testWidgets('other session details expand only when requested', (
+    tester,
+  ) async {
+    await tester.pumpWidget(devices(_Devices()));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('View details'), 150);
+    expect(find.text('#2'), findsNothing);
+    await tester.tap(find.text('View details'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Hide details'), 150);
+    await tester.drag(find.byType(ListView), const Offset(0, -180));
+    await tester.pumpAndSettle();
+    expect(find.text('#2'), findsOneWidget);
+    await tester.tap(find.text('Hide details'));
+    await tester.pumpAndSettle();
+    expect(find.text('#2'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+  testWidgets(
+    'bulk sign-out requires confirmation and preserves current device',
+    (tester) async {
+      final service = _Devices();
+      await tester.pumpWidget(devices(service));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Sign out all other devices'));
+      await tester.pumpAndSettle();
+      expect(service.revokedOthers, isFalse);
+      await tester.tap(find.text('Sign out other devices'));
+      await tester.pumpAndSettle();
+      expect(service.revokedOthers, isTrue);
+      expect(find.text('Current phone'), findsOneWidget);
+      expect(find.text('Other phone'), findsNothing);
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('session details show available metadata', (tester) async {
     await tester.pumpWidget(devices(_Devices()));
     await tester.pumpAndSettle();
@@ -201,12 +243,10 @@ void main() {
         tester.getTopLeft(currentStatus).dy,
         lessThan(tester.getBottomLeft(currentName).dy),
       );
-      await tester.drag(find.byType(ListView), const Offset(0, -250));
-      await tester.pumpAndSettle();
       final otherName = find.text('TaREF GPS - android');
-      await tester.drag(find.byType(ListView), const Offset(0, -140));
+      await tester.scrollUntilVisible(otherName, 150);
       await tester.pumpAndSettle();
-      final otherStatus = find.text('Other session');
+      final otherStatus = find.text('Other signed-in session');
       expect(
         tester.getTopLeft(otherStatus).dx,
         greaterThan(tester.getTopRight(otherName).dx),

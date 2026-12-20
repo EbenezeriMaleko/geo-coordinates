@@ -74,14 +74,27 @@ class AuthService {
   }
 
   Future<MessageResponse> logout(String bearerToken) async {
-    return _performMessageRequest(
-      () => ApiClient.postJsonNoBody(
+    try {
+      final response = await ApiClient.postJsonNoBody(
         '/auth/logout',
         bearerToken: bearerToken,
         tag: 'auth_logout',
-      ),
-      fallbackError: 'Failed to logout.',
-    );
+      );
+      if (response.statusCode == 401) {
+        return const MessageResponse(
+          success: true,
+          message: 'Session already ended.',
+        );
+      }
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        throw const AuthException('Server sign-out could not be confirmed.');
+      }
+      return MessageResponse.fromJson(_decodeBody(response.body));
+    } on AuthException {
+      rethrow;
+    } catch (_) {
+      throw const AuthException('Server sign-out could not be confirmed.');
+    }
   }
 
   Future<CurrentUserResponse> me(String bearerToken) async {

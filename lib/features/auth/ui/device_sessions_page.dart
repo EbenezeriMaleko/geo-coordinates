@@ -25,6 +25,16 @@ class DeviceSessionService {
     return Map<String, dynamic>.from(body['data'] as Map);
   }
 
+  Future<void> revokeOthers(String token) async {
+    final response = await ApiClient.deleteJson(
+      '/auth/devices/others',
+      bearerToken: token,
+    );
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw Exception('Unable to sign out other devices. Please retry.');
+    }
+  }
+
   Future<void> revoke(String token, int id) async {
     final response = await ApiClient.deleteJson(
       '/auth/devices/$id',
@@ -64,9 +74,10 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
   int? busy;
   bool confirming = false;
   String? error;
+  final Set<String> expandedSessions = {};
   late final token = ref.read(authSessionProvider).token;
 
-  Future<void> revoke(Map session) async {
+  Future<void> revoke(Map session, {bool allOthers = false}) async {
     if (busy != null || confirming || session['current'] != false) return;
     final id = int.tryParse(session['id'].toString());
     if (id == null || token != ref.read(authSessionProvider).token) return;
@@ -76,9 +87,13 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
       confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Sign out this device?'),
+          title: Text(
+            allOthers ? 'Sign out all other devices?' : 'Sign out this device?',
+          ),
           content: Text(
-            '${session['name'] ?? 'This device'} will lose cloud access until it signs in again. Local records will not be deleted.',
+            allOthers
+                ? 'Other devices will lose cloud access until they sign in again. This device stays signed in. Local records will not be deleted.'
+                : '${session['name'] ?? 'This device'} will lose cloud access until it signs in again. Local records will not be deleted.',
           ),
           actions: [
             Column(
@@ -86,7 +101,9 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
               children: [
                 FilledButton(
                   onPressed: () => Navigator.pop(context, true),
-                  child: const Text('Sign out device'),
+                  child: Text(
+                    allOthers ? 'Sign out other devices' : 'Sign out device',
+                  ),
                 ),
                 TextButton(
                   onPressed: () => Navigator.pop(context, false),
@@ -110,13 +127,21 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
       error = null;
     });
     try {
-      await ref.read(deviceSessionServiceProvider).revoke(token, id);
+      if (allOthers) {
+        await ref.read(deviceSessionServiceProvider).revokeOthers(token);
+      } else {
+        await ref.read(deviceSessionServiceProvider).revoke(token, id);
+      }
       if (!mounted || token != ref.read(authSessionProvider).token) return;
       ref.invalidate(deviceSessionsProvider);
       setState(() => page = 1);
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Device signed out.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            allOthers ? 'Other devices signed out.' : 'Device signed out.',
+          ),
+        ),
+      );
     } catch (failure) {
       if (mounted && token == ref.read(authSessionProvider).token) {
         setState(
@@ -161,7 +186,7 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.08),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(8),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -224,6 +249,7 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
     final isCurrent = item['current'] == true;
     final isBusy = busy?.toString() == item['id'].toString();
     final sessionId = _detailValue(item['id']);
+    final expanded = isCurrent || expandedSessions.contains(sessionId);
     final details = <(String, String?)>[
       ('Session', sessionId == null ? null : '#$sessionId'),
       ('Sign-in IP', _detailValue(item['ip_address'])),
@@ -236,13 +262,14 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
 
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: Theme.of(context).colorScheme.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: isCurrent ? accent.withValues(alpha: 0.35) : scheme.outline,
-          width: isCurrent ? 1.4 : 1,
+          color: isCurrent
+              ? accent.withValues(alpha: 0.35)
+              : scheme.outlineVariant,
         ),
       ),
       child: Column(
@@ -257,7 +284,7 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
                   color: isCurrent
                       ? accent.withValues(alpha: 0.10)
                       : scheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(8),
                 ),
                 alignment: Alignment.center,
                 child: HugeIcon(
@@ -295,7 +322,7 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Text(
-                      isCurrent ? 'Current device' : 'Other session',
+                      isCurrent ? 'Current device' : 'Other signed-in session',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 11,
@@ -308,56 +335,90 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
               ),
             ],
           ),
-          for (final detail in details)
-            if (detail.$2 != null) ...[
+          if (!expanded && lastUsed != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              'Last used $lastUsed',
+              style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant),
+            ),
+          ],
+          if (expanded) ...[
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 8),
+              child: Divider(height: 1),
+            ),
+            for (final detail in details)
+              if (detail.$2 != null) ...[
+                const SizedBox(height: 8),
+                _infoRow(
+                  HugeIcons.strokeRoundedInformationCircle,
+                  detail.$1,
+                  detail.$2!,
+                ),
+              ],
+            if (signedIn != null) ...[
               const SizedBox(height: 8),
               _infoRow(
-                HugeIcons.strokeRoundedInformationCircle,
-                detail.$1,
-                detail.$2!,
+                HugeIcons.strokeRoundedCalendar03,
+                'Signed in',
+                signedIn,
               ),
             ],
-          if (signedIn != null) ...[
-            const SizedBox(height: 8),
-            _infoRow(HugeIcons.strokeRoundedCalendar03, 'Signed in', signedIn),
-          ],
-          if (lastUsed != null) ...[
-            const SizedBox(height: 8),
-            _infoRow(HugeIcons.strokeRoundedClock01, 'Last used', lastUsed),
+            if (lastUsed != null) ...[
+              const SizedBox(height: 8),
+              _infoRow(HugeIcons.strokeRoundedClock01, 'Last used', lastUsed),
+            ],
           ],
           if (item['current'] == false) ...[
-            const SizedBox(height: 14),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: busy == null ? () => revoke(item) : null,
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: scheme.error,
-                  side: BorderSide(color: scheme.error.withValues(alpha: 0.4)),
-                  padding: const EdgeInsets.symmetric(vertical: 11),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 12,
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                TextButton.icon(
+                  onPressed: () => setState(() {
+                    if (expanded) {
+                      expandedSessions.remove(sessionId);
+                    } else if (sessionId != null) {
+                      expandedSessions.add(sessionId);
+                    }
+                  }),
+                  icon: HugeIcon(
+                    icon: expanded
+                        ? HugeIcons.strokeRoundedArrowUp01
+                        : HugeIcons.strokeRoundedArrowDown01,
+                    size: 16,
+                    color: scheme.primary,
+                  ),
+                  label: Text(expanded ? 'Hide details' : 'View details'),
+                ),
+                TextButton.icon(
+                  onPressed: busy == null ? () => revoke(item) : null,
+                  style: TextButton.styleFrom(foregroundColor: scheme.error),
+                  icon: isBusy
+                      ? SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: scheme.error,
+                          ),
+                        )
+                      : HugeIcon(
+                          icon: HugeIcons.strokeRoundedLogout01,
+                          color: scheme.error,
+                          size: 18,
+                        ),
+                  label: Text(
+                    isBusy ? 'Signing out...' : 'Sign out device',
+                    style: TextStyle(
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w500,
+                    ),
                   ),
                 ),
-                icon: isBusy
-                    ? SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: scheme.error,
-                        ),
-                      )
-                    : HugeIcon(
-                        icon: HugeIcons.strokeRoundedLogout01,
-                        color: scheme.error,
-                        size: 18,
-                      ),
-                label: Text(
-                  isBusy ? 'Signing out...' : 'Sign out device',
-                  style: TextStyle(fontSize: 13.5, fontWeight: FontWeight.w500),
-                ),
-              ),
+              ],
             ),
           ],
         ],
@@ -501,6 +562,10 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
                     final items = (data['sessions'] as List? ?? [])
                         .whereType<Map>()
                         .toList();
+                    final orderedItems = [
+                      ...items.where((item) => item['current'] == true),
+                      ...items.where((item) => item['current'] != true),
+                    ];
                     final last = (data['last_page'] as num?)?.toInt() ?? 1;
                     final limit = data['login_limit'];
                     final allowanceText = data['enforced'] != true
@@ -526,6 +591,14 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
                                   8,
                                 ),
                                 children: [
+                                  Text(
+                                    '${data['total'] ?? items.length} signed-in sessions',
+                                    style: const TextStyle(
+                                      fontSize: 18,
+                                      fontWeight: FontWeight.w500,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
                                   _notice(
                                     icon: HugeIcons.strokeRoundedShield01,
                                     text: allowanceText,
@@ -539,6 +612,32 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
                                     ),
                                   ],
                                   const SizedBox(height: 16),
+                                  const Text(
+                                    'Sessions expire up to 30 days after sign-in.',
+                                    style: TextStyle(fontSize: 12, height: 1.5),
+                                  ),
+                                  if ((data['total'] as num? ?? items.length) >
+                                      1) ...[
+                                    const SizedBox(height: 12),
+                                    OutlinedButton.icon(
+                                      onPressed: busy != null || confirming
+                                          ? null
+                                          : () => revoke({
+                                              'id': 0,
+                                              'current': false,
+                                            }, allOthers: true),
+                                      icon: const HugeIcon(
+                                        icon: HugeIcons.strokeRoundedLogout01,
+                                        size: 18,
+                                      ),
+                                      label: Text(
+                                        busy == 0
+                                            ? 'Signing out other devices...'
+                                            : 'Sign out all other devices',
+                                      ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                  ],
                                   if (items.isEmpty)
                                     Padding(
                                       padding: const EdgeInsets.symmetric(
@@ -566,7 +665,8 @@ class _DeviceSessionsPageState extends ConsumerState<DeviceSessionsPage> {
                                         ],
                                       ),
                                     ),
-                                  for (final item in items) _deviceCard(item),
+                                  for (final item in orderedItems)
+                                    _deviceCard(item),
                                 ],
                               ),
                             ),

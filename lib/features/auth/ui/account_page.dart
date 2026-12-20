@@ -13,11 +13,18 @@ import 'package:hugeicons/hugeicons.dart';
 import '../../../core/localization/app_localizations.dart';
 import '../../widget/settings_sheet.dart';
 
-class AccountPage extends ConsumerWidget {
+class AccountPage extends ConsumerStatefulWidget {
   const AccountPage({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AccountPage> createState() => _AccountPageState();
+}
+
+class _AccountPageState extends ConsumerState<AccountPage> {
+  bool _loggingOut = false;
+
+  @override
+  Widget build(BuildContext context) {
     final session = ref.watch(authSessionProvider);
     final user = session.user;
     final l10n = context.l10n;
@@ -184,23 +191,43 @@ class AccountPage extends ConsumerWidget {
             _SectionLabel(l10n.t('Session')),
             _PanelCard(
               child: _ActionTile(
-                title: l10n.t('Logout'),
+                title: _loggingOut ? 'Signing out...' : l10n.t('Logout'),
                 subtitle: l10n.t(
                   'Stop cloud sync on this device and keep local data',
                 ),
-                onTap: () async {
-                  await ref.read(authSessionProvider.notifier).logout();
-                  if (!context.mounted) return;
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text(l10n.t('Logged out successfully'))),
-                  );
-                },
+                onTap: _loggingOut
+                    ? null
+                    : () async {
+                        setState(() => _loggingOut = true);
+                        try {
+                          final confirmed = await ref
+                              .read(authSessionProvider.notifier)
+                              .logout();
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                confirmed
+                                    ? l10n.t('Logged out successfully')
+                                    : 'Signed out on this device. Server sign-out could not be confirmed. Revoke the session from another signed-in device if needed.',
+                              ),
+                            ),
+                          );
+                        } finally {
+                          if (mounted) setState(() => _loggingOut = false);
+                        }
+                      },
                 titleColor: scheme.error,
-                trailing: HugeIcon(
-                  icon: HugeIcons.strokeRoundedLogout01,
-                  color: scheme.error,
-                  size: 20,
-                ),
+                trailing: _loggingOut
+                    ? const SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : HugeIcon(
+                        icon: HugeIcons.strokeRoundedLogout01,
+                        color: scheme.error,
+                        size: 20,
+                      ),
               ),
             ),
             const SizedBox(height: 16),

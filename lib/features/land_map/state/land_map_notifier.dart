@@ -269,6 +269,7 @@ class LandMapNotifier extends Notifier<LandMapState> {
     String? plotNumber,
     String? landUse,
     List<String>? pointLabels,
+    List<Map<String, String>> photos = const [],
   }) async {
     final nameValue = name.trim();
     final descriptionValue = description?.trim() ?? '';
@@ -324,6 +325,14 @@ class LandMapNotifier extends Notifier<LandMapState> {
         }
         final updated = WorkspaceContext.stampRecord({
           ...existing,
+          'pendingPhotos': [
+            ...(existing['pendingPhotos'] as List? ?? []),
+            ...photos,
+          ],
+          'recordPhotos': [
+            ...(existing['recordPhotos'] as List? ?? []),
+            ...photos,
+          ],
           // activeFieldId may be the server ID when opened from the cloud
           // list. Preserve the immutable local ID used by Hive.
           'id': existing['id'] ?? state.activeFieldId,
@@ -355,6 +364,8 @@ class LandMapNotifier extends Notifier<LandMapState> {
           'type': 'polygon',
           'name': nameValue,
           'createdAt': now.toIso8601String(),
+          'pendingPhotos': photos,
+          'recordPhotos': photos,
           'syncStatus': 'pending',
           'points': pointsPayload,
           'labels': normalizedLabels,

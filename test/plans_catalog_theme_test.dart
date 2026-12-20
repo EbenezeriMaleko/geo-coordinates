@@ -21,6 +21,52 @@ class _LoggedOutSession extends AuthSessionNotifier {
 }
 
 void main() {
+  testWidgets(
+    'active subscriber can request a different plan with replacement warning',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            authSessionProvider.overrideWith(_LoggedOutSession.new),
+            workspaceProvider.overrideWith(_Workspace.new),
+            subscriptionOverviewProvider.overrideWith(
+              (ref) async => {
+                'plans': [
+                  {
+                    'id': 2,
+                    'name': 'Field Plus',
+                    'price': 9,
+                    'currency': 'USD',
+                    'billing_interval': 'monthly',
+                    'features': [],
+                  },
+                ],
+                'subscription': {
+                  'id': 1,
+                  'plan': {'id': 1, 'name': 'Basic'},
+                },
+                'can_request': true,
+                'has_pending_request': false,
+              },
+            ),
+          ],
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: const PlansCatalogPage(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Request plan change'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('approval ends it immediately'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('No automatic refund'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
   testWidgets('plan request sheet uses readable themed action colors', (
     tester,
   ) async {

@@ -1,4 +1,5 @@
 import '../../widget/plan_access_lock.dart';
+import 'record_photo_picker.dart';
 import 'dart:async';
 import '../../subscriptions/plans_access_page.dart';
 import 'dart:math';
@@ -2165,7 +2166,7 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
                   SavedActionRow(
                     accent: _accent,
                     icon: HugeIcons.strokeRoundedEdit02,
-                    label: sheetContext.l10n.t('Rename'),
+                    label: sheetContext.l10n.t('Edit details'),
                     onTap: () {
                       Navigator.pop(sheetContext);
                       if (isRemote) {
@@ -2786,44 +2787,72 @@ class _SavedLocationsPageState extends ConsumerState<SavedLocationsPage> {
     }
     if (!context.mounted) return;
     final controller = TextEditingController(text: currentName);
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(dialogContext.l10n.t('Rename location')),
-        content: TextField(
-          controller: controller,
-          decoration: InputDecoration(
-            labelText: dialogContext.l10n.t('Name'),
-            border: OutlineInputBorder(),
+    final photos = RecordPhotoDraft();
+    try {
+      await showDialog(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          title: Text(dialogContext.l10n.t('Edit record')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: controller,
+                  decoration: InputDecoration(
+                    labelText: dialogContext.l10n.t('Name'),
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                RecordPhotoPicker(
+                  draft: photos,
+                  limit: raw is Map ? remainingRecordPhotoSlots(raw) : 10,
+                ),
+              ],
+            ),
           ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(dialogContext.l10n.t('Cancel')),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final name = controller.text.trim();
+                if (photos.busy) return;
+                if (name.isEmpty) return;
+                final box = Hive.box('landbox');
+                final raw = box.get(id);
+                if (raw == null) return;
+                final item = Map<String, dynamic>.from(raw);
+                if (!WorkspaceContext.belongsToActiveWorkspace(item)) return;
+                item['name'] = name;
+                item['pendingPhotos'] = [
+                  ...(item['pendingPhotos'] as List? ?? []),
+                  ...photos.photos,
+                ];
+                item['recordPhotos'] = [
+                  ...(item['recordPhotos'] as List? ?? []),
+                  ...photos.photos,
+                ];
+                item['updatedAt'] = DateTime.now().toIso8601String();
+                if ((item['cloudId']?.toString().trim() ?? '').isNotEmpty) {
+                  item['syncStatus'] = 'pending';
+                  item['syncError'] = null;
+                }
+                await photos.persist((_) => box.put(id, item));
+                if (dialogContext.mounted) Navigator.pop(dialogContext);
+              },
+              child: Text(dialogContext.l10n.t('Save')),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(dialogContext.l10n.t('Cancel')),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              final name = controller.text.trim();
-              if (name.isEmpty) return;
-              final box = Hive.box('landbox');
-              final raw = box.get(id);
-              if (raw == null) return;
-              final item = Map<String, dynamic>.from(raw);
-              item['name'] = name;
-              item['updatedAt'] = DateTime.now().toIso8601String();
-              if ((item['cloudId']?.toString().trim() ?? '').isNotEmpty) {
-                item['syncStatus'] = 'pending';
-                item['syncError'] = null;
-              }
-              await box.put(id, item);
-              if (dialogContext.mounted) Navigator.pop(dialogContext);
-            },
-            child: Text(dialogContext.l10n.t('Save')),
-          ),
-        ],
-      ),
-    );
+      );
+    } finally {
+      photos.dispose();
+      controller.dispose();
+    }
   }
 
   void _showRemoteLandDetails(LandListItem land) {
@@ -3733,6 +3762,7 @@ class _EditRemoteLandSheet extends ConsumerStatefulWidget {
 
 class _EditRemoteLandSheetState extends ConsumerState<_EditRemoteLandSheet> {
   final _formKey = GlobalKey<FormState>();
+  final _photos = RecordPhotoDraft();
   late final TextEditingController _nameController;
   late final TextEditingController _placeController;
   late final TextEditingController _phoneController;
@@ -3768,6 +3798,7 @@ class _EditRemoteLandSheetState extends ConsumerState<_EditRemoteLandSheet> {
 
   @override
   void dispose() {
+    _photos.dispose();
     _nameController.dispose();
     _placeController.dispose();
     _phoneController.dispose();
@@ -3780,6 +3811,7 @@ class _EditRemoteLandSheetState extends ConsumerState<_EditRemoteLandSheet> {
   }
 
   Future<void> _submit() async {
+    if (_photos.busy || _isSaving) return;
     if (!_formKey.currentState!.validate()) return;
     if (_companyAtOpen != WorkspaceContext.activeCompanyId) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -3791,20 +3823,25 @@ class _EditRemoteLandSheetState extends ConsumerState<_EditRemoteLandSheet> {
     setState(() => _isSaving = true);
     try {
       final syncService = LandSyncService(Hive.box('landbox'));
-      await syncService.queueMetadataEdit(
-        detail: widget.land,
-        name: _nameController.text,
-        place: _placeController.text,
-        phone: _phoneController.text,
-        description: _descriptionController.text,
-        claimantName: _companyAtOpen == null
-            ? null
-            : _claimantNameController.text,
-        claimantPhone: _companyAtOpen == null
-            ? null
-            : _claimantPhoneController.text,
-        plotNumber: _companyAtOpen == null ? null : _plotNumberController.text,
-        landUse: _companyAtOpen == null ? null : _landUseController.text,
+      await _photos.persist(
+        (photos) => syncService.queueMetadataEdit(
+          photos: photos,
+          detail: widget.land,
+          name: _nameController.text,
+          place: _placeController.text,
+          phone: _phoneController.text,
+          description: _descriptionController.text,
+          claimantName: _companyAtOpen == null
+              ? null
+              : _claimantNameController.text,
+          claimantPhone: _companyAtOpen == null
+              ? null
+              : _claimantPhoneController.text,
+          plotNumber: _companyAtOpen == null
+              ? null
+              : _plotNumberController.text,
+          landUse: _companyAtOpen == null ? null : _landUseController.text,
+        ),
       );
       if (!mounted) return;
       Navigator.of(context).pop();
@@ -3934,6 +3971,12 @@ class _EditRemoteLandSheetState extends ConsumerState<_EditRemoteLandSheet> {
                       ),
                   ],
                   const SizedBox(height: 20),
+                  RecordPhotoPicker(
+                    draft: _photos,
+                    enabled: !_isSaving,
+                    limit: (10 - widget.land.mediaCount).clamp(0, 10),
+                  ),
+                  const SizedBox(height: 12),
                   SizedBox(
                     height: 52,
                     child: ElevatedButton(
@@ -4403,6 +4446,27 @@ class _LandDetailSheetState extends ConsumerState<_LandDetailSheet> {
                             ),
                             const SizedBox(height: 12),
                             // Points card
+                            RecordPhotoGallery(
+                              local: widget.isCloud
+                                  ? const []
+                                  : (widget.localItem!['recordPhotos']
+                                                as List? ??
+                                            [])
+                                        .whereType<Map>()
+                                        .map(
+                                          (photo) =>
+                                              Map<String, dynamic>.from(photo),
+                                        )
+                                        .toList(),
+                              remote: widget.isCloud
+                                  ? (_cloudDetail?.media
+                                            .map((photo) => photo.raw)
+                                            .toList() ??
+                                        [])
+                                  : const [],
+                              landId: widget.cloudItem?.id,
+                              token: ref.watch(authSessionProvider).token,
+                            ),
                             if (_companyAtOpen != null && isCloudSynced) ...[
                               RecordOrganizationSection(
                                 company: _companyAtOpen,
@@ -5491,6 +5555,7 @@ enum _CoordInputMode { latLng, utm }
 
 class _ManualCoordinateEntrySheetState
     extends ConsumerState<_ManualCoordinateEntrySheet> {
+  final _photos = RecordPhotoDraft();
   final _nameController = TextEditingController();
   final _placeController = TextEditingController();
   final _phoneController = TextEditingController();
@@ -5518,6 +5583,7 @@ class _ManualCoordinateEntrySheetState
 
   @override
   void dispose() {
+    _photos.dispose();
     _nameController.dispose();
     _placeController.dispose();
     _phoneController.dispose();
@@ -5719,6 +5785,7 @@ class _ManualCoordinateEntrySheetState
   }
 
   Future<void> _save() async {
+    if (_photos.busy || _isSaving) return;
     final name = _nameController.text.trim();
     if (name.isEmpty) {
       _setFeedback('Name is required.', isError: true);
@@ -5746,44 +5813,47 @@ class _ManualCoordinateEntrySheetState
           : _recordType;
 
       // Save locally first
-      await box.put(
-        id,
-        WorkspaceContext.stampRecord({
-          'id': id,
-          'entityType': type,
-          'type': type,
-          'name': name,
-          if (_placeController.text.trim().isNotEmpty)
-            'place': _placeController.text.trim(),
-          if (_phoneController.text.trim().isNotEmpty)
-            'phone': _phoneController.text.trim(),
-          if (_descriptionController.text.trim().isNotEmpty)
-            'description': _descriptionController.text.trim(),
-          'referenceEllipsoid': ellipsoid.name,
-          'labels': _points.map((p) => p.label).toList(),
-          'points': _points
-              .asMap()
-              .entries
-              .map(
-                (e) => {
-                  'order': e.key,
-                  'lat': e.value.lat,
-                  'lng': e.value.lng,
-                  if (e.value.easting != null) 'easting': e.value.easting,
-                  if (e.value.northing != null) 'northing': e.value.northing,
-                  if (e.value.zone != null) 'zone': e.value.zone,
-                  if (e.value.band != null) 'band': e.value.band,
-                  'hemisphere': e.value.hemisphere,
-                  'label': e.value.label,
-                },
-              )
-              .toList(),
-          'syncStatus': 'pending',
-          'createdAt': now,
-          'updatedAt': now,
-        }),
+      await _photos.persist(
+        (photos) => box.put(
+          id,
+          WorkspaceContext.stampRecord({
+            'id': id,
+            'entityType': type,
+            'type': type,
+            'name': name,
+            'pendingPhotos': photos,
+            'recordPhotos': photos,
+            if (_placeController.text.trim().isNotEmpty)
+              'place': _placeController.text.trim(),
+            if (_phoneController.text.trim().isNotEmpty)
+              'phone': _phoneController.text.trim(),
+            if (_descriptionController.text.trim().isNotEmpty)
+              'description': _descriptionController.text.trim(),
+            'referenceEllipsoid': ellipsoid.name,
+            'labels': _points.map((p) => p.label).toList(),
+            'points': _points
+                .asMap()
+                .entries
+                .map(
+                  (e) => {
+                    'order': e.key,
+                    'lat': e.value.lat,
+                    'lng': e.value.lng,
+                    if (e.value.easting != null) 'easting': e.value.easting,
+                    if (e.value.northing != null) 'northing': e.value.northing,
+                    if (e.value.zone != null) 'zone': e.value.zone,
+                    if (e.value.band != null) 'band': e.value.band,
+                    'hemisphere': e.value.hemisphere,
+                    'label': e.value.label,
+                  },
+                )
+                .toList(),
+            'syncStatus': 'pending',
+            'createdAt': now,
+            'updatedAt': now,
+          }),
+        ),
       );
-
       // Attempt cloud sync
       final session = ref.read(authSessionProvider);
       if (session.isLoggedIn && session.isVerified) {
@@ -5828,8 +5898,18 @@ class _ManualCoordinateEntrySheetState
           // Update local record with cloud id
           final saved = Map<String, dynamic>.from(box.get(id) as Map);
           saved['cloudId'] = result.id;
-          saved['syncStatus'] = 'synced';
+          saved['syncStatus'] = (saved['pendingPhotos'] as List? ?? []).isEmpty
+              ? 'synced'
+              : 'pending';
           await box.put(id, saved);
+          if (saved['syncStatus'] == 'pending') {
+            final sync = await LandSyncService(box).syncPendingLands();
+            if (sync.failed > 0) {
+              throw Exception(
+                'Photos remain saved locally and are waiting to sync.',
+              );
+            }
+          }
 
           if (!mounted) return;
           _setFeedback('Saved and synced to cloud!', isError: false);
@@ -6361,6 +6441,8 @@ class _ManualCoordinateEntrySheetState
 
                       const SizedBox(height: 24),
 
+                      RecordPhotoPicker(draft: _photos, enabled: !_isSaving),
+                      const SizedBox(height: 16),
                       // ── Save button ────────────────────────
                       SizedBox(
                         width: double.infinity,

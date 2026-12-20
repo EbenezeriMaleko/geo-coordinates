@@ -1,4 +1,6 @@
 import 'dart:convert';
+import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import '../../workspaces/workspace_context.dart';
 
 import '../../../core/network/api_client.dart';
@@ -20,6 +22,46 @@ class LandCloudException extends AuthException {
 }
 
 class LandCloudService {
+  Future<void> uploadPhoto(
+    String token,
+    String landId,
+    Map<String, dynamic> photo,
+  ) async {
+    await _ensureManageable(token, landId);
+    final request = http.MultipartRequest(
+      'POST',
+      ApiClient.uri('/lands/$landId/media'),
+    );
+    request.headers.addAll(ApiClient.multipartHeaders(bearerToken: token));
+    request.fields['upload_id'] = photo['id'].toString();
+    request.files.add(
+      await http.MultipartFile.fromPath(
+        'file',
+        photo['path'].toString(),
+        filename: photo['name'].toString(),
+        contentType: MediaType.parse(photo['mime'].toString()),
+      ),
+    );
+    final client = http.Client();
+    try {
+      final response = await http.Response.fromStream(
+        await client.send(request).timeout(ApiClient.timeout),
+      ).timeout(ApiClient.timeout);
+      if (response.statusCode < 200 || response.statusCode >= 300) {
+        String message =
+            'Photo upload failed. Your photo remains saved on this device.';
+        try {
+          message =
+              (jsonDecode(response.body) as Map)['message']?.toString() ??
+              message;
+        } catch (_) {}
+        throw AuthException(message);
+      }
+    } finally {
+      client.close();
+    }
+  }
+
   Future<PaginatedLands> listLands(
     String bearerToken, {
     String? search,

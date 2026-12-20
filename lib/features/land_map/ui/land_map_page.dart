@@ -1,4 +1,5 @@
 import '../../widget/plan_access_lock.dart';
+import 'record_photo_picker.dart';
 import 'dart:async';
 import '../../subscriptions/entitlement_provider.dart';
 import 'dart:math';
@@ -1056,6 +1057,8 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
         'name': draft.name,
         'place': draft.place,
         'description': draft.description,
+        'pendingPhotos': draft.photos,
+        'recordPhotos': draft.photos,
         if (label.isNotEmpty) 'label': label,
         if (label.isNotEmpty) 'labels': [label],
         'referenceEllipsoid': ellipsoid.name,
@@ -1120,8 +1123,9 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
     final labelController = TextEditingController();
     final placeController = TextEditingController(text: resolvedPlace ?? '');
     final descriptionController = TextEditingController();
+    final photoDraft = RecordPhotoDraft();
     try {
-      return await showModalBottomSheet<_MarkerDraft>(
+      final result = await showModalBottomSheet<_MarkerDraft>(
         context: context,
         isScrollControlled: true,
         useSafeArea: true,
@@ -1133,169 +1137,187 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
           final bottomInset = MediaQuery.of(sheetContext).viewInsets.bottom;
           return Padding(
             padding: EdgeInsets.fromLTRB(20, 14, 20, bottomInset + 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Theme.of(sheetContext).colorScheme.outlineVariant,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text(
-                  sheetContext.l10n.t('Save location'),
-                  style: GoogleFonts.inter(
-                    fontSize: 20,
-                    fontWeight: FontWeight.w500,
-                    color: Theme.of(sheetContext).colorScheme.onSurface,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  sheetContext.l10n.t(
-                    'Add location name and point label before saving.',
-                  ),
-                  style: GoogleFonts.inter(
-                    fontSize: 13,
-                    color: Theme.of(sheetContext).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 20),
-                _requiredSheetLabel(sheetContext, 'Name'),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: nameController,
-                  autofocus: true,
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.next,
-                  onSubmitted: (_) {
-                    FocusScope.of(sheetContext).nextFocus();
-                  },
-                  decoration: _sheetInputDecoration(
-                    hint: sheetContext.l10n.t(
-                      'e.g. Home, Office, Farm Entrace',
-                    ),
-                    icon: HugeIcons.strokeRoundedLocation01,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                _requiredSheetLabel(sheetContext, 'Description'),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: placeController,
-                  textCapitalization: TextCapitalization.words,
-                  textInputAction: TextInputAction.next,
-                  decoration: _sheetInputDecoration(
-                    hint: sheetContext.l10n.t(
-                      'Place resolved from coordinates',
-                    ),
-                    icon: HugeIcons.strokeRoundedMapsLocation01,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: descriptionController,
-                  minLines: 2,
-                  maxLines: 3,
-                  textInputAction: TextInputAction.next,
-                  decoration: _sheetInputDecoration(
-                    hint: sheetContext.l10n.t('Description *'),
-                    icon: HugeIcons.strokeRoundedNote01,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: labelController,
-                  textCapitalization: TextCapitalization.characters,
-                  textInputAction: TextInputAction.done,
-                  onSubmitted: (_) {
-                    final name = nameController.text.trim();
-                    final description = descriptionController.text.trim();
-                    if (name.isEmpty || description.isEmpty) return;
-                    Navigator.of(sheetContext).pop(
-                      _MarkerDraft(
-                        name: name,
-                        label: labelController.text.trim(),
-                        place: placeController.text.trim(),
-                        description: description,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: Theme.of(
+                          sheetContext,
+                        ).colorScheme.outlineVariant,
+                        borderRadius: BorderRadius.circular(999),
                       ),
-                    );
-                  },
-                  decoration: _sheetInputDecoration(
-                    hint: sheetContext.l10n.t('Point label (e.g. A1, P1)'),
-                    icon: HugeIcons.strokeRoundedTag01,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => Navigator.of(sheetContext).pop(null),
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
+                  const SizedBox(height: 16),
+                  Text(
+                    sheetContext.l10n.t('Save location'),
+                    style: GoogleFonts.inter(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w500,
+                      color: Theme.of(sheetContext).colorScheme.onSurface,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    sheetContext.l10n.t(
+                      'Add location name and point label before saving.',
+                    ),
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      color: Theme.of(
+                        sheetContext,
+                      ).colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  _requiredSheetLabel(sheetContext, 'Name'),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: nameController,
+                    autofocus: true,
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.next,
+                    onSubmitted: (_) {
+                      FocusScope.of(sheetContext).nextFocus();
+                    },
+                    decoration: _sheetInputDecoration(
+                      hint: sheetContext.l10n.t(
+                        'e.g. Home, Office, Farm Entrace',
+                      ),
+                      icon: HugeIcons.strokeRoundedLocation01,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _requiredSheetLabel(sheetContext, 'Description'),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: placeController,
+                    textCapitalization: TextCapitalization.words,
+                    textInputAction: TextInputAction.next,
+                    decoration: _sheetInputDecoration(
+                      hint: sheetContext.l10n.t(
+                        'Place resolved from coordinates',
+                      ),
+                      icon: HugeIcons.strokeRoundedMapsLocation01,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: descriptionController,
+                    minLines: 2,
+                    maxLines: 3,
+                    textInputAction: TextInputAction.next,
+                    decoration: _sheetInputDecoration(
+                      hint: sheetContext.l10n.t('Description *'),
+                      icon: HugeIcons.strokeRoundedNote01,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  TextField(
+                    controller: labelController,
+                    textCapitalization: TextCapitalization.characters,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) {
+                      final name = nameController.text.trim();
+                      final description = descriptionController.text.trim();
+                      if (photoDraft.busy) return;
+                      if (name.isEmpty || description.isEmpty) return;
+                      Navigator.of(sheetContext).pop(
+                        _MarkerDraft(
+                          name: name,
+                          label: labelController.text.trim(),
+                          place: placeController.text.trim(),
+                          description: description,
+                          photos: photoDraft.photos,
+                        ),
+                      );
+                    },
+                    decoration: _sheetInputDecoration(
+                      hint: sheetContext.l10n.t('Point label (e.g. A1, P1)'),
+                      icon: HugeIcons.strokeRoundedTag01,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  RecordPhotoPicker(draft: photoDraft),
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => Navigator.of(sheetContext).pop(null),
+                          style: OutlinedButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: Text(sheetContext.l10n.t('Cancel')),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: () {
+                            final name = nameController.text.trim();
+                            final description = descriptionController.text
+                                .trim();
+                            if (photoDraft.busy) return;
+                            if (name.isNotEmpty && description.isNotEmpty) {
+                              Navigator.of(sheetContext).pop(
+                                _MarkerDraft(
+                                  name: name,
+                                  label: labelController.text.trim(),
+                                  place: placeController.text.trim(),
+                                  description: description,
+                                  photos: photoDraft.photos,
+                                ),
+                              );
+                            } else {
+                              _snack(
+                                sheetContext.l10n.t(
+                                  'Name and description are required.',
+                                ),
+                              );
+                            }
+                          },
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Theme.of(
+                              sheetContext,
+                            ).colorScheme.primary,
+                            foregroundColor: Theme.of(
+                              sheetContext,
+                            ).colorScheme.onPrimary,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          child: Text(
+                            sheetContext.l10n.t('Save'),
+                            style: GoogleFonts.inter(
+                              fontWeight: FontWeight.w500,
+                            ),
                           ),
                         ),
-                        child: Text(sheetContext.l10n.t('Cancel')),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: ElevatedButton(
-                        onPressed: () {
-                          final name = nameController.text.trim();
-                          final description = descriptionController.text.trim();
-                          if (name.isNotEmpty && description.isNotEmpty) {
-                            Navigator.of(sheetContext).pop(
-                              _MarkerDraft(
-                                name: name,
-                                label: labelController.text.trim(),
-                                place: placeController.text.trim(),
-                                description: description,
-                              ),
-                            );
-                          } else {
-                            _snack(
-                              sheetContext.l10n.t(
-                                'Name and description are required.',
-                              ),
-                            );
-                          }
-                        },
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: Theme.of(
-                            sheetContext,
-                          ).colorScheme.primary,
-                          foregroundColor: Theme.of(
-                            sheetContext,
-                          ).colorScheme.onPrimary,
-                          padding: const EdgeInsets.symmetric(vertical: 14),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        child: Text(
-                          sheetContext.l10n.t('Save'),
-                          style: GoogleFonts.inter(fontWeight: FontWeight.w500),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           );
         },
       );
+      if (result != null) photoDraft.commit();
+      return result;
     } finally {
+      photoDraft.dispose();
       WidgetsBinding.instance.addPostFrameCallback((_) {
         nameController.dispose();
         labelController.dispose();
@@ -1341,6 +1363,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
     String? place,
     String? phone,
     String? description,
+    List<Map<String, String>> photos = const [],
   }) async {
     final points = List<LatLng>.from(_distancePoints);
     final labels = List<String>.from(_distanceLabels);
@@ -1359,6 +1382,8 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
         'id': id,
         'entityType': 'polyline',
         'type': 'polyline',
+        'pendingPhotos': photos,
+        'recordPhotos': photos,
         'name': name,
         'referenceEllipsoid': ellipsoid.name,
         if ((place ?? '').trim().isNotEmpty) 'place': place!.trim(),
@@ -4331,6 +4356,17 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
       current.points.length,
     );
     final labelControllers = <TextEditingController>[];
+    final photoDraft = RecordPhotoDraft();
+    var photoLimit = 10;
+    if (current.activeFieldId != null) {
+      for (final entry in Hive.box('landbox').values.whereType<Map>()) {
+        if (entry['id']?.toString() == current.activeFieldId ||
+            entry['cloudId']?.toString() == current.activeFieldId) {
+          photoLimit = remainingRecordPhotoSlots(entry);
+          break;
+        }
+      }
+    }
     var labelsInitialized = false;
 
     void syncLabelControllers(int count) {
@@ -4723,6 +4759,12 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                   ),
                                 ],
                                 const SizedBox(height: 18),
+                                RecordPhotoPicker(
+                                  draft: photoDraft,
+                                  enabled: !mapState.isSaving,
+                                  limit: photoLimit,
+                                ),
+                                const SizedBox(height: 12),
                                 Container(
                                   width: double.infinity,
                                   padding: const EdgeInsets.all(14),
@@ -5041,29 +5083,38 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                                       return;
                                                     }
 
-                                                    final err = await notifier.saveOffline(
-                                                      name: enteredName,
-                                                      place: enteredPlace,
-                                                      phone:
-                                                          mapState.activeFieldId ==
-                                                              null
-                                                          ? ''
-                                                          : enteredPhone,
-                                                      description:
-                                                          enteredDescription,
-                                                      claimantName:
-                                                          _claimantNameController
-                                                              .text,
-                                                      claimantPhone:
-                                                          _claimantPhoneController
-                                                              .text,
-                                                      plotNumber:
-                                                          _plotNumberController
-                                                              .text,
-                                                      landUse:
-                                                          _landUseController
-                                                              .text,
-                                                      pointLabels: pointLabels,
+                                                    if (photoDraft.busy) return;
+                                                    final err = await photoDraft.persist(
+                                                      (
+                                                        photos,
+                                                      ) => notifier.saveOffline(
+                                                        name: enteredName,
+                                                        place: enteredPlace,
+                                                        phone:
+                                                            mapState.activeFieldId ==
+                                                                null
+                                                            ? ''
+                                                            : enteredPhone,
+                                                        description:
+                                                            enteredDescription,
+                                                        claimantName:
+                                                            _claimantNameController
+                                                                .text,
+                                                        claimantPhone:
+                                                            _claimantPhoneController
+                                                                .text,
+                                                        plotNumber:
+                                                            _plotNumberController
+                                                                .text,
+                                                        landUse:
+                                                            _landUseController
+                                                                .text,
+                                                        pointLabels:
+                                                            pointLabels,
+                                                        photos: photos,
+                                                      ),
+                                                      accepted: (error) =>
+                                                          error == null,
                                                     );
                                                     if (!sheetStateContext
                                                         .mounted) {
@@ -5161,6 +5212,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
         _snack(savedMessage);
       }
     } finally {
+      photoDraft.dispose();
       for (final controller in labelControllers) {
         controller.dispose();
       }
@@ -5179,255 +5231,269 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
         '';
     _descriptionController.clear();
     final distanceUnit = ref.read(distanceUnitProvider);
-
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetContext) {
-        final l10n = sheetContext.l10n;
-        final bottomInset = MediaQuery.of(sheetContext).viewInsets.bottom;
-        final totalDistance = _totalDistanceMeters();
-        return SafeArea(
-          top: false,
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(20, 14, 20, bottomInset + 20),
-            child: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Center(
-                    child: Container(
-                      width: 46,
-                      height: 4,
+    final photoDraft = RecordPhotoDraft();
+    try {
+      await showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        backgroundColor: Theme.of(context).colorScheme.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+        builder: (sheetContext) {
+          final l10n = sheetContext.l10n;
+          final bottomInset = MediaQuery.of(sheetContext).viewInsets.bottom;
+          final totalDistance = _totalDistanceMeters();
+          return SafeArea(
+            top: false,
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(20, 14, 20, bottomInset + 20),
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 46,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Theme.of(
+                            sheetContext,
+                          ).colorScheme.outlineVariant,
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(
+                      l10n.t('Save Distance'),
+                      style: GoogleFonts.inter(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w500,
+                        color: Theme.of(sheetContext).colorScheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      l10n.t(
+                        'Store this measured line locally and send it to the server as a distance record.',
+                      ),
+                      style: GoogleFonts.inter(
+                        fontSize: 13,
+                        color: Theme.of(
+                          sheetContext,
+                        ).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    _requiredSheetLabel(context, 'Name'),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _nameController,
+                      decoration: _sheetInputDecoration(
+                        hint: l10n.t('Enter record name'),
+                        icon: HugeIcons.strokeRoundedTag01,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(l10n.t('Place'), style: _sheetLabelStyle()),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _placeController,
+                      decoration: _sheetInputDecoration(
+                        hint: l10n.t('Distance name or place'),
+                        icon: HugeIcons.strokeRoundedLocation01,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Text(l10n.t('Phone'), style: _sheetLabelStyle()),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _phoneController,
+                      keyboardType: TextInputType.phone,
+                      decoration: _sheetInputDecoration(
+                        hint: l10n.t('Contact phone'),
+                        icon: HugeIcons.strokeRoundedCall,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    _requiredSheetLabel(context, 'Description'),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: _descriptionController,
+                      maxLines: 3,
+                      decoration: _sheetInputDecoration(
+                        hint: l10n.t('Notes about this distance'),
+                        icon: HugeIcons.strokeRoundedNote01,
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
                         color: Theme.of(
                           sheetContext,
-                        ).colorScheme.outlineVariant,
-                        borderRadius: BorderRadius.circular(999),
+                        ).colorScheme.surfaceContainerLow,
+                        borderRadius: BorderRadius.circular(10),
                       ),
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    l10n.t('Save Distance'),
-                    style: GoogleFonts.inter(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w500,
-                      color: Theme.of(sheetContext).colorScheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    l10n.t(
-                      'Store this measured line locally and send it to the server as a distance record.',
-                    ),
-                    style: GoogleFonts.inter(
-                      fontSize: 13,
-                      color: Theme.of(
-                        sheetContext,
-                      ).colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  _requiredSheetLabel(context, 'Name'),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _nameController,
-                    decoration: _sheetInputDecoration(
-                      hint: l10n.t('Enter record name'),
-                      icon: HugeIcons.strokeRoundedTag01,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(l10n.t('Place'), style: _sheetLabelStyle()),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _placeController,
-                    decoration: _sheetInputDecoration(
-                      hint: l10n.t('Distance name or place'),
-                      icon: HugeIcons.strokeRoundedLocation01,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(l10n.t('Phone'), style: _sheetLabelStyle()),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _phoneController,
-                    keyboardType: TextInputType.phone,
-                    decoration: _sheetInputDecoration(
-                      hint: l10n.t('Contact phone'),
-                      icon: HugeIcons.strokeRoundedCall,
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  _requiredSheetLabel(context, 'Description'),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: _descriptionController,
-                    maxLines: 3,
-                    decoration: _sheetInputDecoration(
-                      hint: l10n.t('Notes about this distance'),
-                      icon: HugeIcons.strokeRoundedNote01,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Theme.of(
-                        sheetContext,
-                      ).colorScheme.surfaceContainerLow,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          l10n.t(
-                            '{count} points • {distance}',
-                            params: {
-                              'count': '${_distancePoints.length}',
-                              'distance': _formatDistance(
-                                totalDistance,
-                                distanceUnit,
-                              ),
-                            },
-                          ),
-                          style: const TextStyle(
-                            fontSize: 13,
-                            fontWeight: FontWeight.w500,
-                          ),
-                        ),
-                        if (_distancePoints.isNotEmpty) ...[
-                          const SizedBox(height: 10),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            l10n.t('Point labels'),
-                            style: TextStyle(
-                              fontSize: 12,
+                            l10n.t(
+                              '{count} points • {distance}',
+                              params: {
+                                'count': '${_distancePoints.length}',
+                                'distance': _formatDistance(
+                                  totalDistance,
+                                  distanceUnit,
+                                ),
+                              },
+                            ),
+                            style: const TextStyle(
+                              fontSize: 13,
                               fontWeight: FontWeight.w500,
-                              color: Theme.of(
-                                sheetContext,
-                              ).colorScheme.onSurface,
                             ),
                           ),
-                          const SizedBox(height: 8),
-                          StatefulBuilder(
-                            builder: (context, setModalState) {
-                              return Column(
-                                children: List.generate(
-                                  _distancePoints.length,
-                                  (index) => Padding(
-                                    padding: const EdgeInsets.only(bottom: 8),
-                                    child: Row(
-                                      children: [
-                                        SizedBox(
-                                          width: 24,
-                                          child: Text(
-                                            '${index + 1}.',
-                                            style: TextStyle(
-                                              fontSize: 12,
-                                              color: Theme.of(
-                                                context,
-                                              ).colorScheme.onSurfaceVariant,
+                          if (_distancePoints.isNotEmpty) ...[
+                            const SizedBox(height: 10),
+                            Text(
+                              l10n.t('Point labels'),
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w500,
+                                color: Theme.of(
+                                  sheetContext,
+                                ).colorScheme.onSurface,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            StatefulBuilder(
+                              builder: (context, setModalState) {
+                                return Column(
+                                  children: List.generate(
+                                    _distancePoints.length,
+                                    (index) => Padding(
+                                      padding: const EdgeInsets.only(bottom: 8),
+                                      child: Row(
+                                        children: [
+                                          SizedBox(
+                                            width: 24,
+                                            child: Text(
+                                              '${index + 1}.',
+                                              style: TextStyle(
+                                                fontSize: 12,
+                                                color: Theme.of(
+                                                  context,
+                                                ).colorScheme.onSurfaceVariant,
+                                              ),
                                             ),
                                           ),
-                                        ),
-                                        Expanded(
-                                          child: TextFormField(
-                                            initialValue:
-                                                index < _distanceLabels.length
-                                                ? _distanceLabels[index]
-                                                : '${index + 1}',
-                                            style: const TextStyle(
-                                              fontSize: 13,
+                                          Expanded(
+                                            child: TextFormField(
+                                              initialValue:
+                                                  index < _distanceLabels.length
+                                                  ? _distanceLabels[index]
+                                                  : '${index + 1}',
+                                              style: const TextStyle(
+                                                fontSize: 13,
+                                              ),
+                                              decoration: _pointLabelDecoration(
+                                                hint:
+                                                    '${l10n.t('Point')} ${index + 1}',
+                                              ),
+                                              onChanged: (value) {
+                                                final updated =
+                                                    List<String>.from(
+                                                      _distanceLabels,
+                                                    );
+                                                while (updated.length <=
+                                                    index) {
+                                                  updated.add(
+                                                    '${updated.length + 1}',
+                                                  );
+                                                }
+                                                updated[index] =
+                                                    value.trim().isEmpty
+                                                    ? '${index + 1}'
+                                                    : value;
+                                                setState(() {
+                                                  _distanceLabels = updated;
+                                                });
+                                              },
                                             ),
-                                            decoration: _pointLabelDecoration(
-                                              hint:
-                                                  '${l10n.t('Point')} ${index + 1}',
-                                            ),
-                                            onChanged: (value) {
-                                              final updated = List<String>.from(
-                                                _distanceLabels,
-                                              );
-                                              while (updated.length <= index) {
-                                                updated.add(
-                                                  '${updated.length + 1}',
-                                                );
-                                              }
-                                              updated[index] =
-                                                  value.trim().isEmpty
-                                                  ? '${index + 1}'
-                                                  : value;
-                                              setState(() {
-                                                _distanceLabels = updated;
-                                              });
-                                            },
                                           ),
-                                        ),
-                                      ],
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                                );
+                              },
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 18),
+                    RecordPhotoPicker(draft: photoDraft),
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: FeatureAccessLock(
+                        features: const ['land.create_and_save'],
+                        child: ElevatedButton(
+                          onPressed: () async {
+                            final name = _nameController.text.trim();
+                            final place = _placeController.text.trim();
+                            final description = _descriptionController.text
+                                .trim();
+                            if (name.isEmpty || description.isEmpty) {
+                              ScaffoldMessenger.of(sheetContext).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    l10n.t(
+                                      'Name and description are required.',
                                     ),
                                   ),
                                 ),
                               );
-                            },
-                          ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: FeatureAccessLock(
-                      features: const ['land.create_and_save'],
-                      child: ElevatedButton(
-                        onPressed: () async {
-                          final name = _nameController.text.trim();
-                          final place = _placeController.text.trim();
-                          final description = _descriptionController.text
-                              .trim();
-                          if (name.isEmpty || description.isEmpty) {
-                            ScaffoldMessenger.of(sheetContext).showSnackBar(
-                              SnackBar(
-                                content: Text(
-                                  l10n.t('Name and description are required.'),
-                                ),
+                              return;
+                            }
+
+                            if (photoDraft.busy) return;
+                            await photoDraft.persist(
+                              (photos) => _saveDistanceRecord(
+                                name: name,
+                                place: place,
+                                phone: _phoneController.text.trim(),
+                                description: description,
+                                photos: photos,
                               ),
                             );
-                            return;
-                          }
-
-                          await _saveDistanceRecord(
-                            name: name,
-                            place: place,
-                            phone: _phoneController.text.trim(),
-                            description: description,
-                          );
-                          if (!sheetContext.mounted) return;
-                          _nameController.clear();
-                          _placeController.clear();
-                          _phoneController.clear();
-                          _descriptionController.clear();
-                          Navigator.pop(sheetContext);
-                        },
-                        child: Text(l10n.t('Save distance')),
+                            if (!sheetContext.mounted) return;
+                            _nameController.clear();
+                            _placeController.clear();
+                            _phoneController.clear();
+                            _descriptionController.clear();
+                            Navigator.pop(sheetContext);
+                          },
+                          child: Text(l10n.t('Save distance')),
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        );
-      },
-    );
+          );
+        },
+      );
+    } finally {
+      photoDraft.dispose();
+    }
   }
 }
 
@@ -6137,12 +6203,14 @@ class _MarkerDraft {
   final String label;
   final String place;
   final String description;
+  final List<Map<String, String>> photos;
 
   const _MarkerDraft({
     required this.name,
     required this.label,
     required this.place,
     required this.description,
+    this.photos = const [],
   });
 }
 

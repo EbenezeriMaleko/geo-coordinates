@@ -49,6 +49,14 @@ void main() {
       detail: detail,
       name: 'Edited offline',
       place: 'Dar es Salaam',
+      photos: const [
+        {
+          'id': 'photo-1',
+          'path': '/private/photo.jpg',
+          'name': 'photo.jpg',
+          'mime': 'image/jpeg',
+        },
+      ],
     );
 
     final saved = Map<String, dynamic>.from(box.get('cloud_remote-123') as Map);
@@ -57,6 +65,11 @@ void main() {
     expect(saved['place'], 'Dar es Salaam');
     expect(saved['syncStatus'], 'pending');
     expect(saved['syncError'], isNull);
+    expect((saved['pendingPhotos'] as List).single['id'], 'photo-1');
+    expect(
+      (saved['recordPhotos'] as List).single['path'],
+      '/private/photo.jpg',
+    );
     expect(saved['points'], hasLength(1));
     expect((saved['points'] as List).single['lat'], -6.655303);
     expect((saved['points'] as List).single['lng'], 39.185703);
@@ -182,6 +195,59 @@ void main() {
     expect(saved['syncStatus'], 'pending');
   });
 
+  test(
+    'failed photo retries preserve server ID and only retry remaining photos',
+    () async {
+      final cloud = _PhotoCloud();
+      await box.put('auth_token', 'test-token');
+      await box.put('auth_is_verified', true);
+      await box.put('local-photos', {
+        'id': 'local-photos',
+        'type': 'polygon',
+        'entityType': 'polygon',
+        'name': 'Field',
+        'description': 'Field photographs',
+        'syncStatus': 'pending',
+        'points': [
+          {'lat': -6.80, 'lng': 39.28},
+          {'lat': -6.81, 'lng': 39.29},
+          {'lat': -6.82, 'lng': 39.30},
+        ],
+        'pendingPhotos': [
+          {
+            'id': 'photo-1',
+            'path': '/private/one.jpg',
+            'name': 'one.jpg',
+            'mime': 'image/jpeg',
+          },
+          {
+            'id': 'photo-2',
+            'path': '/private/two.jpg',
+            'name': 'two.jpg',
+            'mime': 'image/jpeg',
+          },
+        ],
+      });
+      final sync = LandSyncService(box, cloudService: cloud);
+      final first = await sync.syncPendingLands();
+      expect(first.failed, 1);
+      expect(cloud.creates, 1);
+      expect((box.get('local-photos') as Map)['cloudId'], '636');
+      expect(
+        ((box.get('local-photos') as Map)['pendingPhotos'] as List)
+            .single['id'],
+        'photo-2',
+      );
+      cloud.failSecond = false;
+      final second = await sync.syncPendingLands();
+      expect(second.synced, 1);
+      expect(cloud.creates, 1);
+      expect(cloud.uploads, ['photo-1', 'photo-2', 'photo-2']);
+      expect((box.get('local-photos') as Map)['pendingPhotos'], isEmpty);
+      expect((box.get('local-photos') as Map)['syncStatus'], 'synced');
+    },
+  );
+
   test('update request serializes server point IDs and labels', () {
     const request = UpdateLandRequest(
       name: 'Updated field',
@@ -228,6 +294,33 @@ void main() {
       'Point 03',
     ]);
   });
+}
+
+class _PhotoCloud extends _RecordingLandCloudService {
+  int creates = 0;
+  bool failSecond = true;
+  final List<String> uploads = [];
+
+  @override
+  Future<LandListItem> createLand(
+    String token,
+    CreateLandRequest request,
+  ) async {
+    creates++;
+    return updateLand(token, '636', const UpdateLandRequest(name: 'Field'));
+  }
+
+  @override
+  Future<void> uploadPhoto(
+    String token,
+    String landId,
+    Map<String, dynamic> photo,
+  ) async {
+    uploads.add(photo['id'].toString());
+    if (failSecond && photo['id'] == 'photo-2') {
+      throw Exception('Connection interrupted.');
+    }
+  }
 }
 
 class _RecordingLandCloudService extends LandCloudService {

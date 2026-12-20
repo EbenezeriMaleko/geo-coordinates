@@ -43,18 +43,21 @@ class AuthSessionNotifier extends Notifier<AuthSession> {
     await setUser(result.user!);
   }
 
-  Future<void> logout() async {
+  Future<bool> logout() async {
     final token = state.token.trim();
+    var confirmed = token.isEmpty;
     if (token.isNotEmpty) {
       try {
-        await ref.read(authServiceProvider).logout(token);
+        confirmed = (await ref.read(authServiceProvider).logout(token)).success;
       } catch (_) {
         // Local logout should still succeed if the remote call fails.
       }
     }
+    if (state.token.trim() != token) return false;
     await ref.read(authSessionStoreProvider).clear();
     await WorkspaceContext.clear();
     state = AuthSession.empty;
+    return confirmed;
   }
 
   Future<void> clearLocalSession() async {
