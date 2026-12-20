@@ -18,6 +18,14 @@ import '../widget/app_backarrow.dart';
 import 'workspace_page_style.dart';
 import 'workspace_provider.dart';
 
+ButtonStyle _sharedTonalButtonStyle(BuildContext context) {
+  final colors = Theme.of(context).colorScheme;
+  return FilledButton.styleFrom(
+    backgroundColor: colors.primary.withValues(alpha: 0.10),
+    foregroundColor: colors.primary,
+  );
+}
+
 typedef TeamSharesQuery = ({int company, int page});
 
 class TeamSharesResult {
@@ -780,7 +788,7 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                                 : Padding(
                                     padding: const EdgeInsets.only(top: 10),
                                     child: Align(
-                                      alignment: Alignment.centerRight,
+                                      alignment: AlignmentDirectional.centerEnd,
                                       child: shareButton,
                                     ),
                                   );
@@ -827,19 +835,21 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                             final revoked = share['revoked_at'] != null;
                             final count =
                                 (share['record_count'] as num?)?.toInt() ?? 0;
+                            final note = share['note']?.toString().trim() ?? '';
                             final colors = Theme.of(context).colorScheme;
                             return Card(
                               margin: const EdgeInsets.only(bottom: 10),
                               elevation: 0,
+                              clipBehavior: Clip.antiAlias,
                               shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(16),
-                                side: BorderSide(color: colors.outlineVariant),
+                                borderRadius: BorderRadius.circular(18),
                               ),
-                              color: colors.surface,
+                              color: colors.surfaceContainerLow,
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   ListTile(
+                                    horizontalTitleGap: 12,
                                     contentPadding: const EdgeInsets.fromLTRB(
                                       14,
                                       6,
@@ -904,10 +914,22 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                                         ),
                                       ],
                                     ),
-                                    subtitle: Text(
-                                      '$count ${count == 1 ? 'record' : 'records'} · ${_date(context, share['created_at'])}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
+                                    subtitle: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '$count ${count == 1 ? 'record' : 'records'} · ${_date(context, share['created_at'])}',
+                                        ),
+                                        if (note.isNotEmpty) ...[
+                                          const SizedBox(height: 4),
+                                          Text(
+                                            note,
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis,
+                                          ),
+                                        ],
+                                      ],
                                     ),
                                     onTap: busy
                                         ? null
@@ -927,30 +949,6 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                                           )
                                         : const Icon(Icons.chevron_right),
                                   ),
-                                  if (share['note']
-                                          ?.toString()
-                                          .trim()
-                                          .isNotEmpty ==
-                                      true)
-                                    Padding(
-                                      padding: const EdgeInsets.fromLTRB(
-                                        68,
-                                        0,
-                                        16,
-                                        12,
-                                      ),
-                                      child: Text(
-                                        share['note'].toString(),
-                                        maxLines: 2,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: Theme.of(context)
-                                            .textTheme
-                                            .bodySmall
-                                            ?.copyWith(
-                                              color: colors.onSurfaceVariant,
-                                            ),
-                                      ),
-                                    ),
                                 ],
                               ),
                             );
@@ -967,7 +965,12 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                                     : null,
                                 icon: const Icon(Icons.chevron_left),
                               ),
-                              Text('Page ${result.page} of ${result.lastPage}'),
+                              Flexible(
+                                child: Text(
+                                  'Page ${result.page} of ${result.lastPage}',
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
                               IconButton(
                                 tooltip: 'Next page',
                                 onPressed: page < result.lastPage
@@ -1282,7 +1285,8 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
         if (canCreate) ...[
           Align(
             alignment: Alignment.centerLeft,
-            child: OutlinedButton.icon(
+            child: FilledButton.tonalIcon(
+              style: _sharedTonalButtonStyle(context),
               onPressed: busy
                   ? null
                   : () => setState(() => showCreateForm = !showCreateForm),
@@ -1302,10 +1306,7 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: Theme.of(context).colorScheme.surfaceContainerLow,
-              border: Border.all(
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(18),
             ),
             child: Material(
               type: MaterialType.transparency,
@@ -1439,11 +1440,8 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: Theme.of(context).colorScheme.surface,
-            border: Border.all(
-              color: Theme.of(context).colorScheme.outlineVariant,
-            ),
-            borderRadius: BorderRadius.circular(16),
+            color: Theme.of(context).colorScheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(18),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1478,7 +1476,7 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
-              const Divider(height: 24),
+              const SizedBox(height: 12),
               if (loading)
                 const AppLoadingState(label: 'Refreshing links')
               else if (listing == null || listing.links.isEmpty)
@@ -1514,8 +1512,7 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
                   ];
                   return Column(
                     children: [
-                      if (entry.key > 0)
-                        Divider(height: 1, color: colors.outlineVariant),
+                      if (entry.key > 0) const SizedBox(height: 4),
                       Padding(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                         child: Row(
@@ -1840,9 +1837,8 @@ class _CompanyHandoverPanelState extends State<_CompanyHandoverPanel> {
   }) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: Theme.of(context).colorScheme.surface,
-      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
-      borderRadius: BorderRadius.circular(16),
+      color: Theme.of(context).colorScheme.surfaceContainerLow,
+      borderRadius: BorderRadius.circular(18),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1855,7 +1851,12 @@ class _CompanyHandoverPanelState extends State<_CompanyHandoverPanel> {
               size: 21,
             ),
             const SizedBox(width: 10),
-            Text(title, style: Theme.of(context).textTheme.titleMedium),
+            Expanded(
+              child: Text(
+                title,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 6),
@@ -1971,9 +1972,13 @@ class _CompanyHandoverPanelState extends State<_CompanyHandoverPanel> {
                 ),
               ],
               const SizedBox(height: 14),
-              Row(
+              OverflowBar(
+                alignment: MainAxisAlignment.spaceBetween,
+                spacing: 8,
+                overflowSpacing: 8,
+                overflowAlignment: OverflowBarAlignment.end,
                 children: [
-                  Expanded(child: Text('${selected.length} of 20 selected')),
+                  Text('${selected.length} of 20 selected'),
                   FilledButton.icon(
                     onPressed:
                         !busy &&
@@ -1999,7 +2004,8 @@ class _CompanyHandoverPanelState extends State<_CompanyHandoverPanel> {
           description:
               'Review the sender and recipient first. Imported records begin as drafts and are not proof of ownership.',
           children: [
-            OutlinedButton.icon(
+            FilledButton.tonalIcon(
+              style: _sharedTonalButtonStyle(context),
               onPressed: busy ? null : _chooseFile,
               icon: HugeIcon(icon: HugeIcons.strokeRoundedFile02, size: 18),
               label: Text(
