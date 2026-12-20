@@ -3859,7 +3859,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                       ),
                       const SizedBox(height: 8),
                       _MapControlButton(
-                        icon: HugeIcons.strokeRoundedCompass,
+                        icon: Icons.explore_outlined,
                         tooltip: _orientationLocked
                             ? 'Unlock orientation'
                             : 'Lock orientation',
@@ -4365,6 +4365,7 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
           String? fieldSheetMessage;
           bool fieldSheetIsError = false;
           var areaDisplayUnit = AreaDisplayUnit.automatic;
+          var showCompanyFields = false;
 
           return StatefulBuilder(
             builder: (sheetStateContext, setSheetState) {
@@ -4383,6 +4384,17 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                     sheetStateContext,
                   ).viewInsets.bottom;
                   syncLabelControllers(pointsCount);
+                  final filledCompanyFields =
+                      [
+                            _claimantNameController,
+                            _claimantPhoneController,
+                            _plotNumberController,
+                            _landUseController,
+                          ]
+                          .where(
+                            (controller) => controller.text.trim().isNotEmpty,
+                          )
+                          .length;
 
                   Widget? feedbackBanner;
                   if (fieldSheetMessage != null) {
@@ -4520,21 +4532,6 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                   ),
                                 ),
                                 const SizedBox(height: 16),
-                                Text(
-                                  l10n.t('Phone (optional)'),
-                                  style: _sheetLabelStyle(),
-                                ),
-                                const SizedBox(height: 8),
-                                TextField(
-                                  controller: _phoneController,
-                                  keyboardType: TextInputType.phone,
-                                  textInputAction: TextInputAction.next,
-                                  decoration: _sheetInputDecoration(
-                                    hint: l10n.t('e.g. 0712345678'),
-                                    icon: HugeIcons.strokeRoundedCall,
-                                  ),
-                                ),
-                                const SizedBox(height: 16),
                                 _requiredSheetLabel(context, 'Description'),
                                 const SizedBox(height: 8),
                                 TextField(
@@ -4550,144 +4547,340 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                 if (WorkspaceContext.activeCompanyId !=
                                     null) ...[
                                   const SizedBox(height: 16),
-                                  Text(
-                                    'Owner / claimant',
-                                    style: _sheetLabelStyle(),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  TextField(
-                                    controller: _claimantNameController,
-                                    decoration: _sheetInputDecoration(
-                                      hint: 'Name (optional)',
-                                      icon: HugeIcons.strokeRoundedUser,
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      color: sheetColors.surfaceContainerLow,
+                                      borderRadius: BorderRadius.circular(12),
+                                      border: Border.all(
+                                        color: sheetColors.outlineVariant,
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  Text(
-                                    'Owner phone',
-                                    style: _sheetLabelStyle(),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  TextField(
-                                    controller: _claimantPhoneController,
-                                    keyboardType: TextInputType.phone,
-                                    decoration: _sheetInputDecoration(
-                                      hint: 'Phone (optional)',
-                                      icon: HugeIcons.strokeRoundedCall,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  Text(
-                                    'Plot number',
-                                    style: _sheetLabelStyle(),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  TextField(
-                                    controller: _plotNumberController,
-                                    decoration: _sheetInputDecoration(
-                                      hint: 'Plot number (optional)',
-                                      icon: HugeIcons.strokeRoundedTag01,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 16),
-                                  Text('Land use', style: _sheetLabelStyle()),
-                                  const SizedBox(height: 8),
-                                  TextField(
-                                    controller: _landUseController,
-                                    decoration: _sheetInputDecoration(
-                                      hint: 'Land use (optional)',
-                                      icon: HugeIcons.strokeRoundedMountain,
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.stretch,
+                                      children: [
+                                        InkWell(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                          onTap: () {
+                                            if (showCompanyFields) {
+                                              FocusScope.of(context).unfocus();
+                                            }
+                                            setSheetState(
+                                              () => showCompanyFields =
+                                                  !showCompanyFields,
+                                            );
+                                          },
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 14,
+                                              vertical: 12,
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                Expanded(
+                                                  child: Column(
+                                                    crossAxisAlignment:
+                                                        CrossAxisAlignment
+                                                            .start,
+                                                    children: [
+                                                      Text(
+                                                        l10n.t('More fields'),
+                                                        style:
+                                                            _sheetLabelStyle(),
+                                                      ),
+                                                      const SizedBox(height: 2),
+                                                      Text(
+                                                        l10n.t(
+                                                          'Owner, phone, plot number and land use',
+                                                        ),
+                                                        style: TextStyle(
+                                                          fontSize: 12,
+                                                          color: sheetColors
+                                                              .onSurfaceVariant,
+                                                        ),
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                if (filledCompanyFields >
+                                                    0) ...[
+                                                  Text(
+                                                    '$filledCompanyFields/4',
+                                                    style: TextStyle(
+                                                      fontSize: 12,
+                                                      color:
+                                                          sheetColors.primary,
+                                                      fontWeight:
+                                                          FontWeight.w600,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(width: 8),
+                                                ],
+                                                AnimatedRotation(
+                                                  turns: showCompanyFields
+                                                      ? 0.5
+                                                      : 0,
+                                                  duration: const Duration(
+                                                    milliseconds: 180,
+                                                  ),
+                                                  child: HugeIcon(
+                                                    icon: HugeIcons
+                                                        .strokeRoundedArrowDown01,
+                                                    size: 18,
+                                                    color: sheetColors
+                                                        .onSurfaceVariant,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                        if (showCompanyFields)
+                                          Padding(
+                                            padding: const EdgeInsets.fromLTRB(
+                                              14,
+                                              4,
+                                              14,
+                                              14,
+                                            ),
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.stretch,
+                                              children: [
+                                                Text(
+                                                  'Owner / claimant',
+                                                  style: _sheetLabelStyle(),
+                                                ),
+                                                const SizedBox(height: 8),
+                                                TextField(
+                                                  controller:
+                                                      _claimantNameController,
+                                                  decoration:
+                                                      _sheetInputDecoration(
+                                                        hint: 'Name (optional)',
+                                                        icon: HugeIcons
+                                                            .strokeRoundedUser,
+                                                      ),
+                                                ),
+                                                const SizedBox(height: 16),
+                                                Text(
+                                                  'Owner phone',
+                                                  style: _sheetLabelStyle(),
+                                                ),
+                                                const SizedBox(height: 8),
+                                                TextField(
+                                                  controller:
+                                                      _claimantPhoneController,
+                                                  keyboardType:
+                                                      TextInputType.phone,
+                                                  decoration:
+                                                      _sheetInputDecoration(
+                                                        hint:
+                                                            'Phone (optional)',
+                                                        icon: HugeIcons
+                                                            .strokeRoundedCall,
+                                                      ),
+                                                ),
+                                                const SizedBox(height: 16),
+                                                Text(
+                                                  'Plot number',
+                                                  style: _sheetLabelStyle(),
+                                                ),
+                                                const SizedBox(height: 8),
+                                                TextField(
+                                                  controller:
+                                                      _plotNumberController,
+                                                  decoration: _sheetInputDecoration(
+                                                    hint:
+                                                        'Plot number (optional)',
+                                                    icon: HugeIcons
+                                                        .strokeRoundedTag01,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 16),
+                                                Text(
+                                                  'Land use',
+                                                  style: _sheetLabelStyle(),
+                                                ),
+                                                const SizedBox(height: 8),
+                                                TextField(
+                                                  controller:
+                                                      _landUseController,
+                                                  decoration: _sheetInputDecoration(
+                                                    hint: 'Land use (optional)',
+                                                    icon: HugeIcons
+                                                        .strokeRoundedMountain,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                      ],
                                     ),
                                   ),
                                 ],
                                 const SizedBox(height: 18),
                                 Container(
                                   width: double.infinity,
-                                  padding: const EdgeInsets.all(12),
+                                  padding: const EdgeInsets.all(14),
                                   decoration: BoxDecoration(
-                                    color: Theme.of(
-                                      context,
-                                    ).colorScheme.surfaceContainerLow,
-                                    borderRadius: BorderRadius.circular(10),
+                                    color: sheetColors.surfaceContainerLow,
+                                    borderRadius: BorderRadius.circular(14),
+                                    border: Border.all(
+                                      color: sheetColors.outlineVariant,
+                                    ),
                                   ),
                                   child: Column(
                                     crossAxisAlignment:
                                         CrossAxisAlignment.start,
                                     children: [
-                                      Text(
-                                        l10n.t(
-                                          '{count} points captured',
-                                          params: {'count': '$pointsCount'},
-                                        ),
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w500,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        l10n.t(
-                                          'Perimeter: {distance}',
-                                          params: {
-                                            'distance': _formatDistance(
-                                              perimeter,
-                                              distanceUnit,
+                                      Row(
+                                        children: [
+                                          HugeIcon(
+                                            icon: HugeIcons
+                                                .strokeRoundedPinLocation02,
+                                            size: 17,
+                                            color: _workspaceAccent,
+                                          ),
+                                          const SizedBox(width: 8),
+                                          Expanded(
+                                            child: Text(
+                                              l10n.t(
+                                                '{count} points captured',
+                                                params: {
+                                                  'count': '$pointsCount',
+                                                },
+                                              ),
+                                              style: TextStyle(
+                                                fontSize: 13,
+                                                fontWeight: FontWeight.w500,
+                                                color: sheetColors.onSurface,
+                                              ),
                                             ),
-                                          },
-                                        ),
-                                        style: TextStyle(fontSize: 12),
-                                      ),
-                                      PopupMenuButton<AreaDisplayUnit>(
-                                        tooltip: l10n.t(
-                                          'Choose area display unit',
-                                        ),
-                                        initialValue: areaDisplayUnit,
-                                        onSelected: (unit) => setSheetState(
-                                          () => areaDisplayUnit = unit,
-                                        ),
-                                        itemBuilder: (_) => [
-                                          for (final unit
-                                              in AreaDisplayUnit.values)
-                                            PopupMenuItem(
-                                              value: unit,
-                                              child: Text(l10n.t(unit.label)),
-                                            ),
+                                          ),
                                         ],
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(
-                                            vertical: 6,
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Divider(
+                                        height: 1,
+                                        color: sheetColors.outlineVariant,
+                                      ),
+                                      const SizedBox(height: 12),
+                                      Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Expanded(
+                                            child: Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.start,
+                                              children: [
+                                                Text(
+                                                  l10n.t('Perimeter'),
+                                                  style: TextStyle(
+                                                    fontSize: 12,
+                                                    color: sheetColors
+                                                        .onSurfaceVariant,
+                                                  ),
+                                                ),
+                                                const SizedBox(height: 4),
+                                                Text(
+                                                  _formatDistance(
+                                                    perimeter,
+                                                    distanceUnit,
+                                                  ),
+                                                  maxLines: 1,
+                                                  overflow:
+                                                      TextOverflow.ellipsis,
+                                                  style: TextStyle(
+                                                    fontSize: 16,
+                                                    fontWeight: FontWeight.w600,
+                                                    color:
+                                                        sheetColors.onSurface,
+                                                  ),
+                                                ),
+                                              ],
+                                            ),
                                           ),
-                                          child: Row(
-                                            mainAxisSize: MainAxisSize.min,
-                                            children: [
-                                              Text(
-                                                l10n.t(
-                                                  'Area: {area}',
-                                                  params: {
-                                                    'area':
-                                                        MeasurementFormatter.areaIn(
-                                                          area,
-                                                          areaDisplayUnit,
-                                                          distanceUnit,
+                                          const SizedBox(width: 12),
+                                          Container(
+                                            width: 1,
+                                            height: 44,
+                                            color: sheetColors.outlineVariant,
+                                          ),
+                                          const SizedBox(width: 12),
+                                          Expanded(
+                                            child: PopupMenuButton<AreaDisplayUnit>(
+                                              tooltip: l10n.t(
+                                                'Choose area display unit',
+                                              ),
+                                              initialValue: areaDisplayUnit,
+                                              onSelected: (unit) =>
+                                                  setSheetState(
+                                                    () =>
+                                                        areaDisplayUnit = unit,
+                                                  ),
+                                              itemBuilder: (_) => [
+                                                for (final unit
+                                                    in AreaDisplayUnit.values)
+                                                  PopupMenuItem(
+                                                    value: unit,
+                                                    child: Text(
+                                                      l10n.t(unit.label),
+                                                    ),
+                                                  ),
+                                              ],
+                                              child: Column(
+                                                crossAxisAlignment:
+                                                    CrossAxisAlignment.start,
+                                                children: [
+                                                  Text(
+                                                    l10n.t('Area'),
+                                                    style: TextStyle(
+                                                      fontSize: 12,
+                                                      color: sheetColors
+                                                          .onSurfaceVariant,
+                                                    ),
+                                                  ),
+                                                  const SizedBox(height: 4),
+                                                  Row(
+                                                    children: [
+                                                      Expanded(
+                                                        child: Text(
+                                                          MeasurementFormatter.areaIn(
+                                                            area,
+                                                            areaDisplayUnit,
+                                                            distanceUnit,
+                                                          ),
+                                                          maxLines: 1,
+                                                          overflow: TextOverflow
+                                                              .ellipsis,
+                                                          style: TextStyle(
+                                                            fontSize: 16,
+                                                            fontWeight:
+                                                                FontWeight.w600,
+                                                            color:
+                                                                _workspaceAccent,
+                                                          ),
                                                         ),
-                                                  },
-                                                ),
-                                                style: TextStyle(
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.w500,
-                                                  color: _workspaceAccent,
-                                                ),
+                                                      ),
+                                                      const SizedBox(width: 2),
+                                                      HugeIcon(
+                                                        icon: HugeIcons
+                                                            .strokeRoundedArrowDown01,
+                                                        size: 16,
+                                                        color: _workspaceAccent,
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ],
                                               ),
-                                              const SizedBox(width: 4),
-                                              HugeIcon(
-                                                icon: HugeIcons
-                                                    .strokeRoundedArrowDown01,
-                                                size: 18,
-                                                color: _workspaceAccent,
-                                              ),
-                                            ],
+                                            ),
                                           ),
-                                        ),
+                                        ],
                                       ),
                                     ],
                                   ),
@@ -4851,7 +5044,11 @@ class _LandMapPageState extends ConsumerState<LandMapPage>
                                                     final err = await notifier.saveOffline(
                                                       name: enteredName,
                                                       place: enteredPlace,
-                                                      phone: enteredPhone,
+                                                      phone:
+                                                          mapState.activeFieldId ==
+                                                              null
+                                                          ? ''
+                                                          : enteredPhone,
                                                       description:
                                                           enteredDescription,
                                                       claimantName:
@@ -5340,6 +5537,8 @@ class _MapControlButton extends StatelessWidget {
                   color: foreground,
                 ),
               )
+            : icon is IconData
+            ? Icon(icon as IconData, size: 20, color: foreground)
             : HugeIcon(icon: icon, size: 20, color: foreground),
         onPressed: enabled ? onPressed : null,
         color: foreground,

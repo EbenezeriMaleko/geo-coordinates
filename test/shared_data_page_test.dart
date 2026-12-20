@@ -409,6 +409,18 @@ void main() {
     expect(find.byType(PlanAccessLock), findsNothing);
   });
 
+  testWidgets('link form opens on demand and can be hidden', (tester) async {
+    await openLinks(tester, _Shares(canManage: true));
+    expect(find.text('Create read-only link'), findsNothing);
+    await tester.tap(find.text('Create link'));
+    await tester.pumpAndSettle();
+    expect(find.text('Create read-only link'), findsOneWidget);
+    await tester.tap(find.text('Hide form'));
+    await tester.pumpAndSettle();
+    expect(find.text('Create read-only link'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
     'workspace-disabled public links remain an administrative state',
     (tester) async {

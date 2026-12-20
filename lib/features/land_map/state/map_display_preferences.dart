@@ -29,3 +29,10 @@ class MapDisplayPreferences {
   Future<void> saveMapProvider(bool useGoogle) =>
       box.putAll({mapProviderKey: useGoogle, _providerMigratedKey: true});
 }
+
+/// The detail preview follows the saved provider while retaining Hybrid style.
+bool shouldUseGoogleMapPreview(
+  MapDisplayPreferences preferences, {
+  required bool googleAllowed,
+  required bool googleSupported,
+}) => preferences.prefersGoogleMap && googleAllowed && googleSupported;

@@ -387,7 +387,7 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
     required int value,
     required String label,
     required String semanticLabel,
-    required IconData icon,
+    required dynamic icon,
     required ColorScheme colors,
   }) {
     final selected = section == value;
@@ -409,7 +409,7 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(icon, size: 17, color: foreground),
+                    HugeIcon(icon: icon, size: 17, color: foreground),
                     const SizedBox(width: 6),
                     Flexible(
                       child: Text(
@@ -445,21 +445,21 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
           value: 0,
           label: 'Teams',
           semanticLabel: 'Between teams',
-          icon: Icons.groups_2_outlined,
+          icon: HugeIcons.strokeRoundedUserGroup,
           colors: colors,
         ),
         _sectionTab(
           value: 1,
           label: 'Handover',
           semanticLabel: 'Handover',
-          icon: Icons.description_outlined,
+          icon: HugeIcons.strokeRoundedFile02,
           colors: colors,
         ),
         _sectionTab(
           value: 2,
           label: 'Links',
           semanticLabel: 'Links',
-          icon: Icons.link_rounded,
+          icon: HugeIcons.strokeRoundedLink01,
           colors: colors,
         ),
       ],
@@ -737,62 +737,26 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                           token: ref.read(authSessionProvider).token,
                         )
                       else ...[
-                        Container(
-                          padding: const EdgeInsets.all(16),
-                          decoration: BoxDecoration(
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.surfaceContainerLow,
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Container(
-                                width: 42,
-                                height: 42,
-                                decoration: BoxDecoration(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.primary.withValues(alpha: 0.10),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                alignment: Alignment.center,
-                                child: HugeIcon(
-                                  icon: HugeIcons.strokeRoundedUserGroup,
-                                  color: Theme.of(context).colorScheme.primary,
-                                  size: 21,
-                                ),
-                              ),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Between teams',
-                                      style: TextStyle(
-                                        fontWeight: FontWeight.w500,
-                                        fontSize: 15.5,
-                                      ),
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(
-                                      'Records stay in the company library. Team members receive read-only access.',
-                                      style: TextStyle(
-                                        color: Theme.of(
-                                          context,
-                                        ).colorScheme.onSurfaceVariant,
-                                        height: 1.4,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Between teams',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'Give teams read-only access to company records.',
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.onSurfaceVariant,
+                                  ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 16),
+                        const SizedBox(height: 18),
                         LayoutBuilder(
                           builder: (context, constraints) {
                             final title = const Text(
@@ -869,42 +833,125 @@ class _SharedDataPageState extends ConsumerState<SharedDataPage> {
                               elevation: 0,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(16),
+                                side: BorderSide(color: colors.outlineVariant),
                               ),
-                              color: colors.surfaceContainerLow,
-                              child: ListTile(
-                                contentPadding: const EdgeInsets.fromLTRB(
-                                  14,
-                                  8,
-                                  8,
-                                  8,
-                                ),
-                                leading: HugeIcon(
-                                  icon: HugeIcons.strokeRoundedUserGroup,
-                                  color: colors.primary,
-                                  size: 22,
-                                ),
-                                title: Text(
-                                  share['team_name']?.toString() ?? 'Team',
-                                  style: TextStyle(fontWeight: FontWeight.w500),
-                                ),
-                                subtitle: Text(
-                                  '$count ${count == 1 ? 'record' : 'records'} · ${_date(context, share['created_at'])}\n${revoked ? 'Revoked' : 'Active'}${share['note']?.toString().trim().isNotEmpty == true ? ' · ${share['note']}' : ''}',
-                                ),
-                                isThreeLine: true,
-                                onTap: busy ? null : () => _openRecords(share),
-                                trailing: result.canManage && !revoked
-                                    ? IconButton(
-                                        tooltip: 'Revoke share',
-                                        onPressed: busy
-                                            ? null
-                                            : () => _revoke(share, query),
-                                        icon: HugeIcon(
-                                          icon: HugeIcons.strokeRoundedDelete02,
-                                          color: Color(0xFFB42318),
-                                          size: 19,
+                              color: colors.surface,
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  ListTile(
+                                    contentPadding: const EdgeInsets.fromLTRB(
+                                      14,
+                                      6,
+                                      8,
+                                      6,
+                                    ),
+                                    leading: Container(
+                                      width: 40,
+                                      height: 40,
+                                      decoration: BoxDecoration(
+                                        color: colors.primary.withValues(
+                                          alpha: .10,
                                         ),
-                                      )
-                                    : const Icon(Icons.chevron_right),
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      alignment: Alignment.center,
+                                      child: HugeIcon(
+                                        icon: HugeIcons.strokeRoundedUserGroup,
+                                        color: colors.primary,
+                                        size: 19,
+                                      ),
+                                    ),
+                                    title: Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            share['team_name']?.toString() ??
+                                                'Team',
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w600,
+                                            ),
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 7,
+                                            vertical: 3,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: revoked
+                                                ? colors.surfaceContainerHigh
+                                                : colors.primary.withValues(
+                                                    alpha: .10,
+                                                  ),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            revoked ? 'Revoked' : 'Active',
+                                            style: TextStyle(
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w600,
+                                              color: revoked
+                                                  ? colors.onSurfaceVariant
+                                                  : colors.primary,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    subtitle: Text(
+                                      '$count ${count == 1 ? 'record' : 'records'} · ${_date(context, share['created_at'])}',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                    onTap: busy
+                                        ? null
+                                        : () => _openRecords(share),
+                                    trailing: result.canManage && !revoked
+                                        ? IconButton(
+                                            tooltip: 'Revoke share',
+                                            onPressed: busy
+                                                ? null
+                                                : () => _revoke(share, query),
+                                            icon: HugeIcon(
+                                              icon: HugeIcons
+                                                  .strokeRoundedDelete02,
+                                              color: colors.error,
+                                              size: 18,
+                                            ),
+                                          )
+                                        : const Icon(Icons.chevron_right),
+                                  ),
+                                  if (share['note']
+                                          ?.toString()
+                                          .trim()
+                                          .isNotEmpty ==
+                                      true)
+                                    Padding(
+                                      padding: const EdgeInsets.fromLTRB(
+                                        68,
+                                        0,
+                                        16,
+                                        12,
+                                      ),
+                                      child: Text(
+                                        share['note'].toString(),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall
+                                            ?.copyWith(
+                                              color: colors.onSurfaceVariant,
+                                            ),
+                                      ),
+                                    ),
+                                ],
                               ),
                             );
                           }),
@@ -966,6 +1013,7 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
   bool loading = true;
   bool searching = false;
   bool busy = false;
+  bool showCreateForm = false;
   String? error;
   String? notice;
 
@@ -1072,6 +1120,7 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
       includeClaimant = false;
       notice = 'Read-only link created.';
       busy = false;
+      showCreateForm = false;
       await _load(targetPage: 1);
     } catch (exception) {
       if (mounted) {
@@ -1231,132 +1280,158 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
             ),
           ),
         if (canCreate) ...[
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              onPressed: busy
+                  ? null
+                  : () => setState(() => showCreateForm = !showCreateForm),
+              icon: HugeIcon(
+                icon: showCreateForm
+                    ? HugeIcons.strokeRoundedArrowUp01
+                    : HugeIcons.strokeRoundedAddCircle,
+                size: 17,
+              ),
+              label: Text(showCreateForm ? 'Hide form' : 'Create link'),
+            ),
+          ),
+          const SizedBox(height: 12),
+        ],
+        if (canCreate && showCreateForm) ...[
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Theme.of(context).colorScheme.surface,
-              border: Border.all(color: Theme.of(context).colorScheme.outline),
-              borderRadius: BorderRadius.circular(8),
+              color: Theme.of(context).colorScheme.surfaceContainerLow,
+              border: Border.all(
+                color: Theme.of(context).colorScheme.outlineVariant,
+              ),
+              borderRadius: BorderRadius.circular(16),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  'Create read-only link',
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-                ),
-                const SizedBox(height: 14),
-                TextField(
-                  controller: search,
-                  enabled: !busy,
-                  maxLength: 100,
-                  onChanged: _search,
-                  decoration: InputDecoration(
-                    labelText: 'Record',
-                    hintText: 'Search at least 2 letters',
-                    prefixIcon: const Icon(Icons.search),
-                    suffixIcon: searching
-                        ? Padding(
-                            padding: EdgeInsets.all(14),
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : null,
-                    border: const OutlineInputBorder(),
+            child: Material(
+              type: MaterialType.transparency,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    'Create read-only link',
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
                   ),
-                ),
-                if (selectedRecord != null)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(
-                      selectedRecord!['name']?.toString() ?? 'Unnamed record',
-                    ),
-                    subtitle: Text(
-                      selectedRecord!['place']?.toString() ??
-                          'Place not provided',
-                    ),
-                    trailing: IconButton(
-                      tooltip: 'Remove record',
-                      onPressed: busy
-                          ? null
-                          : () => setState(() => selectedRecord = null),
-                      icon: const Icon(Icons.close),
-                    ),
-                  )
-                else if (records.isNotEmpty)
-                  ...records
-                      .take(5)
-                      .map(
-                        (record) => ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            record['name']?.toString() ?? 'Unnamed record',
-                          ),
-                          subtitle: Text(
-                            record['place']?.toString() ?? 'Place not provided',
-                          ),
-                          onTap: () => setState(() {
-                            selectedRecord = record;
-                            records = const [];
-                            search.text = record['name']?.toString() ?? '';
-                          }),
-                        ),
-                      ),
-                const SizedBox(height: 10),
-                DropdownButtonFormField<int>(
-                  initialValue: expiresDays,
-                  decoration: const InputDecoration(
-                    labelText: 'Expires in',
-                    border: OutlineInputBorder(),
-                  ),
-                  items: const [
-                    DropdownMenuItem(value: 1, child: Text('1 day')),
-                    DropdownMenuItem(value: 7, child: Text('7 days')),
-                    DropdownMenuItem(value: 30, child: Text('30 days')),
-                    DropdownMenuItem(value: 90, child: Text('90 days')),
-                    DropdownMenuItem(value: 365, child: Text('1 year')),
-                  ],
-                  onChanged: busy
-                      ? null
-                      : (value) => setState(() => expiresDays = value ?? 30),
-                ),
-                if (policy['password_allowed'] == true) ...[
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   TextField(
-                    controller: password,
+                    controller: search,
                     enabled: !busy,
-                    obscureText: true,
-                    maxLength: 128,
+                    maxLength: 100,
+                    onChanged: _search,
+                    decoration: InputDecoration(
+                      labelText: 'Record',
+                      hintText: 'Search at least 2 letters',
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: searching
+                          ? Padding(
+                              padding: EdgeInsets.all(14),
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : null,
+                      border: const OutlineInputBorder(),
+                    ),
+                  ),
+                  if (selectedRecord != null)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        selectedRecord!['name']?.toString() ?? 'Unnamed record',
+                      ),
+                      subtitle: Text(
+                        selectedRecord!['place']?.toString() ??
+                            'Place not provided',
+                      ),
+                      trailing: IconButton(
+                        tooltip: 'Remove record',
+                        onPressed: busy
+                            ? null
+                            : () => setState(() => selectedRecord = null),
+                        icon: const Icon(Icons.close),
+                      ),
+                    )
+                  else if (records.isNotEmpty)
+                    ...records
+                        .take(5)
+                        .map(
+                          (record) => ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              record['name']?.toString() ?? 'Unnamed record',
+                            ),
+                            subtitle: Text(
+                              record['place']?.toString() ??
+                                  'Place not provided',
+                            ),
+                            onTap: () => setState(() {
+                              selectedRecord = record;
+                              records = const [];
+                              search.text = record['name']?.toString() ?? '';
+                            }),
+                          ),
+                        ),
+                  const SizedBox(height: 10),
+                  DropdownButtonFormField<int>(
+                    initialValue: expiresDays,
                     decoration: const InputDecoration(
-                      labelText: 'Password (optional)',
-                      helperText: 'At least 8 characters',
+                      labelText: 'Expires in',
                       border: OutlineInputBorder(),
+                    ),
+                    items: const [
+                      DropdownMenuItem(value: 1, child: Text('1 day')),
+                      DropdownMenuItem(value: 7, child: Text('7 days')),
+                      DropdownMenuItem(value: 30, child: Text('30 days')),
+                      DropdownMenuItem(value: 90, child: Text('90 days')),
+                      DropdownMenuItem(value: 365, child: Text('1 year')),
+                    ],
+                    onChanged: busy
+                        ? null
+                        : (value) => setState(() => expiresDays = value ?? 30),
+                  ),
+                  if (policy['password_allowed'] == true) ...[
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: password,
+                      enabled: !busy,
+                      obscureText: true,
+                      maxLength: 128,
+                      decoration: const InputDecoration(
+                        labelText: 'Password (optional)',
+                        helperText: 'At least 8 characters',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ],
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    value: includeClaimant,
+                    onChanged: busy
+                        ? null
+                        : (value) => setState(() => includeClaimant = value),
+                    title: Text('Include claimant details'),
+                    subtitle: Text(
+                      'Contact and parcel details may be visible. ID is never shared.',
+                    ),
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton.icon(
+                      onPressed: busy || selectedRecord == null
+                          ? null
+                          : _create,
+                      icon: HugeIcon(
+                        icon: HugeIcons.strokeRoundedLink01,
+                        color: Theme.of(context).colorScheme.onPrimary,
+                        size: 17,
+                      ),
+                      label: Text('Create link'),
                     ),
                   ),
                 ],
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  value: includeClaimant,
-                  onChanged: busy
-                      ? null
-                      : (value) => setState(() => includeClaimant = value),
-                  title: Text('Include claimant details'),
-                  subtitle: Text(
-                    'Contact and parcel details may be visible. ID is never shared.',
-                  ),
-                ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: FilledButton.icon(
-                    onPressed: busy || selectedRecord == null ? null : _create,
-                    icon: HugeIcon(
-                      icon: HugeIcons.strokeRoundedLink01,
-                      color: Theme.of(context).colorScheme.onPrimary,
-                      size: 17,
-                    ),
-                    label: Text('Create link'),
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
           const SizedBox(height: 12),
@@ -1365,8 +1440,10 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.surface,
-            border: Border.all(color: Theme.of(context).colorScheme.outline),
-            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: Theme.of(context).colorScheme.outlineVariant,
+            ),
+            borderRadius: BorderRadius.circular(16),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1375,17 +1452,31 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
                 children: [
                   Expanded(
                     child: Text(
-                      'Company links ${listing?.total ?? 0}',
-                      style: TextStyle(fontWeight: FontWeight.w500),
+                      'Company links',
+                      style: Theme.of(context).textTheme.titleMedium,
                     ),
                   ),
-                  Text(
-                    '$used / ${limit == -1 ? 'Unlimited' : limit ?? 'Unconfigured'} in use',
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 4,
                     ),
+                    decoration: BoxDecoration(
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.primary.withValues(alpha: .10),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Text('${listing?.total ?? 0}'),
                   ),
                 ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '$used / ${limit == -1 ? 'Unlimited' : limit ?? 'Unconfigured'} in use',
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               const Divider(height: 24),
               if (loading)
@@ -1402,70 +1493,122 @@ class _CompanyPublicLinksPanelState extends State<_CompanyPublicLinksPanel> {
                   ),
                 )
               else
-                ...listing.links.map((link) {
+                ...listing.links.asMap().entries.map((entry) {
+                  final link = entry.value;
                   final url = link['url']?.toString() ?? '';
                   final expired =
                       DateTime.tryParse(
                         link['expires_at']?.toString() ?? '',
                       )?.isBefore(DateTime.now()) ??
                       false;
-                  return ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: HugeIcon(
-                      icon: HugeIcons.strokeRoundedLink01,
-                      color: Theme.of(context).colorScheme.primary,
-                      size: 20,
-                    ),
-                    title: Text(
-                      link['record_name']?.toString() ?? 'Unnamed record',
-                    ),
-                    subtitle: Text(
-                      'Created ${_date(link['created_at'])} · Expires ${_date(link['expires_at'])}\n'
-                      '${expired
-                          ? 'Expired'
-                          : policy['workspace_enabled'] == false
-                          ? 'Workspace links off'
-                          : 'Active'}'
-                      '${link['password_protected'] == true ? ' · Password' : ''}'
-                      '${link['include_claimant_details'] == true ? ' · Claimant details' : ''}',
-                    ),
-                    isThreeLine: true,
-                    trailing: listing.canManage
-                        ? Wrap(
-                            spacing: 0,
-                            children: [
-                              IconButton(
-                                tooltip: 'Copy link',
-                                onPressed: busy || !_safeUrl(url)
-                                    ? null
-                                    : () async {
-                                        await Clipboard.setData(
-                                          ClipboardData(text: url),
-                                        );
-                                        if (context.mounted) {
-                                          AppFeedback.success(
-                                            context,
-                                            'Link copied',
-                                          );
-                                        }
-                                      },
-                                icon: HugeIcon(
-                                  icon: HugeIcons.strokeRoundedCopy01,
-                                  size: 18,
+                  final colors = Theme.of(context).colorScheme;
+                  final status = expired
+                      ? 'Expired'
+                      : policy['workspace_enabled'] == false
+                      ? 'Workspace links off'
+                      : 'Active';
+                  final details = [
+                    if (link['password_protected'] == true) 'Password',
+                    if (link['include_claimant_details'] == true)
+                      'Claimant details',
+                  ];
+                  return Column(
+                    children: [
+                      if (entry.key > 0)
+                        Divider(height: 1, color: colors.outlineVariant),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              width: 36,
+                              height: 36,
+                              decoration: BoxDecoration(
+                                color: colors.primary.withValues(alpha: .10),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              alignment: Alignment.center,
+                              child: HugeIcon(
+                                icon: HugeIcons.strokeRoundedLink01,
+                                color: colors.primary,
+                                size: 18,
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    link['record_name']?.toString() ??
+                                        'Unnamed record',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    'Created ${_date(link['created_at'])} · Expires ${_date(link['expires_at'])}',
+                                    style: Theme.of(context).textTheme.bodySmall
+                                        ?.copyWith(
+                                          color: colors.onSurfaceVariant,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    [status, ...details].join(' · '),
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: expired
+                                          ? colors.onSurfaceVariant
+                                          : colors.primary,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (listing.canManage)
+                              PopupMenuButton<String>(
+                                tooltip: 'Link actions',
+                                enabled: !busy,
+                                onSelected: (action) async {
+                                  if (action == 'copy') {
+                                    await Clipboard.setData(
+                                      ClipboardData(text: url),
+                                    );
+                                    if (context.mounted) {
+                                      AppFeedback.success(
+                                        context,
+                                        'Link copied',
+                                      );
+                                    }
+                                  } else if (action == 'revoke') {
+                                    await _revoke(link);
+                                  }
+                                },
+                                itemBuilder: (_) => [
+                                  PopupMenuItem(
+                                    value: 'copy',
+                                    enabled: _safeUrl(url),
+                                    child: const Text('Copy link'),
+                                  ),
+                                  const PopupMenuItem(
+                                    value: 'revoke',
+                                    child: Text('Revoke link'),
+                                  ),
+                                ],
+                                icon: const HugeIcon(
+                                  icon: HugeIcons.strokeRoundedMoreVertical,
+                                  size: 19,
                                 ),
                               ),
-                              IconButton(
-                                tooltip: 'Revoke link',
-                                onPressed: busy ? null : () => _revoke(link),
-                                icon: HugeIcon(
-                                  icon: HugeIcons.strokeRoundedUnlink01,
-                                  color: Color(0xFFB42318),
-                                  size: 18,
-                                ),
-                              ),
-                            ],
-                          )
-                        : null,
+                          ],
+                        ),
+                      ),
+                    ],
                   );
                 }),
               if ((listing?.lastPage ?? 1) > 1)
@@ -1698,8 +1841,8 @@ class _CompanyHandoverPanelState extends State<_CompanyHandoverPanel> {
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
       color: Theme.of(context).colorScheme.surface,
-      border: Border.all(color: Theme.of(context).colorScheme.outline),
-      borderRadius: BorderRadius.circular(8),
+      border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+      borderRadius: BorderRadius.circular(16),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1712,10 +1855,7 @@ class _CompanyHandoverPanelState extends State<_CompanyHandoverPanel> {
               size: 21,
             ),
             const SizedBox(width: 10),
-            Text(
-              title,
-              style: TextStyle(fontSize: 16, fontWeight: FontWeight.w500),
-            ),
+            Text(title, style: Theme.of(context).textTheme.titleMedium),
           ],
         ),
         const SizedBox(height: 6),
@@ -1872,7 +2012,7 @@ class _CompanyHandoverPanelState extends State<_CompanyHandoverPanel> {
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: Theme.of(context).colorScheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(8),
+                  borderRadius: BorderRadius.circular(12),
                 ),
                 child: Column(
                   children: [
